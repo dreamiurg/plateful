@@ -83,7 +83,7 @@ def plateful(project, clearance, budget):
     """pack_project with the command's defaults; returns (Packing, seconds)."""
     t = time.monotonic()
     packing = pack_project(project, clearance=clearance, time_budget=budget, rotation_step=CLI.get_default("rotation_step"),
-                           strategy=CLI.get_default("strategy"), seed=CLI.get_default("seed"))  # fmt: skip
+                           algo=CLI.get_default("algo"), seed=CLI.get_default("seed"))  # fmt: skip
     return packing, round(time.monotonic() - t, 1)
 
 
@@ -373,6 +373,13 @@ def run_case(case: dict, budget: float) -> tuple[str, str]:
     return case["id"], res.get("error") or res.get("skipped") or "ok"
 
 
+def real_id(path: str, mode: str) -> str:
+    """Result id of a real project: its name, a hash of its bytes (two downloads may share a name), and the mode."""
+    src = Path(path).expanduser()
+    tag = hashlib.md5(src.read_bytes()).hexdigest()[:6] if src.exists() else "missing"
+    return f"real/{re.sub(r'[^A-Za-z0-9]+', '_', src.stem).strip('_')[:40]}-{tag}-{mode}"
+
+
 def cases(suite, seeds, printer, jobs):
     out = []
     if suite in ("real", "all"):
@@ -380,11 +387,8 @@ def cases(suite, seeds, printer, jobs):
         if not corpus.exists():
             sys.exit("bench/corpus.toml is missing: copy bench/corpus.example.toml and list your own .3mf projects")
         for path in tomllib.loads(corpus.read_text())["projects"]:
-            src = Path(path).expanduser()
-            tag = hashlib.md5(src.read_bytes()).hexdigest()[:6] if src.exists() else "missing"
-            slug = re.sub(r"[^A-Za-z0-9]+", "_", src.stem).strip("_")[:40]
             for mode in ("per-filament", "pooled"):
-                out.append({"suite": "real", "id": f"real/{slug}-{tag}-{mode}", "path": path, "mode": mode})
+                out.append({"suite": "real", "id": real_id(path, mode), "path": path, "mode": mode})
     if suite in ("synthetic", "all"):
         for family, fill, seed in itertools.product(FAMILIES, FILLS, range(seeds)):
             out.append({"suite": "synthetic", "id": f"synthetic/{printer}-{family}-{fill}-s{seed}",
