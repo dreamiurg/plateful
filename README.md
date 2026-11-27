@@ -40,7 +40,7 @@ nozzle.
 | `--time S` | 20 | seconds for the whole run; more time packs tighter |
 | `--clearance MM` | 2 | gap between parts; parts sit half of it from the plate edge and keep-out zones |
 | `--rotation-step DEG` | 15 | rotations tried about Z |
-| `--strategy rr\|greedy` | rr | `greedy` is one fast pass, `rr` keeps improving for `--time` |
+| `--algo NAME` | auto | packing algorithm: `auto` picks one, `greedy` is one fast pass, `rr` keeps improving for `--time`; `plateful --help` lists all |
 | `--nozzle both\|left\|right` | both | H2D: keep parts where both nozzles, or one, reach |
 | `--config FILE.toml` | | keep-out zones and nozzle reach for the same plate size (see `src/plateful/printers/`) |
 | `--printer x1c\|h2d\|FILE.toml` | | printer for a folder of STL files |
