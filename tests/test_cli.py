@@ -1,0 +1,68 @@
+from pathlib import Path
+
+import pytest
+from test_threemf import STEP1, X1C, _have_bambu, rewrite, set_item_transform
+
+from plateful.cli import main
+from plateful.model import Placement
+from plateful.pack import validate
+from plateful.printer import plate_from_settings
+from plateful.threemf import load, save
+
+H2D = X1C.with_name("h2d.3mf")
+
+
+@pytest.fixture
+def spread(tmp_path):
+    """The X1C fixture spread over 3 plates: plenty of room to pack it onto one."""
+    p = load(X1C)
+    keys = {x.name: x.key for x in p.parts}
+    save(p, [Placement(keys[n], *v) for n, v in STEP1.items()], tmp_path / "spread.3mf")
+    return tmp_path / "spread.3mf"
+
+
+def run(spread, *flags):
+    before = spread.read_bytes()
+    out = spread.with_name("out.3mf")
+    assert main([str(spread), "-o", str(out), "--strategy", "greedy", "--time", "1", *flags]) == 0
+    assert spread.read_bytes() == before
+    assert out.with_suffix(".html").exists()
+    q = load(out)
+    assert {x.name for x in q.parts} == {x.name for x in load(spread).parts}
+    assert q.plate_count == 1 and {x.plate for x in q.parts} == {0}
+    identity = [Placement(x.key, x.plate, 0, 0, 0) for x in q.parts]
+    assert validate(q.parts, identity, plate_from_settings(q.settings), 2.0) == []
+
+
+def test_packs_onto_fewer_plates(spread):
+    run(spread)
+
+
+@pytest.mark.skipif(not _have_bambu(), reason="Bambu Studio not installed")
+def test_packed_output_slices_in_bambu(spread):
+    run(spread, "--verify")
+
+
+def test_filament_groups_never_share_a_plate(tmp_path):
+    def two_filaments(cfg):  # bar.stl and disc.stl print with filament 2
+        for name in ("bar.stl", "disc.stl"):
+            i = cfg.index(f'<metadata key="name" value="{name}"/>')
+            cfg = cfg[:i] + cfg[i:].replace('key="extruder" value="1"', 'key="extruder" value="2"', 1)
+        return cfg
+
+    src = rewrite(X1C, tmp_path / "two.3mf", settings=two_filaments)
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--strategy", "greedy", "--time", "1"]) == 0
+    plates = {}
+    for x in load(tmp_path / "out.3mf").parts:
+        plates.setdefault(x.filaments, set()).add(x.plate)
+    assert set(plates) == {frozenset({1}), frozenset({2})}
+    assert not plates[frozenset({1})] & plates[frozenset({2})]
+
+
+def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
+    p = load(H2D)
+    block = next(x.key for x in p.parts if x.name == "block.stl")
+    s = 310 / 12  # a 310 mm block: wider than the 300 mm both nozzles reach, inside the left nozzle's 325
+    src = rewrite(H2D, tmp_path / "wide.3mf", model=lambda m: set_item_transform(m, block, f"{s} 0 0 0 {s} 0 0 0 1 0 0 0"))
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--strategy", "greedy", "--time", "1"]) == 0
+    assert "only the left nozzle's area" in capsys.readouterr().out

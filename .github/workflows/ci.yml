@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      # setup-uv publishes no floating major tag (only v10.x.y), so this pins the latest v10 release
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      # Bambu Studio is not installed on the runners: the tests that need it skip themselves
+      - run: uv run --frozen pytest -q

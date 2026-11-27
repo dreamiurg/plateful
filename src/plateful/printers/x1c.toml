@@ -1,0 +1,10 @@
+# Bambu Lab X1 Carbon. All numbers in mm, plate-local (origin at the front-left corner).
+width = 256
+depth = 256
+keep_out = [[0, 0, 18, 28]]  # [x0, y0, x1, y1]
+
+# Bambu Studio profile file names under profiles/BBL/{machine,process,filament}, used for STL input.
+[profiles]
+machine = "Bambu Lab X1 Carbon 0.4 nozzle.json"
+process = "0.20mm Standard @BBL X1C.json"
+filament = "Bambu PLA Basic @BBL X1C.json"
