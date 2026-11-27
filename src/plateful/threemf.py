@@ -1,0 +1,344 @@
+"""Read and write a Bambu Studio project (.3mf).
+
+`save` changes `<item transform>` values in 3D/3dmodel.model (X/Y and rotation about Z only), adds `<plate>` blocks
+or removes trailing empty ones in model_settings.config, and drops sliced G-code, which no longer matches. Per-plate
+settings (a manual filament map, a plate's own print sequence) stay with the plate number. Everything else is copied
+byte for byte. Both files are edited as text: an ElementTree round-trip would rename the `p:` prefix that
+requiredextensions="p" depends on.
+
+A part's filaments are its object's and parts' extruders, the filaments painted on it, and the support filaments
+when supports are on for it."""
+
+import json
+import math
+import os
+import re
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely import affinity
+from shapely.geometry import Polygon, box
+
+from plateful.footprint import silhouette
+from plateful.model import Part, Placement
+
+MODEL = "3D/3dmodel.model"
+MODEL_SETTINGS = "Metadata/model_settings.config"
+PROJECT_SETTINGS = "Metadata/project_settings.config"
+CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+P_PATH = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
+GCODE_ENTRY = re.compile(r"Metadata/plate_\d+\.gcode(\.md5)?")
+ITEM_TAG = re.compile(r"<item\b[^>]*>")
+OBJECT_TAG = re.compile(rb'<object id="(\d+)"')
+VERTEX = re.compile(rb'<vertex x="([^"]*)" y="([^"]*)" z="([^"]*)"')
+TRIANGLE = re.compile(rb'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"')
+PAINT = re.compile(rb'paint_color="([0-9A-Fa-f]+)"')
+
+
+@dataclass
+class Project:
+    path: Path
+    parts: list[Part]  # printable items on unlocked plates; footprint in that plate's local frame
+    plate_count: int
+    locked: set[int]  # 0-based indices of locked plates
+    fixed: set[int]  # plates holding items that must stay: locked plates and plates with unprintable items
+    settings: dict  # parsed Metadata/project_settings.config
+    plate_size: tuple[float, float]  # width, depth: bounding box of printable_area
+    plate_settings: list[dict[str, str]]  # each <plate> block's metadata
+    object_settings: dict[int, dict[str, str]]  # Part.key -> its object's own metadata (overrides)
+    # every <build> item: 4x4 world matrix, plate index (None: on no plate), world XY bounds (None: empty), name
+    _items: list[tuple[np.ndarray, int | None, tuple | None, str]]
+    _plate_blocks: int  # <plate> blocks in model_settings.config
+
+
+def _matrix(s: str | None) -> np.ndarray:
+    """12 column-major numbers `m00 m10 m20 m01 m11 m21 m02 m12 m22 tx ty tz` -> 4x4."""
+    m = np.eye(4)
+    if s:
+        v = [float(x) for x in s.split()]
+        m[:3, :3] = np.array(v[:9]).reshape(3, 3).T
+        m[:3, 3] = v[9:]
+    return m
+
+
+def _format(m: np.ndarray) -> str:
+    return " ".join(repr(float(x)) for x in [*m[:3, :3].T.ravel(), *m[:3, 3]])
+
+
+def plate_origin(k: int, n: int, width: float, depth: float) -> np.ndarray:
+    """World XY of plate k's front-left corner when the project has n plates (Bambu Studio's plate grid)."""
+    v = math.sqrt(n)
+    r = round(v)
+    cols = r + 1 if v > r else r
+    return np.array([(k % cols) * width * 1.2, -(k // cols) * depth * 1.2])
+
+
+def _paint_states(code: str) -> set[int]:
+    """Extruder numbers in one triangle's paint_color, Bambu's (PrusaSlicer's) TriangleSelector tree: hex digits read
+    from the end, bits least significant first; per node 2 bits of split sides (0 = leaf, else 2 more bits and
+    sides + 1 children follow), per leaf 2 bits of state, and 4 more bits (state = 3 + value) when those read 3."""
+    bits = [(int(ch, 16) >> i) & 1 for ch in reversed(code) for i in range(4)]
+    pos, todo, states = 0, 1, set()
+
+    def take(n):
+        nonlocal pos
+        pos += n
+        return sum(b << i for i, b in enumerate(bits[pos - n : pos]))
+
+    while todo:
+        todo -= 1
+        if sides := take(2):
+            take(2)
+            todo += sides + 1
+        else:
+            state = take(2)
+            states.add(3 + take(4) if state == 3 else state)
+    return states
+
+
+def _mesh(segment: bytes) -> tuple[np.ndarray, np.ndarray, set[int]]:
+    """Vertices, faces and the extruders painted on the faces (0, not painted, left out)."""
+    v = VERTEX.findall(segment)
+    f = TRIANGLE.findall(segment)
+    if len(v) != segment.count(b"<vertex") or len(f) != segment.count(b"<triangle "):
+        raise ValueError("unexpected <vertex>/<triangle> attribute layout; only Bambu-style meshes are supported")
+    painted = set().union(*(_paint_states(c.decode()) for c in set(PAINT.findall(segment)))) - {0}
+    return np.array(v).astype(float), np.array(f).astype(np.int64), painted
+
+
+class _Meshes:
+    """Mesh objects by (zip entry, object id), parsed on first use: object files also hold modifier meshes."""
+
+    def __init__(self, zf: zipfile.ZipFile):
+        self.zf = zf
+        self.index: dict[str, tuple[bytes, dict[str, tuple[int, int]]]] = {}
+        self.cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, set[int]]] = {}
+
+    def get(self, entry: str, object_id: str) -> tuple[np.ndarray, np.ndarray, set[int]]:
+        if (entry, object_id) not in self.cache:
+            if entry not in self.index:
+                data = self.zf.read(entry)
+                starts = [(m.group(1).decode(), m.start()) for m in OBJECT_TAG.finditer(data)]
+                ends = [s for _, s in starts[1:]] + [len(data)]
+                self.index[entry] = (data, {oid: (s, e) for (oid, s), e in zip(starts, ends)})
+            data, spans = self.index[entry]
+            if object_id not in spans:
+                raise ValueError(f"{entry} has no object {object_id}")
+            s, e = spans[object_id]
+            self.cache[entry, object_id] = _mesh(data[s:e])
+        return self.cache[entry, object_id]
+
+
+def load(path: str | Path) -> Project:
+    path = Path(path)
+    if not zipfile.is_zipfile(path):
+        raise ValueError(f"{path} is not a .3mf file. Give plateful a project saved by Bambu Studio")
+    with zipfile.ZipFile(path) as zf:
+        names = set(zf.namelist())
+        for entry in (MODEL, MODEL_SETTINGS, PROJECT_SETTINGS):
+            if entry not in names:
+                raise ValueError(
+                    f"{path} is not a Bambu Studio project (it has no {entry}). "
+                    "Open it in Bambu Studio, save it as a project, and run plateful on that file"
+                )
+        root = ET.fromstring(zf.read(MODEL))
+        config = ET.fromstring(zf.read(MODEL_SETTINGS))
+        settings = json.loads(zf.read(PROJECT_SETTINGS))
+        meshes = _Meshes(zf)
+
+        objects = {}  # id -> [(entry, object id, 4x4)], the object's volumes
+        for obj in root.iter(f"{CORE}object"):
+            comps = obj.find(f"{CORE}components")
+            if comps is None:  # inline mesh, as some third-party exports write
+                objects[obj.get("id")] = [(MODEL, obj.get("id"), np.eye(4))]
+            else:
+                objects[obj.get("id")] = [
+                    (c.get(P_PATH, "/" + MODEL).lstrip("/"), c.get("objectid"), _matrix(c.get("transform")))
+                    for c in comps.iter(f"{CORE}component")
+                ]
+
+        meta = {}  # id -> (name, normal-part flags in component order, filaments, object metadata)
+        for obj in config.iter("object"):
+            kv = {m.get("key"): m.get("value") for m in obj.findall("metadata")}
+            extruder = int(kv.get("extruder") or 1)
+            normal, filaments = [], set()
+            for part in obj.findall("part"):
+                pkv = {m.get("key"): m.get("value") for m in part.findall("metadata")}
+                normal.append(part.get("subtype", "normal_part") == "normal_part")
+                if normal[-1]:
+                    filaments.add(int(pkv.get("extruder") or 0) or extruder)  # 0 = inherit the object's
+            meta[obj.get("id")] = (kv.get("name"), normal, (filaments or {extruder}) | _support_filaments(kv, settings), kv)
+
+        plates = config.findall("plate")
+        plate_settings = [{m.get("key"): m.get("value") for m in plate.findall("metadata")} for plate in plates]
+        locked = {k for k, kv in enumerate(plate_settings) if kv.get("locked") == "true"}
+        n = max(1, len(plates))
+        x0, y0, x1, y1 = shapely.MultiPoint(
+            [[float(v) for v in p.split("x")] for p in settings["printable_area"]]
+        ).bounds
+        w, d = x1 - x0, y1 - y0
+        plate_boxes = [box(*plate_origin(k, n, w, d), *(plate_origin(k, n, w, d) + (w, d))) for k in range(n)]
+
+        items, parts, fixed, object_settings = [], [], set(locked), {}
+        build = root.find(f"{CORE}build")
+        for key, item in enumerate(build.iter(f"{CORE}item") if build is not None else []):
+            oid = item.get("objectid")
+            world = _matrix(item.get("transform"))
+            if oid not in objects:
+                raise ValueError(f"build item {key + 1} points at object {oid}, which the project does not define")
+            name, normal, filaments, kv = meta.get(oid, (None, [], {1}, {}))
+            name = name or item.get("name") or f"object {oid}"
+            volumes = objects[oid]
+            if normal and len(normal) != len(volumes):
+                # part ids repeat inside one object, so parts and components can only be matched by order
+                raise ValueError(f"object {oid}: {len(normal)} parts in {MODEL_SETTINGS}, {len(volumes)} components")
+            # one silhouette for all normal volumes, so hole and sliver cleanup sees the whole object
+            vs, fs, offset, filaments = [], [], 0, set(filaments)
+            for i, (entry, vid, m) in enumerate(volumes):
+                if not normal or normal[i]:
+                    v, f, painted = meshes.get(entry, vid)
+                    filaments |= painted
+                    vs.append(v @ m[:3, :3].T + m[:3, 3])
+                    fs.append(f + offset)
+                    offset += len(v)
+            footprint = silhouette(np.concatenate(vs), np.concatenate(fs), world) if vs else Polygon()
+            plate = None
+            if not footprint.is_empty:
+                bbox = box(*footprint.bounds)
+                plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
+            items.append((world, plate, None if footprint.is_empty else footprint.bounds, name))
+            if plate is None or plate in locked or item.get("printable", "1") == "0":
+                fixed.update({plate} - {None})
+                continue
+            ox, oy = plate_origin(plate, n, w, d)
+            object_settings[key] = kv
+            parts.append(
+                Part(
+                    key=key,
+                    name=name,
+                    footprint=affinity.translate(footprint, -ox, -oy),
+                    filaments=frozenset(filaments),
+                    plate=plate,
+                )
+            )
+    return Project(path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates))
+
+
+def _support_filaments(obj: dict, settings: dict) -> set[int]:
+    """Filaments supports print with, when supports are on for this object (its own setting, else the project's).
+    0 means "the part's own filament", which is already counted."""
+    def get(k):
+        return obj.get(k, settings.get(k))
+
+    if str(get("enable_support")) not in ("1", "true"):
+        return set()
+    return {int(get(k) or 0) for k in ("support_filament", "support_interface_filament")} - {0}
+
+
+def _new_plates(text: str, first: int, last: int) -> str:
+    """Insert minimal <plate> blocks with plater_id first..last before <assemble> (or </config>)."""
+    plate = re.search(r"\n([ \t]*)<plate>\s*?\n([ \t]*)<", text)
+    outer, inner = (plate.group(1), plate.group(2)) if plate else ("  ", "    ")
+    blocks = "".join(
+        f'{outer}<plate>\n{inner}<metadata key="plater_id" value="{i}"/>\n'
+        f'{inner}<metadata key="plater_name" value=""/>\n{inner}<metadata key="locked" value="false"/>\n{outer}</plate>\n'
+        for i in range(first, last + 1)
+    )
+    at = re.search(r"^[ \t]*<assemble>", text, re.M) or re.search(r"^[ \t]*</config>", text, re.M)
+    return text[: at.start()] + blocks + text[at.start() :]
+
+
+def _drop_plates(text: str, keep: int) -> str:
+    """Remove every <plate> block after the first `keep` (the dropped ones are the trailing, contiguous blocks)."""
+    spans = [m.span() for m in re.finditer(r"[ \t]*<plate>.*?</plate>[ \t]*\n?", text, re.S)]
+    return text[: spans[keep][0]] + text[spans[-1][1] :]
+
+
+def save(project: Project, placements: list[Placement], out_path: str | Path) -> int:
+    """Write a copy of the project with `placements` applied; returns the plate count written. Items not placed keep
+    their place on their plate. Trailing plates left with no item are dropped, unless locked."""
+    out_path = Path(out_path)
+    if out_path.resolve() == project.path.resolve():
+        raise ValueError(f"refusing to overwrite the input {project.path}")
+    parts = {p.key: p for p in project.parts}
+    moves = {p.key: p for p in placements}
+    if unknown := set(moves) - set(parts):
+        raise ValueError(f"placements for keys that are not movable parts: {sorted(unknown)}")
+    n_old = project.plate_count
+    final = [moves[k].plate if k in moves else plate for k, (_, plate, _, _) in enumerate(project._items)]
+    n_new = max([n_old, *(p.plate + 1 for p in placements)])
+    while n_new > 1 and n_new - 1 not in final and n_new - 1 not in project.locked:
+        n_new -= 1
+    w, d = project.plate_size
+    boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
+    for _, plate, bounds, name in project._items:
+        if plate is None and bounds and n_new != n_old and any(b.intersects(box(*bounds)) for b in boxes):
+            raise ValueError(
+                f"{name!r} lies off every plate, and with {n_new} plates a plate would open under it and print it: "
+                "move it onto a plate or delete it in Bambu Studio, then run plateful again"
+            )
+
+    transforms = {}  # item index -> new transform text
+    for key, (m, plate, _, _) in enumerate(project._items):
+        if plate is None:
+            continue  # on no plate: stays where it is
+        rot, t = np.eye(2), plate_origin(plate, n_new, w, d) - plate_origin(plate, n_old, w, d)
+        if key in moves:
+            p = moves[key]
+            c, s = math.cos(math.radians(p.angle)), math.sin(math.radians(p.angle))
+            rot = np.array([[c, -s], [s, c]])
+            t = plate_origin(p.plate, n_new, w, d) + (p.dx, p.dy) - rot @ plate_origin(plate, n_old, w, d)
+        if np.array_equal(rot, np.eye(2)) and not t.any():
+            continue  # unchanged: keep the original text byte for byte
+        new = m.copy()
+        new[:2] = rot @ m[:2]  # left-multiply: tilt, mirror, scale and the Z row stay as they are
+        new[:2, 3] += t
+        transforms[key] = _format(new)
+
+    with zipfile.ZipFile(project.path) as zin:
+        changed = {}
+        if transforms:
+            model = zin.read(MODEL).decode()
+            b = model.index("<build")
+            tags = list(ITEM_TAG.finditer(model, b))
+            assert len(tags) == len(project._items)
+            for key in sorted(transforms, reverse=True):
+                tag = tags[key]
+                value = f'transform="{transforms[key]}"'
+                new_tag = (
+                    re.sub(r'transform="[^"]*"', value, tag.group())
+                    if "transform=" in tag.group()
+                    else tag.group().replace("<item", f"<item {value}", 1)
+                )
+                model = model[: tag.start()] + new_tag + model[tag.end() :]
+            changed[MODEL] = model.encode()
+        if transforms or n_new != project._plate_blocks:
+            cfg = zin.read(MODEL_SETTINGS).decode()
+            if transforms:  # sliced G-code no longer matches the parts
+                cfg = re.sub(r'(<metadata key="gcode_file" value=")[^"]*"', r'\1"', cfg)
+            if n_new > project._plate_blocks:
+                cfg = _new_plates(cfg, project._plate_blocks + 1, n_new)
+            if n_new < project._plate_blocks:
+                cfg = _drop_plates(cfg, n_new)
+            changed[MODEL_SETTINGS] = cfg.encode()
+        # written beside the output, then moved into place: a failure never leaves a broken file at out_path
+        fd, tmp = tempfile.mkstemp(dir=out_path.parent, prefix=f".{out_path.name}.", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as f, zipfile.ZipFile(f, "w") as zout:
+                for info in zin.infolist():
+                    if transforms and GCODE_ENTRY.fullmatch(info.filename):
+                        continue
+                    zout.writestr(info, changed.get(info.filename) or zin.read(info))
+            umask = os.umask(0)
+            os.umask(umask)
+            os.chmod(tmp, 0o666 & ~umask)  # mkstemp makes it owner-only
+            os.replace(tmp, out_path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
+    return n_new

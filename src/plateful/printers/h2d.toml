@@ -1,0 +1,23 @@
+# Bambu Lab H2D. All numbers in mm, plate-local (origin at the front-left corner).
+width = 350
+depth = 320
+keep_out = []  # [[x0, y0, x1, y1], ...]
+
+# Where each nozzle reaches, [x0, y0, x1, y1].
+[reach]
+left = [0, 0, 325, 320]
+right = [25, 0, 350, 320]
+
+# Bambu Studio profile file names under profiles/BBL/{machine,process,filament}, used for STL input.
+[profiles]
+machine = "Bambu Lab H2D 0.4 nozzle.json"
+process = "0.20mm Standard @BBL H2D.json"
+filament = "Bambu PLA Basic @BBL H2D.json"
+
+# Added to the machine profile for STL input. Bambu Studio normally takes these from the connected printer; without
+# them a project built by the CLI fails to slice with "No valid nozzle found".
+[machine_settings]
+extruder_nozzle_stats = ["Standard#1", "Standard#1"]
+extruder_nozzle_count = ["1", "1"]
+extruder_nozzle_volume_type = ["Standard", "Standard"]
+extruder_nozzle_slot = ["0", "1"]

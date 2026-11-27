@@ -1,0 +1,6 @@
+# Projects for the real-projects suite. Copy this file to corpus.toml (which git ignores) and list your own
+# Bambu Studio project files. They are read in place and never modified: the benchmark works on temp copies.
+projects = [
+    "~/path/to/a-project.3mf",
+    "~/path/to/another-project.3mf",
+]

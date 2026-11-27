@@ -1,0 +1,37 @@
+"""Shared data types. All geometry is in millimetres, in plate-local coordinates
+(origin at the plate's front-left corner, the same frame Bambu Studio shows)."""
+
+from dataclasses import dataclass
+
+from shapely import affinity
+from shapely.geometry import MultiPolygon, Polygon
+
+
+@dataclass(frozen=True)
+class Part:
+    key: int  # position of the part's <item> inside <build> of 3D/3dmodel.model
+    name: str
+    footprint: Polygon | MultiPolygon  # full XY silhouette at the current placement; holes are real holes
+    filaments: frozenset[int]  # 1-based filament numbers the part prints with
+    plate: int  # 0-based index of the plate the part sits on now
+
+
+@dataclass(frozen=True)
+class PlateSpec:
+    width: float
+    depth: float
+    usable: Polygon | MultiPolygon  # plate rectangle minus keep-out zones
+
+
+@dataclass(frozen=True)
+class Placement:
+    key: int  # Part.key
+    plate: int  # 0-based index of the destination plate
+    angle: float  # degrees, counter-clockwise, about the plate-local origin (0, 0)
+    dx: float  # translation applied after the rotation
+    dy: float
+
+
+def placed(part: Part, p: Placement) -> Polygon | MultiPolygon:
+    """The part's footprint after a placement, in the destination plate's frame."""
+    return affinity.translate(affinity.rotate(part.footprint, p.angle, origin=(0, 0)), p.dx, p.dy)

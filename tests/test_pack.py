@@ -1,0 +1,89 @@
+import pytest
+from shapely.geometry import Point, Polygon, box
+
+from plateful.model import Part, Placement, PlateSpec, placed
+from plateful.pack import pack, validate
+
+
+def part(key, footprint, name=None):
+    return Part(key, name or f"p{key}", footprint, frozenset({1}), 0)
+
+
+def square_plate(size, keepout=None):
+    usable = box(0, 0, size, size)
+    return PlateSpec(size, size, usable.difference(keepout) if keepout else usable)
+
+
+def check(parts, plate, placements, clearance=2.0):
+    assert validate(parts, placements, plate, clearance) == []
+    return {p.plate for p in placements}
+
+
+@pytest.mark.parametrize("strategy", ["greedy", "rr"])
+def test_l_shapes_interlock(strategy):
+    ell = box(0, 0, 60, 60).difference(box(15, 15, 60, 60))
+    parts = [part(0, ell), part(1, ell)]
+    plate = square_plate(88)  # two 60 mm bounding boxes need >= 122 mm side by side
+    assert check(parts, plate, pack(parts, plate, strategy=strategy, time_budget=0.5)) == {0}
+
+
+def test_disc_goes_inside_ring():
+    ring = Point(0, 0).buffer(40).difference(Point(0, 0).buffer(25))
+    disc = Point(200, 200).buffer(15)  # too big for the corner pockets around the ring
+    parts = [part(0, ring, "ring"), part(1, disc, "disc")]
+    plate = square_plate(90)
+    result = pack(parts, plate, time_budget=0.5)
+    assert check(parts, plate, result) == {0}
+    ring_placed, disc_placed = (placed(p, q) for p, q in zip(parts, sorted(result, key=lambda q: q.key)))
+    assert Polygon(ring_placed.interiors[0]).contains(disc_placed)
+
+
+def test_keepout_respected_and_overflow_spills():
+    keepout = box(0, 0, 30, 30)
+    plate = square_plate(100, keepout)
+    parts = [part(i, box(0, 0, 45, 45)) for i in range(4)]  # 4 fit only if one covers the keep-out corner
+    result = pack(parts, plate, time_budget=0.5)
+    assert check(parts, plate, result) == {0, 1}
+    for p, q in zip(parts, sorted(result, key=lambda q: q.key)):
+        assert placed(p, q).distance(keepout) >= 1.0 - 1e-6
+
+
+def test_validate_rejects_bad_layouts():
+    plate = square_plate(100, box(80, 80, 100, 100))
+    parts = [part(0, box(0, 0, 10, 10)), part(1, box(0, 0, 10, 10))]
+
+    def errors(at0, at1):
+        return validate(parts, [Placement(0, 0, 0, *at0), Placement(1, 0, 0, *at1)], plate, 2.0)
+
+    assert errors((10, 10), (30, 10)) == []
+    assert errors((10, 10), (15, 10))  # overlapping
+    assert errors((10, 10), (21, 10))  # 1 mm apart, clearance 2
+    assert errors((10, 10), (95, 10))  # over the plate edge
+    assert errors((10, 10), (85, 85))  # in the keep-out zone
+
+
+def test_part_larger_than_plate_raises():
+    with pytest.raises(ValueError, match="huge"):
+        pack([part(0, box(0, 0, 120, 30), "huge")], square_plate(100), time_budget=0)
+
+
+def test_big_pair_shares_plate_at_exact_clearance():
+    parts = [part(0, box(3.3, 7.1, 212.3, 216.1)), part(1, box(0, 0, 209, 41))]  # 209 + 2 + 41 + 2 x 1 = 254 mm
+    plate = square_plate(256)
+    assert check(parts, plate, pack(parts, plate, strategy="greedy", time_budget=0)) == {0}
+
+
+@pytest.mark.parametrize("width", [297.5, 298.0])  # half a cell to spare; flush at 1 mm from both edges
+def test_wide_part_fits_usable_width(width):
+    parts = [part(0, box(0.13, 0, 0.13 + width, 100))]
+    plate = PlateSpec(300, 300, box(0, 0, 300, 300))
+    assert check(parts, plate, pack(parts, plate, time_budget=0)) == {0}
+
+
+def test_row_of_rectangles_ends_near_true_clearance():
+    parts = [part(i, box(0, 0, 37.3, 120 + 7 * i)) for i in range(5)]
+    plate = square_plate(256)
+    result = pack(parts, plate, strategy="greedy", time_budget=0)
+    check(parts, plate, result)
+    shapes = [placed(p, q) for p, q in zip(parts, sorted(result, key=lambda q: q.key))]
+    assert min(a.distance(b) for k, a in enumerate(shapes) for b in shapes[k + 1 :]) < 2.2
