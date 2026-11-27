@@ -20,7 +20,8 @@ TOL = 1e-6
 MARGIN = 0.01
 # mm; raster cells. The tight raster only proposes (exact geometry decides), so it can be coarse; the conservative
 # raster's positions are final, and its margin grows with its cell.
-CELLS = (1.0, 0.5)
+CELLS = (1.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight, conservative
+PAD = 0.25  # mm added to the coarse proposer's buffer, so fewer of its proposals fail the exact check
 
 
 @dataclass
@@ -39,8 +40,7 @@ class Item:
 class Plate:
     """One plate of a layout. Read `items`, `area` and `bbox`; change a plate only through the Engine."""
 
-    _tight: np.ndarray  # cells blocked for the tight raster (float 0/1, so FFTs need no conversion)
-    _safe: np.ndarray  # cells blocked for the conservative raster
+    _grids: list  # cells blocked in each raster (float32 0/1, so FFTs need no conversion)
     _spectra: dict = field(default_factory=dict)  # FFT of each grid, dropped when the grid changes
     bbox: tuple | None = None  # (x0, y0, x1, y1) of the footprints on the plate
     area: float = 0.0  # summed footprint area
@@ -115,13 +115,15 @@ class Engine:
     def __init__(self, parts: list[Part], plate: PlateSpec, clearance: float, rotation_step: float):
         self.parts, self.plate, self.clearance = parts, plate, clearance
         self.angles = [float(a) for a in np.arange(0, 360, rotation_step)]
-        half_diag = CELLS[1] * math.sqrt(2) / 2
-        self.radii = (clearance / 2 + 0.25, clearance / 2 + half_diag + MARGIN)
+        half_diag = CELLS[3] * math.sqrt(2) / 2
+        # the optimist's cells lie wholly inside the true buffers, so where it finds no room, no position is valid
+        optimist = clearance / 2 - CELLS[1] * math.sqrt(2) / 2 - MARGIN
+        self.radii = (clearance / 2 + PAD, optimist, clearance / 2, clearance / 2 + half_diag + MARGIN)
         self.shapes = [(math.ceil(plate.depth / c), math.ceil(plate.width / c)) for c in CELLS]
         inner = plate.usable.buffer(-(half_diag + MARGIN), quad_segs=32)
         self.empty = tuple(
             (~shapely.contains_xy(u, *np.meshgrid(*((np.arange(n) + 0.5) * c for n in shape[::-1])))).astype(np.float32)
-            for u, c, shape in zip((plate.usable, inner), CELLS, self.shapes)
+            for u, c, shape in zip((plate.usable, plate.usable, plate.usable, inner), CELLS, self.shapes)
         )
         self.empty_spectra = {k: fft.rfft2(g, workers=1) for k, g in enumerate(self.empty)}
         shapely.prepare(plate.usable)
@@ -166,8 +168,8 @@ class Engine:
         """(key, angle, dx, dy) for part i on this plate, lowest key first: per rotation, the best few feasible
         offsets. Rotations that cannot reach a key below `bound`, or below the keys already kept, are skipped."""
         (ny, nx), cell = self.shapes[tier], CELLS[tier]
-        keep = self.TRIES if tier == 0 else 1
-        blocked = (plate._tight, plate._safe)[tier]
+        keep = 1 if tier == 3 else self.TRIES
+        blocked = plate._grids[tier]
         if tier not in plate._spectra:
             plate._spectra[tier] = fft.rfft2(blocked, workers=1)
         free_cells = blocked.size - blocked.sum()
@@ -205,6 +207,18 @@ class Engine:
             found.sort()  # by key, then by rotation order, as an unpruned scan would break ties
         return [(key, angle, dx, dy) for key, _, angle, dx, dy in found[:keep]]
 
+    def _room(self, plate, i, angle):
+        """False only if part i has no valid position at this rotation on this plate (the optimist's test)."""
+        (ny, nx), blocked = self.shapes[1], plate._grids[1]
+        grid = self._mask(i, angle, 1)[0]
+        h, w = grid.shape
+        if h > ny or w > nx:
+            return False
+        if 1 not in plate._spectra:
+            plate._spectra[1] = fft.rfft2(blocked, workers=1)
+        corr = fft.irfft2(plate._spectra[1] * self._mask_spectrum(i, angle, 1), s=(ny, nx), workers=1)
+        return bool((corr[: ny - h + 1, : nx - w + 1] < 0.5).any())
+
     def _least_growth(self, plate, i, angle):
         x0, y0, x1, y1 = self._rotate(i, angle).bounds
         if plate.bbox is None:
@@ -228,12 +242,18 @@ class Engine:
 
     def _best(self, plate, i, bound=math.inf, angles=None):
         """Best (key, angle, dx, dy, geom) for part i on this plate with a key under `bound`, or None."""
-        tight = self._proposals(plate, i, 0, bound, angles)
-        for key, angle, dx, dy in tight:
-            if self._fits(plate, g := self._geom(i, angle, dx, dy)):
-                return key, angle, dx, dy, g
+        # the coarse proposer first; where nothing it proposes holds, the fine raster, at rotations with room
+        for tier in (0, 2):
+            if tier == 2:
+                angles = [a for a in angles or self.angles if self._room(plate, i, a)]
+                if not angles:
+                    return None
+            tight = self._proposals(plate, i, tier, bound, angles)
+            for key, angle, dx, dy in tight:
+                if self._fits(plate, g := self._geom(i, angle, dx, dy)):
+                    return key, angle, dx, dy, g
         # a conservative fit is also a tight fit (bigger masks, more blocked cells), so no tight proposal: no fit
-        safe = tight and next(iter(self._proposals(plate, i, 1, bound, angles)), None)
+        safe = tight and next(iter(self._proposals(plate, i, 3, bound, angles)), None)
         # valid by construction of the conservative raster; checked anyway, as single-precision FFTs round
         if safe and self._fits(plate, g := self._geom(i, *safe[1:])):
             return *safe, g
@@ -268,7 +288,7 @@ class Engine:
         if slide:
             dx, dy, g = self._slide(plate, i, angle, dx, dy, g)
         stamps = []
-        for tier in (0, 1):
+        for tier in range(len(CELLS)):
             grid, i0, j0 = self._mask(i, angle, tier)
             ti, tj = dx / CELLS[tier] + i0, dy / CELLS[tier] + j0
             if abs(ti - round(ti)) < 1e-6 and abs(tj - round(tj)) < 1e-6:
@@ -278,8 +298,8 @@ class Engine:
         self._add(plate, Item(i, angle, float(dx), float(dy), g, tuple(stamps)))
 
     def _add(self, plate, item):
-        _stamp(plate._tight, item._stamps[0])
-        _stamp(plate._safe, item._stamps[1])
+        for grid, stamp in zip(plate._grids, item._stamps):
+            _stamp(grid, stamp)
         plate._spectra = {}
         b = item.geom.bounds
         e = plate.bbox or b
@@ -288,7 +308,7 @@ class Engine:
         plate.items.append(item)
 
     def _new_plate(self):
-        return Plate(self.empty[0].copy(), self.empty[1].copy(), dict(self.empty_spectra))
+        return Plate([g.copy() for g in self.empty], dict(self.empty_spectra))
 
     def greedy(self, order=None):
         layout = []
@@ -340,7 +360,7 @@ class Engine:
         layout[:] = [p for p in layout if p.items]
 
     def copy(self, layout):
-        return [Plate(p._tight.copy(), p._safe.copy(), dict(p._spectra), p.bbox, p.area, list(p.items)) for p in layout]
+        return [Plate([g.copy() for g in p._grids], dict(p._spectra), p.bbox, p.area, list(p.items)) for p in layout]
 
     def score(self, layout):
         if not layout:
