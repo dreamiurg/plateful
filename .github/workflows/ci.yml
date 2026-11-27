@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -17,5 +18,6 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
+          python-version: ${{ matrix.python }}
       # Bambu Studio is not installed on the runners: the tests that need it skip themselves
       - run: uv run --frozen pytest -q

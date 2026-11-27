@@ -16,6 +16,7 @@ from pathlib import Path
 import shapely
 from shapely.errors import GEOSException
 
+from plateful import algos
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import pack, utilization
 from plateful.printer import bambu_binary, bambu_check, plate_from_settings, plate_from_toml, prime_tower_keep_out, project_from_stls
@@ -52,7 +53,7 @@ def pack_project(
     clearance: float,
     rotation_step: float,
     time_budget: float,
-    strategy: str,
+    algo: str,
     seed: int,
     nozzle: str = "both",
     config: str | Path | None = None,
@@ -98,7 +99,7 @@ def pack_project(
                 clearance=clearance,
                 rotation_step=rotation_step,
                 time_budget=0 if single else time_budget * len(parts) / total,
-                strategy="greedy" if single else strategy,
+                algo=algo,
                 seed=seed,
             )
 
@@ -160,7 +161,14 @@ def _parser() -> argparse.ArgumentParser:
         "--clearance", type=float, metavar="MM", help=f"mm between parts; parts sit half of it from the plate edge (default {DEFAULT_CLEARANCE:g})"
     )
     ap.add_argument("--rotation-step", type=float, default=15.0, metavar="DEGREES", help="degrees between tried rotations (default 15)")
-    ap.add_argument("--strategy", choices=["rr", "greedy"], default="rr", help="rr (default) keeps improving for --time; greedy is one fast pass")
+    ap.add_argument(
+        "--algo",
+        choices=["auto", *algos.names()],
+        default="auto",
+        metavar="NAME",
+        help="packing algorithm: auto (default) picks one; "
+        + "; ".join(f"{n}: {algos.describe(n).rstrip('.')}" for n in algos.names()).replace("%", "%%"),
+    )
     ap.add_argument("--nozzle", choices=["both", "left", "right"], default="both", help="H2D: area the parts must lie in")
     ap.add_argument("--config", type=Path, metavar="FILE", help="printer TOML with keep-out zones and nozzle reach (same plate size)")
     ap.add_argument("--printer", metavar="NAME", help="for a folder of STL files: x1c, h2d or a printer TOML path")
@@ -212,7 +220,7 @@ def _run(args, project: Project, out: Path, start: float) -> int:
         clearance=clearance,
         rotation_step=args.rotation_step,
         time_budget=max(0.0, args.time - (time.monotonic() - start)),
-        strategy=args.strategy,
+        algo=args.algo,
         seed=args.seed,
         nozzle=args.nozzle,
         config=args.config,
