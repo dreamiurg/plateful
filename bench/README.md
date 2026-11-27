@@ -21,7 +21,7 @@ How good are plateful's layouts? Each case lays out the same parts three ways an
 
 ## plateful's side
 
-- **Settings:** plateful runs with the command's defaults: 2 mm clearance, 15 degree rotation steps, strategy `rr`, seed 0.
+- **Settings:** plateful runs with the command's defaults: 2 mm clearance, 15 degree rotation steps, `--algo auto`, seed 0.
 - **Time budget:** `--time` is one budget for the whole project, like the command's `--time`. `pack_project` shares it among the filament groups in proportion to their part counts.
 - **Grouping, prime tower and nozzle:** these are all `pack_project`'s.
   - It groups parts by filament set, including painted and support filaments.
@@ -75,3 +75,35 @@ Fill levels 50-100 % drop random pieces until the kept pieces cover that share o
 - Hand layouts and Bambu may use plate areas plateful avoids by default, such as the H2D strips only one nozzle reaches.
 - plateful's search runs to a wall-clock budget, and its FFTs use every core. Parallel jobs and other load therefore shorten the effective search. Each result records `jobs` and `load_avg`.
 - The prime tower size is plateful's estimate (`prime_tower_keep_out`), not Bambu's sliced tower.
+
+## Tournament: ranking algorithms
+
+`bench/tournament.py` runs several packing algorithms (`plateful.algos.names()`) on one fixed set of instances, with the same time budget and seed for each, and ranks them. Bambu Studio is not involved.
+
+    uv run python bench/tournament.py --algos rr,greedy --set quick       # a few minutes per algorithm
+    uv run python bench/tournament.py --algos rr,greedy,mine --set full   # every instance
+
+- **Instances:**
+  - The puzzles from `run.py`'s `puzzle()`, built directly with no STL project, on the X1C plate. They use all three families at fill levels 60-100 %, with `--seeds` seeds each.
+  - The corpus projects, in both modes.
+  - `quick` keeps fill levels 70-90 %, at most 2 seeds, and four projects (the desk organizer, Dummy 13, Boxes H1 and Spartan), per filament only.
+- **How they are packed:**
+  - Real projects go through `pack_project(..., algo=NAME)`, so grouping, towers and the budget split are the command's.
+  - Puzzles go through `pack(..., algo=NAME)`.
+  - Projects that print by object are left out.
+- **Measures:**
+  - Plates and the least-filled plate's area (the packer's own score order) per instance.
+  - Total plates over the real set, the one-plate share per puzzle fill level, mean wall time, and wins, ties and losses against `--baseline` (default `rr`).
+  - An instance that raises is a loss, and it is listed.
+- **Bambu's reference column:** comes from the main benchmark's results (`--reference`, default `bench/results`).
+- **Timing:**
+  - The default `--jobs 1` keeps timings fair.
+  - Each `bench/results/tournament/<algo>.json` records the machine load at the start and end of that algorithm's run.
+  - Timings from runs made under a different load are not comparable.
+- **Cache:** loading a project is the slow part. Loaded projects (the pooled copy in pooled mode) are pickled under `--cache` (default `bench/results/cache`), keyed by the file's MD5 and the mode. Only point `--cache` at a folder this script wrote.
+- **From another git worktree:** run it inside that worktree to test its code, and point it at the shared corpus, cache and reference:
+
+      uv run python bench/tournament.py --algos rr,mine --set full \
+        --corpus /Users/dreamiurg/src/dreamiurg/plateful/bench/corpus.toml \
+        --cache /Users/dreamiurg/src/dreamiurg/plateful/bench/results/cache \
+        --reference /Users/dreamiurg/src/dreamiurg/plateful/bench/results
