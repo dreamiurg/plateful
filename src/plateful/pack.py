@@ -91,8 +91,11 @@ class Engine:
       where it fits, opening plates as needed. Raises ValueError if a part fits no empty plate.
     - insert(layout, i): put part i at its best position over all rotations and all plates of `layout`; opens a
       plate if it fits none. Changes `layout` in place. Raises ValueError if it fits no empty plate either.
-    - insert_on(layout, k, i) -> bool: put part i at its best position on plate k only; k == len(layout) opens a
-      new plate. False, and `layout` unchanged, if it does not fit there.
+    - insert_on(layout, k, i, angles=None) -> bool: put part i at its best position on plate k only, trying only
+      `angles` if given; k == len(layout) opens a new plate. False, and `layout` unchanged, if it does not fit there.
+    - place(layout, k, i, angle, dx, dy) -> bool: put part i on plate k at exactly this transform (rotate by
+      `angle` about the origin, then translate) if that is valid by the exact rule; k == len(layout) opens a
+      plate. False, and `layout` unchanged, otherwise.
     - remove(layout, parts): take these part indices off their plates, in place; plates left empty are dropped.
     - copy(layout) -> layout: an independent copy, cheap enough to take every iteration.
     - score(layout) -> tuple: lower is better, compare with < and ==: (plate count, footprint area on the
@@ -159,7 +162,7 @@ class Engine:
             self._spectra[angle, tier] = fft.rfft2(grid, s=self.shapes[tier], workers=1).conj()
         return self._spectra[angle, tier]
 
-    def _proposals(self, plate, i, tier, bound=math.inf):
+    def _proposals(self, plate, i, tier, bound=math.inf, angles=None):
         """(key, angle, dx, dy) for part i on this plate, lowest key first: per rotation, the best few feasible
         offsets. Rotations that cannot reach a key below `bound`, or below the keys already kept, are skipped."""
         (ny, nx), cell = self.shapes[tier], CELLS[tier]
@@ -171,7 +174,7 @@ class Engine:
         # a rotation's key is at least its least possible envelope growth, plus the front-left term at the corner
         # (less a cell each way: a raster proposal may overhang the usable area by part of a cell)
         corner = sum(self.plate.usable.bounds[:2]) - 2 * cell
-        lows = sorted((self._least_growth(plate, i, a) * self.weight + corner, k, a) for k, a in enumerate(self.angles))
+        lows = sorted((self._least_growth(plate, i, a) * self.weight + corner, k, a) for k, a in enumerate(angles or self.angles))
         found = []
         for low, k, angle in lows:
             if low > bound or (len(found) >= keep and low > found[keep - 1][0]):
@@ -223,20 +226,20 @@ class Engine:
         shapely.prepare(g)
         return g
 
-    def _best(self, plate, i, bound=math.inf):
+    def _best(self, plate, i, bound=math.inf, angles=None):
         """Best (key, angle, dx, dy, geom) for part i on this plate with a key under `bound`, or None."""
-        tight = self._proposals(plate, i, 0, bound)
+        tight = self._proposals(plate, i, 0, bound, angles)
         for key, angle, dx, dy in tight:
             if self._fits(plate, g := self._geom(i, angle, dx, dy)):
                 return key, angle, dx, dy, g
         # a conservative fit is also a tight fit (bigger masks, more blocked cells), so no tight proposal: no fit
-        safe = tight and next(iter(self._proposals(plate, i, 1, bound)), None)
+        safe = tight and next(iter(self._proposals(plate, i, 1, bound, angles)), None)
         # valid by construction of the conservative raster; checked anyway, as single-precision FFTs round
         if safe and self._fits(plate, g := self._geom(i, *safe[1:])):
             return *safe, g
         if not plate.items:  # the grid may not express a part that fits only just: try it centred
             ux0, uy0, ux1, uy1 = self.plate.usable.bounds
-            for angle in self.angles:
+            for angle in angles or self.angles:
                 bx0, by0, bx1, by1 = self._rotate(i, angle).bounds
                 dx, dy = (ux0 + ux1 - bx0 - bx1) / 2, (uy0 + uy1 - by0 - by1) / 2
                 if self._fits(plate, g := self._geom(i, angle, dx, dy)):
@@ -260,9 +263,10 @@ class Engine:
                 dx, dy, g = dx - ux * lo, dy - uy * lo, moved
         return dx, dy, g
 
-    def _put(self, plate, i, cand):
+    def _put(self, plate, i, cand, slide=True):
         _, angle, dx, dy, g = cand
-        dx, dy, g = self._slide(plate, i, angle, dx, dy, g)
+        if slide:
+            dx, dy, g = self._slide(plate, i, angle, dx, dy, g)
         stamps = []
         for tier in (0, 1):
             grid, i0, j0 = self._mask(i, angle, tier)
@@ -307,13 +311,22 @@ class Engine:
             layout.append(p)
         self._put(p, i, cand)
 
-    def insert_on(self, layout, k, i):
+    def insert_on(self, layout, k, i, angles=None):
         p = layout[k] if k < len(layout) else self._new_plate()
-        if (cand := self._best(p, i)) is None:
+        if (cand := self._best(p, i, angles=angles)) is None:
             return False
         if k == len(layout):
             layout.append(p)
         self._put(p, i, cand)
+        return True
+
+    def place(self, layout, k, i, angle, dx, dy):
+        p = layout[k] if k < len(layout) else self._new_plate()
+        if not self._fits(p, g := self._geom(i, angle, dx, dy)):
+            return False
+        if k == len(layout):
+            layout.append(p)
+        self._put(p, i, (0.0, angle, dx, dy, g), slide=False)
         return True
 
     def remove(self, layout, parts):
