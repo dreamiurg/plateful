@@ -24,7 +24,7 @@ def spread(tmp_path):
 def run(spread, *flags):
     before = spread.read_bytes()
     out = spread.with_name("out.3mf")
-    assert main([str(spread), "-o", str(out), "--strategy", "greedy", "--time", "1", *flags]) == 0
+    assert main([str(spread), "-o", str(out), "--algo", "greedy", "--time", "1", *flags]) == 0
     assert spread.read_bytes() == before
     assert out.with_suffix(".html").exists()
     q = load(out)
@@ -51,7 +51,7 @@ def test_filament_groups_never_share_a_plate(tmp_path):
         return cfg
 
     src = rewrite(X1C, tmp_path / "two.3mf", settings=two_filaments)
-    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--strategy", "greedy", "--time", "1"]) == 0
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
     plates = {}
     for x in load(tmp_path / "out.3mf").parts:
         plates.setdefault(x.filaments, set()).add(x.plate)
@@ -64,5 +64,5 @@ def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
     block = next(x.key for x in p.parts if x.name == "block.stl")
     s = 310 / 12  # a 310 mm block: wider than the 300 mm both nozzles reach, inside the left nozzle's 325
     src = rewrite(H2D, tmp_path / "wide.3mf", model=lambda m: set_item_transform(m, block, f"{s} 0 0 0 {s} 0 0 0 1 0 0 0"))
-    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--strategy", "greedy", "--time", "1"]) == 0
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
     assert "only the left nozzle's area" in capsys.readouterr().out

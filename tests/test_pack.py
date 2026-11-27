@@ -1,6 +1,9 @@
+import sys
+
 import pytest
 from shapely.geometry import Point, Polygon, box
 
+from plateful import algos
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import pack, validate
 
@@ -19,12 +22,12 @@ def check(parts, plate, placements, clearance=2.0):
     return {p.plate for p in placements}
 
 
-@pytest.mark.parametrize("strategy", ["greedy", "rr"])
-def test_l_shapes_interlock(strategy):
+@pytest.mark.parametrize("algo", ["greedy", "rr"])
+def test_l_shapes_interlock(algo):
     ell = box(0, 0, 60, 60).difference(box(15, 15, 60, 60))
     parts = [part(0, ell), part(1, ell)]
     plate = square_plate(88)  # two 60 mm bounding boxes need >= 122 mm side by side
-    assert check(parts, plate, pack(parts, plate, strategy=strategy, time_budget=0.5)) == {0}
+    assert check(parts, plate, pack(parts, plate, algo=algo, time_budget=0.5)) == {0}
 
 
 def test_disc_goes_inside_ring():
@@ -70,7 +73,7 @@ def test_part_larger_than_plate_raises():
 def test_big_pair_shares_plate_at_exact_clearance():
     parts = [part(0, box(3.3, 7.1, 212.3, 216.1)), part(1, box(0, 0, 209, 41))]  # 209 + 2 + 41 + 2 x 1 = 254 mm
     plate = square_plate(256)
-    assert check(parts, plate, pack(parts, plate, strategy="greedy", time_budget=0)) == {0}
+    assert check(parts, plate, pack(parts, plate, algo="greedy", time_budget=0)) == {0}
 
 
 @pytest.mark.parametrize("width", [297.5, 298.0])  # half a cell to spare; flush at 1 mm from both edges
@@ -83,7 +86,26 @@ def test_wide_part_fits_usable_width(width):
 def test_row_of_rectangles_ends_near_true_clearance():
     parts = [part(i, box(0, 0, 37.3, 120 + 7 * i)) for i in range(5)]
     plate = square_plate(256)
-    result = pack(parts, plate, strategy="greedy", time_budget=0)
+    result = pack(parts, plate, algo="greedy", time_budget=0)
     check(parts, plate, result)
     shapes = [placed(p, q) for p, q in zip(parts, sorted(result, key=lambda q: q.key))]
     assert min(a.distance(b) for k, a in enumerate(shapes) for b in shapes[k + 1 :]) < 2.2
+
+
+def test_dropped_in_algorithm_is_found_and_an_invalid_layout_is_refused(tmp_path, monkeypatch):
+    # a bad algorithm: lays out the parts properly, then moves the second onto the first
+    (tmp_path / "stacker.py").write_text(
+        '"""Stacks parts (test only)."""\n'
+        "def run(engine, *, time_budget, rng):\n"
+        "    layout = engine.greedy()\n"
+        "    a, b = (it for p in layout for it in p.items)\n"
+        "    b.dx, b.dy, b.angle = a.dx, a.dy, a.angle\n"
+        "    return layout\n"
+    )
+    monkeypatch.setattr(algos, "__path__", [*algos.__path__, str(tmp_path)])
+    monkeypatch.delitem(sys.modules, "plateful.algos.stacker", raising=False)
+    assert "stacker" in algos.names()
+    parts = [part(0, box(0, 0, 10, 10)), part(1, box(0, 0, 10, 10))]
+    with pytest.raises(RuntimeError, match="stacker"):
+        pack(parts, square_plate(100), algo="stacker", time_budget=0)
+    sys.modules.pop("plateful.algos.stacker", None)
