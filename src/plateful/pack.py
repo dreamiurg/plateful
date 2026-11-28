@@ -22,6 +22,7 @@ MARGIN = 0.01
 # be coarse; the conservative raster's positions are final, and its margin grows with its cell.
 CELLS = (2.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight proposer, conservative
 PAD = 0.25  # mm added to the coarse proposer's buffer, so fewer of its proposals fail the exact check
+SLIDE = 4.0  # mm an accepted position may move toward the front-left
 
 
 @dataclass
@@ -112,7 +113,7 @@ class Engine:
     the rotations worth a look, and the fine tight proposer (buffer clearance / 2) proposes for those. Last, the
     conservative raster (a further half cell diagonal and a margin, so raster-feasible implies valid)."""
 
-    TRIES = 12  # proposals checked in exact geometry per raster and placement
+    TRIES = 48  # proposals checked in exact geometry per raster and placement
 
     def __init__(self, parts: list[Part], plate: PlateSpec, clearance: float, rotation_step: float):
         self.parts, self.plate, self.clearance = parts, plate, clearance
@@ -255,9 +256,9 @@ class Engine:
         return None
 
     def _slide(self, plate, i, angle, dx, dy, g):
-        """Move an accepted position toward the front-left by up to one cell, so gaps close to the clearance."""
+        """Move an accepted position toward the front-left by up to SLIDE mm, so gaps close to the clearance."""
         for ux, uy in ((1, 0), (0, 1)):
-            lo, hi = 0.0, CELLS[0]
+            lo, hi = 0.0, SLIDE
             t = hi
             for _ in range(5):  # the full cell, then bisection
                 if self._fits(plate, h := self._geom(i, angle, dx - ux * t, dy - uy * t)):
