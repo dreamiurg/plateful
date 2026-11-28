@@ -126,3 +126,16 @@ def test_insert_on_tries_only_the_given_rotations():
     layout = []
     assert not engine.insert_on(layout, 0, 0, angles=[0.0]) and layout == []
     assert engine.insert_on(layout, 0, 0, angles=[90.0]) and layout[0].items[0].angle == 90.0
+
+
+def test_ga_seed_decodes_to_the_greedy_layout():
+    from plateful.algos import ga
+    from plateful.pack import Engine
+
+    plate = square_plate(100, box(0, 0, 30, 30))
+    parts = [part(i, box(0, 0, 45 - 4 * i, 20 + 5 * i).union(box(0, 0, 10, 40))) for i in range(6)]
+    engine = Engine(parts, plate, 2.0, 15.0)
+    greedy = engine.greedy()
+    assert len(greedy) == 2
+    seed, shortlist = ga._seed(engine, greedy)
+    assert engine.score(ga._decode(engine, seed, shortlist)) == engine.score(greedy)
