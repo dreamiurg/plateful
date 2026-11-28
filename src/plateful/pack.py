@@ -21,6 +21,7 @@ MARGIN = 0.01
 # mm; cells of the four rasters (see Engine). Proposers only propose, as exact geometry decides, so the first can
 # be coarse; the conservative raster's positions are final, and its margin grows with its cell.
 CELLS = (2.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight proposer, conservative
+TIGHT = 2  # the fine tight raster, the one `Engine.stamp` reads
 PAD = 0.25  # mm added to the coarse proposer's buffer, so fewer of its proposals fail the exact check
 SLIDE = 4.0  # mm an accepted position may move toward the front-left
 
@@ -98,6 +99,10 @@ class Engine:
       `angle` about the origin, then translate) if that is valid by the exact rule; k == len(layout) opens a
       plate. False, and `layout` unchanged, otherwise.
     - remove(layout, parts): take these part indices off their plates, in place; plates left empty are dropped.
+    - stamp(i, angle, dx, dy) -> (grid, ti, tj): the cells part i blocks in the fine tight raster at that
+      transform: `grid` (0/1 float32) belongs at rows tj.., columns ti.. of a plate grid; read it, do not change
+      it. With `shapes[TIGHT]` (rows, columns of a plate grid of CELLS[TIGHT] mm cells) and `empty[TIGHT]` (that
+      grid for an empty plate: 1 outside `plate.usable`), it lets an algorithm keep rasters of its own.
     - copy(layout) -> layout: an independent copy, cheap enough to take every iteration.
     - score(layout) -> tuple: lower is better, compare with < and ==: (plate count, footprint area on the
       least-filled plate, summed bounding-box area of the plates).
@@ -111,7 +116,10 @@ class Engine:
     PAD) proposes the best few offsets, each checked in exact geometry. Where none holds, the coarse optimist
     (buffer short of clearance / 2 by a cell's half diagonal: where it finds no room, no position is valid) picks
     the rotations worth a look, and the fine tight proposer (buffer clearance / 2) proposes for those. Last, the
-    conservative raster (a further half cell diagonal and a margin, so raster-feasible implies valid)."""
+    conservative raster (a further half cell diagonal and a margin, so raster-feasible implies valid).
+
+    A limit of the raster, not of any search: at 100 percent of the plate's area (the bench puzzles), the tight
+    masks of the parts fill about 0.999 of the free cells, so a one-plate answer barely exists at 0.5 mm."""
 
     TRIES = 48  # proposals checked in exact geometry per raster and placement
 
@@ -276,15 +284,18 @@ class Engine:
         _, angle, dx, dy, g = cand
         if slide:
             dx, dy, g = self._slide(plate, i, angle, dx, dy, g)
-        stamps = []
-        for tier in range(len(CELLS)):
-            grid, i0, j0 = self._mask(i, angle, tier)
-            ti, tj = dx / CELLS[tier] + i0, dy / CELLS[tier] + j0
-            if abs(ti - round(ti)) < 1e-6 and abs(tj - round(tj)) < 1e-6:
-                stamps.append((grid, round(ti), round(tj)))
-            else:  # off the grid (slid or centred): rasterise where it is
-                stamps.append(self._raster(g, tier, clip=True))
-        self._add(plate, Item(i, angle, float(dx), float(dy), g, tuple(stamps)))
+        stamps = tuple(self._cells(i, angle, dx, dy, g, tier) for tier in range(len(CELLS)))
+        self._add(plate, Item(i, angle, float(dx), float(dy), g, stamps))
+
+    def _cells(self, i, angle, dx, dy, g, tier):
+        grid, i0, j0 = self._mask(i, angle, tier)
+        ti, tj = dx / CELLS[tier] + i0, dy / CELLS[tier] + j0
+        if abs(ti - round(ti)) < 1e-6 and abs(tj - round(tj)) < 1e-6:
+            return grid, round(ti), round(tj)
+        return self._raster(g, tier, clip=True)  # off the grid (slid or centred): rasterise where it is
+
+    def stamp(self, i, angle, dx, dy):
+        return self._cells(i, angle, dx, dy, self._geom(i, angle, dx, dy), TIGHT)
 
     def _add(self, plate, item):
         for grid, stamp in zip(plate._grids, item._stamps):
