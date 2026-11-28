@@ -139,3 +139,33 @@ def test_ga_seed_decodes_to_the_greedy_layout():
     assert len(greedy) == 2
     seed, shortlist = ga._seed(engine, greedy)
     assert engine.score(ga._decode(engine, seed, shortlist)) == engine.score(greedy)
+
+
+def test_nest_composite_keeps_clearance_when_rotated():
+    from plateful.algos import nest
+    from plateful.pack import Engine
+
+    frame = box(0, 0, 80, 80).difference(box(10, 10, 70, 70))
+    parts = [part(0, frame), part(1, box(0, 0, 50, 20)), part(2, box(0, 0, 120, 30))]  # the bar fits no hole
+    plate = square_plate(256)
+    engine = Engine(parts, plate, 2.0, 15)
+    units = nest.nest(engine, deadline=float("inf"))
+    host = next(u for u in units if len(u) > 1)
+    assert [m[0] for m in host] == [0, 1] and len(units) == 2
+    layout = []
+    for i, a, x, y in nest.compose(host, 105.0, 140.0, 40.0):  # an off-grid rotation of the whole composite
+        assert engine.place(layout, 0, i, a, x, y)
+    ps = [Placement(it.part, 0, it.angle, it.dx, it.dy) for it in layout[0].items]
+    assert validate(parts[:2], ps, plate, 2.0) == []
+    gap = lambda a, b: placed(parts[a.key], a).distance(placed(parts[b.key], b))  # noqa: E731
+    in_frame = [Placement(i, 0, a, x, y) for i, a, x, y in host]
+    assert abs(gap(*ps) - gap(*in_frame)) < 1e-9 and gap(*ps) >= 2.0 - 1e-6
+    assert not engine.place(layout, 0, 2, 0.0, 140.0, 40.0)  # place refuses an overlap and leaves the plate alone
+    assert len(layout[0].items) == 2
+
+
+def test_nest_packs_a_guest_into_its_frame():
+    frame = box(0, 0, 80, 80).difference(box(10, 10, 70, 70))
+    parts = [part(0, frame), part(1, box(0, 0, 55, 55))]
+    plate = square_plate(90)  # no room beside the frame: the guest must go inside
+    assert check(parts, plate, pack(parts, plate, algo="nest", time_budget=1)) == {0}

@@ -4,9 +4,10 @@ import math
 import time
 
 
-def run(engine, *, time_budget, rng):
+def run(engine, *, time_budget, rng, initial=None):
+    """`initial`: a layout to start from (it is not changed) instead of greedy's."""
     deadline = time.monotonic() + time_budget
-    best = engine.greedy()
+    best = engine.greedy() if initial is None else initial
     best_score = engine.score(best)
     if not best or time_budget <= 0:
         return best
