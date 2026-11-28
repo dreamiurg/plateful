@@ -1,0 +1,44 @@
+name: Pages
+
+# The try-it page at https://dreamiurg.github.io/plateful/: plateful itself under Pyodide, built from web/.
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "web/**", "pyproject.toml", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: web/build.sh
+      # the page's own Python path under Pyodide in Node: packs a fixture and reloads the output
+      - name: Check under Pyodide
+        working-directory: web
+        run: npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtures/x1c.3mf 2
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

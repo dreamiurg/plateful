@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plateful</title>
+<meta name="description" content="Re-pack the parts of a Bambu Studio project onto fewer build plates, in your browser.">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --bg: #fff; --panel: #f5f5f7; --accent: #0b5cad; --on-accent: #fff; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #ececee; --muted: #a1a1a6; --line: #3a3a3e; --bg: #18181a; --panel: #222225; --accent: #7cb4f0; --on-accent: #111; --bad: #f2a29b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  p { margin: 4px 0 0; }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  #drop { display: block; margin: 24px 0 0; padding: 36px 16px; border: 2px dashed var(--line); border-radius: 10px;
+          background: var(--panel); text-align: center; cursor: pointer; }
+  #drop:hover, #drop.over { border-color: var(--accent); }
+  #drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #drop[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+  #drop strong { color: var(--accent); }
+  #file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 12px; }
+  select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  #progress { margin-top: 20px; }
+  #progress[hidden], #result[hidden], #download[hidden] { display: none; }
+  #status.error { color: var(--bad); }
+  progress { display: block; width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
+  #result { margin-top: 20px; }
+  #download { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: var(--on-accent);
+              font-weight: 600; text-decoration: none; }
+  iframe { display: block; width: 100%; height: 480px; margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  footer { margin-top: 32px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>plateful</h1>
+  <p class="muted">Re-packs the parts of a Bambu Studio project onto as few build plates as it can, by each part's true outline.</p>
+
+  <label id="drop">
+    <input id="file" type="file" accept=".3mf">
+    <strong>Choose a .3mf project</strong> or drop it here
+  </label>
+  <div class="controls">
+    <label>Search time
+      <select id="seconds">
+        <option value="10" selected>10 s</option>
+        <option value="30">30 s</option>
+        <option value="60">1 min</option>
+        <option value="180">3 min</option>
+      </select>
+    </label>
+    <span class="muted">Longer can pack tighter.</span>
+  </div>
+
+  <div id="progress" hidden>
+    <div id="status" role="status" aria-live="polite"></div>
+    <progress id="bar"></progress>
+  </div>
+
+  <section id="result" hidden>
+    <a id="download">Download packed .3mf</a>
+    <iframe id="report" title="Before and after: each plate"></iframe>
+  </section>
+
+  <footer class="muted">
+    Your file never leaves this browser: it is read and packed here, nothing is uploaded.
+    The <a href="https://github.com/dreamiurg/plateful">command-line version</a> is faster and has more options.
+  </footer>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  let worker, timer, busy = false;
+
+  function boot() {  // load Python only once someone heads for the drop zone: it is a 24 MB download
+    if (worker) return;
+    worker = new Worker("worker.js", { type: "module" });
+    worker.onmessage = ({ data: m }) => handlers[m.type](m);
+    worker.onerror = (e) => fail(`Could not start: ${e.message ?? "the worker failed to load"}`);
+  }
+
+  function status(text, seconds = 0) {
+    clearInterval(timer);
+    $("progress").hidden = false;
+    $("status").classList.remove("error");
+    $("status").textContent = text + "…";
+    const bar = $("bar");
+    bar.hidden = false;
+    bar.removeAttribute("value");  // indeterminate until a timed search starts
+    if (!seconds) return;
+    const t0 = performance.now();
+    bar.max = seconds;
+    timer = setInterval(() => {
+      const s = Math.min(seconds, (performance.now() - t0) / 1000);
+      bar.value = s;
+      $("status").textContent = `${text}… ${Math.round(s)} of ${seconds} s`;
+    }, 250);
+  }
+
+  function setBusy(on) {
+    busy = on;
+    $("drop").setAttribute("aria-disabled", on);
+    $("seconds").disabled = on;
+  }
+
+  function fail(msg) {
+    clearInterval(timer);
+    setBusy(false);
+    $("bar").hidden = true;
+    $("status").textContent = msg;
+    $("status").classList.add("error");
+  }
+
+  const handlers = {
+    status: (m) => busy && status(m.msg, m.seconds),
+    error: (m) => fail(m.msg),
+    result(m) {
+      const a = $("download");
+      URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(new Blob([m.file], { type: "model/3mf" }));
+      a.download = m.filename;
+      $("report").srcdoc = m.report;
+      $("result").hidden = false;
+      if (m.phase === "final") {
+        clearInterval(timer);
+        setBusy(false);
+        $("progress").hidden = true;
+      }
+    },
+  };
+
+  $("report").onload = (e) => {
+    const doc = e.target.contentDocument;
+    if (doc?.body?.childElementCount) e.target.style.height = doc.documentElement.scrollHeight + 2 + "px";
+  };
+
+  async function start(file) {
+    if (!file || busy) return;
+    if (!/\.3mf$/i.test(file.name)) return fail(`${file.name} is not a .3mf project.`);
+    boot();
+    setBusy(true);
+    $("result").hidden = true;
+    status("Reading the file");
+    const bytes = await file.arrayBuffer();
+    worker.postMessage({ name: file.name, bytes, seconds: Number($("seconds").value) }, [bytes]);
+  }
+
+  const drop = $("drop");
+  for (const ev of ["pointerenter", "focusin", "dragenter"]) drop.addEventListener(ev, boot, { once: true });
+  $("file").onchange = (e) => { start(e.target.files[0]); e.target.value = ""; };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); start(e.dataTransfer.files[0]); };
+  window.ondragover = window.ondrop = (e) => e.preventDefault();  // a drop beside the box must not open the file
+</script>
+</body>
+</html>
