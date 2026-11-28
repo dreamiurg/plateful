@@ -18,9 +18,9 @@ TOL = 1e-6
 # Shapely's round buffer is an inscribed polygon, slightly short of the true radius;
 # this margin keeps the raster conservative so raster-feasible implies valid.
 MARGIN = 0.01
-# mm; raster cells. The tight raster only proposes (exact geometry decides), so it can be coarse; the conservative
-# raster's positions are final, and its margin grows with its cell.
-CELLS = (2.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight, conservative
+# mm; cells of the four rasters (see Engine). Proposers only propose, as exact geometry decides, so the first can
+# be coarse; the conservative raster's positions are final, and its margin grows with its cell.
+CELLS = (2.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight proposer, conservative
 PAD = 0.25  # mm added to the coarse proposer's buffer, so fewer of its proposals fail the exact check
 
 
@@ -33,7 +33,7 @@ class Item:
     dx: float  # ...this translation: the same transform as model.Placement
     dy: float
     geom: object  # the placed footprint (Shapely, prepared); read it, do not change it
-    _stamps: tuple  # the part's cells in both rasters
+    _stamps: tuple  # the part's cells in each raster
 
 
 @dataclass
@@ -105,12 +105,14 @@ class Engine:
     raster proposal checked in exact geometry, then slid into contact. Every position the engine places is
     valid: at least `clearance` between parts, at least clearance / 2 from the edge of `plate.usable`.
 
-    How it works: two rasters propose positions. Tight: footprints buffered by clearance / 2, so raster-feasible
-    means valid to within about half a cell; each proposal is checked in exact geometry. Conservative: buffered
-    by a further half cell diagonal and a margin, so raster-feasible implies valid; the fallback when no tight
-    proposal passes. Both grids hold every placed part."""
+    How it works: every plate keeps four rasters (CELLS), each holding every placed part, and an FFT correlation
+    finds every offset where a part's mask meets no blocked cell. The coarse proposer (buffer clearance / 2 plus
+    PAD) proposes the best few offsets, each checked in exact geometry. Where none holds, the coarse optimist
+    (buffer short of clearance / 2 by a cell's half diagonal: where it finds no room, no position is valid) picks
+    the rotations worth a look, and the fine tight proposer (buffer clearance / 2) proposes for those. Last, the
+    conservative raster (a further half cell diagonal and a margin, so raster-feasible implies valid)."""
 
-    TRIES = 12  # tight proposals checked in exact geometry per placement
+    TRIES = 12  # proposals checked in exact geometry per raster and placement
 
     def __init__(self, parts: list[Part], plate: PlateSpec, clearance: float, rotation_step: float):
         self.parts, self.plate, self.clearance = parts, plate, clearance
