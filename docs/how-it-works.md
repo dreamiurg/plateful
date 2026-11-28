@@ -17,7 +17,7 @@ Bambu Studio's auto-arrange treats every part as a solid blob. The empty space i
 
 A packing method is one file in [`src/plateful/algos/`](../src/plateful/algos/): add a module with a `run` function and a one-line docstring, and `--algo` picks it up. Every layout it returns goes through the same exact check, so a new method can't produce a bad file.
 
-The numbers in the README come from the benchmark in [`bench/`](../bench/README.md); see [Benchmark](benchmark.md) for what was measured.
+The [benchmark method](benchmark.md) explains how the plate counts were compared.
 
 The pictures are made by scripts in this folder:
 
