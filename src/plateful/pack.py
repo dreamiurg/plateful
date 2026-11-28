@@ -20,7 +20,7 @@ TOL = 1e-6
 MARGIN = 0.01
 # mm; raster cells. The tight raster only proposes (exact geometry decides), so it can be coarse; the conservative
 # raster's positions are final, and its margin grows with its cell.
-CELLS = (1.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight, conservative
+CELLS = (2.0, 1.0, 0.5, 0.5)  # coarse proposer, coarse optimist, tight, conservative
 PAD = 0.25  # mm added to the coarse proposer's buffer, so fewer of its proposals fail the exact check
 
 
