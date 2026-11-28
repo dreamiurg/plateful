@@ -104,6 +104,6 @@ Fill levels 50-100 % drop random pieces until the kept pieces cover that share o
 - **From another git worktree:** run it inside that worktree to test its code, and point it at the shared corpus, cache and reference:
 
       uv run python bench/tournament.py --algos rr,mine --set full \
-        --corpus /Users/dreamiurg/src/dreamiurg/plateful/bench/corpus.toml \
-        --cache /Users/dreamiurg/src/dreamiurg/plateful/bench/results/cache \
-        --reference /Users/dreamiurg/src/dreamiurg/plateful/bench/results
+        --corpus /path/to/main/checkout/bench/corpus.toml \
+        --cache /path/to/main/checkout/bench/results/cache \
+        --reference /path/to/main/checkout/bench/results

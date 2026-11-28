@@ -2,8 +2,8 @@
 
     uv run python docs/make_images.py ORIGINAL.3mf PACKED.3mf REPORT_PROJECT.3mf
 
-    e.g. uv run python docs/make_images.py "$HOME/Downloads/RecommendedConfig_ModularRotatingDeskOrganizer_PLA(2).3mf" \\
-         out/DeskOrganizer.packed.3mf "$HOME/Dropbox/Print/Master Bathroom Drawers.3mf"
+    e.g. uv run python docs/make_images.py desk-organizer.3mf \\
+         out/DeskOrganizer.packed.3mf drawers.3mf
 
 ORIGINAL is the desk organizer as downloaded (read, never changed); PACKED is plateful's output for it.
 REPORT_PROJECT is packed again, into a temp folder, for a screenshot of the report page plateful writes.
