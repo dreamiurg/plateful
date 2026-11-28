@@ -375,8 +375,9 @@ def _boxes_meet(a, b):
 
 def choose(parts: list[Part], plate: PlateSpec, time_budget: float) -> str:
     """The algorithm algo="auto" runs."""
-    # TODO: tune this rule from tournament data (bench); today it is the obvious one
-    return "greedy" if len(parts) <= 1 or time_budget <= 0 else "rr"
+    # overlap runs rr first and then tries to empty a plate. On the quick tournament set it needed 34 plates where rr
+    # needed 38 and lost none; ga matched it on puzzles but needs every core and barely searches above about 80 parts.
+    return "greedy" if len(parts) <= 1 or time_budget <= 0 else "overlap"
 
 
 def pack(
