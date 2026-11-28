@@ -1,48 +1,21 @@
-# plateful
+# plateful · Same parts, fewer build plates
 
-Same parts, fewer build plates.
+![Before, Bambu Studio auto-arrange puts five blue Catan bases on one plate and the sixth on another. After, plateful fits all six on one plate.](docs/images/catan-six-bases.png)<br>
+Six blue Catan bases, with a 2 mm minimum gap in both layouts. [Model by ReinusWeinus and Dakanzla](docs/credits.md#catan-board).
 
-![The blue parts of a desk organizer. Bambu Studio's auto-arrange puts them on 2 plates. plateful puts them on 1, with small parts inside the hexagon frame and the panels' windows.](docs/images/readme-hero.png)
-<sub>Modular Rotating Desk Organizer by JonoB. Outlines to scale, red strips: areas the printer can't use.</sub>
+plateful slides and turns parts flat, tucking small pieces inside rings that Bambu Studio’s auto-arrange leaves empty. It saves a new project with the same colours and print settings. Your original stays untouched.
 
-Bambu Studio's auto-arrange treats every part as a solid block, so the space inside frames and rings stays empty. plateful puts small parts in that space and fits parts into each other, so the same parts need fewer plates.
+**19 real projects**, with the same spacing in both tools.<br>
+**66 plates** with Bambu Studio auto-arrange, **57** with plateful.<br>
+**6 projects** used fewer plates, **13** tied, **0** used more. [See the benchmark](docs/benchmark.md).
 
-## Try it
+## Try it on your project
 
-1. Save your project in Bambu Studio (File > Save Project).
-2. Run plateful on it in Terminal:
+1. Save your project as a `.3mf` file in Bambu Studio.
+2. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) once. Open a terminal in your project folder and run this with your project’s file name.
+   ```sh
+   uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf
+   ```
+3. Open the new `.packed.3mf` file beside your original in Bambu Studio, slice it and print.
 
-       uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf
-
-3. Open `your-project.packed.3mf` in Bambu Studio, slice it and print.
-
-New to Terminal? You need `uv`, a free tool that runs Python programs. On a Mac, paste this into Terminal once, then open a new Terminal window:
-
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-
-Tip: type the command without the file name, then drag your `.3mf` from Finder into the window.
-
-<!-- NUMBERS: update together with docs/benchmark.md (source: bench/results/summary.json, bench/page_notes.py). -->
-## What you get
-
-- On 19 real projects, Bambu Studio's auto-arrange needed 66 plates. plateful needed 57, at the same gap between parts.
-- Fewer plates on 6 projects, the same on 13, never more.
-- Your colours, settings and original file are left alone. plateful only moves and turns parts on the plate.
-<!-- /NUMBERS -->
-
-## Good to know
-
-- Slice the new file again before you print.
-- Wide brims need a bigger gap: `--clearance 10` for 5 mm brims.
-- Each filament keeps its own plates, so you get no new colour changes.
-- On the H2D, parts stay where both nozzles can reach.
-- Tested with projects for the X1 Carbon, H2D, A1, A1 mini and X2D.
-
-## More
-
-- [Options](docs/options.md): every flag, and the limits
-- [FAQ](docs/faq.md)
-- [How it works](docs/how-it-works.md)
-- [More examples](docs/examples.md)
-- [Benchmark](docs/benchmark.md)
-- [Credits and license](docs/credits.md)
+[Examples](docs/examples.md) · [How it works](docs/how-it-works.md) · [FAQ](docs/faq.md) · [Options](docs/options.md) · [Credits and license](docs/credits.md)

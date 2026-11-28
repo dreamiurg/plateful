@@ -4,6 +4,8 @@
 
 Bambu Studio's auto-arrange treats every part as a solid blob. The empty space inside a frame or a ring, or the inside corner of an L-shaped part, stays empty. plateful uses that space.
 
+![Illustration of a small gear beside an open frame, then tucked inside it with room on every side.](images/gear-inside-frame.webp)
+
 1. It reads each part's outline as seen from above (its footprint, holes included) straight from the project file.
 2. It groups the parts by filament. Each group gets plates of its own.
 3. For every part it tries positions and angles on a fine grid and keeps the ones where the part fits: inside a hole of a bigger part, next to it, or tucked into its corner.
