@@ -1,20 +1,27 @@
 # README artwork
 
-## Six Catan bases
+## Animated layouts
 
-The [hero PNG](catan-six-bases.png) shows Bambu Studio’s Prepare view from above. On the left are the two plates produced by auto-arrange for the six blue base pieces in *The Settlers of Catan 3D Board (Improved)*. On the right is plateful’s layout of those same six pieces. Both layouts use a 2 mm gap. The counts apply to the blue bases only. The image records part placement in the slicer. [Model credits and original designs](../credits.md#catan-board)
+The two supplied animations use real top-down part outlines from the project files. Each shows Bambu Studio’s auto-arranged layout first and plateful’s layout last. The motion between them illustrates the change of placement.
+
+| Animation | Parts shown | Still images |
+| --- | --- | --- |
+| [Dummy 13](demo-dummy13.gif) | The 55 parts in filament group 1 of The Holy Priest’s 200% profile of Dummy 13 by Lucky 13 Toys. Bambu Studio puts 16 on a second plate. All 55 fit on one plate with plateful. | [Before](demo-dummy13-before.png) · [After](demo-dummy13-after.png) |
+| [H2D / H2S / H2C Toolbox](demo-toolbox.gif) | Four trays in filament group 3 of Maxx Design’s toolbox. Each starts on its own plate. In the packed layout they fit in pairs. | [Before](demo-toolbox-before.png) · [After](demo-toolbox-after.png) |
+
+Both examples use the same 2 mm spacing for both tools. The GIFs and stills came with the project handoff. The [README tables](../../README.md#example-plate-counts) count whole projects.
+
+## Archived Catan comparison
+
+The [comparison PNG](catan-six-bases.png) shows Bambu Studio’s Prepare view from above. On the left are the two plates produced by auto-arrange for the six blue base pieces in *The Settlers of Catan 3D Board (Improved)*. On the right is plateful’s layout of those same six pieces. Both layouts use a 2 mm gap. The counts apply to the blue bases only. The image records part placement in the slicer. [Model credits and original designs](../credits.md#catan-board)
 
 The [editable composition](catan-six-bases.svg) contains the three screenshot crops. To regenerate the PNG, export the SVG’s page at its intrinsic size of 1760 × 544 with a transparent background. To update the pictures, replace the embedded images in reading order, keeping all three plates at the same scale. The labels and arrow are separate from the screenshots.
 
 The screenshot handoff supplied `catan-before-14.png`, `catan-before-20.png` and `catan-after-14-lowres.png`. The two close-ups show the selected bed on a Bambu Lab P1S. The after image is an **interim crop** from the real packed-project overview. Its lighter grid is Bambu Studio’s unselected bed. It can be replaced with a selected-plate close-up in the third image slot. The composition trims the grey workspace and applies the same display gamma of 1.65 to all three crops. The after crop is displayed at half its native pixel width.
 
-## Nine fewer plates
-
-[benchmark-plates.svg](benchmark-plates.svg) is the editable graphic. The two bars start at zero and their lengths are proportional to 66 and 57. Each small symbol represents one project. The six filled symbols mark the projects that used fewer plates, and the thirteen outlines mark ties. The difference of nine plates and the counts come from the same-spacing comparison in the [benchmark](../benchmark.md).
-
 ## Save, pack, slice
 
-[save-pack-slice.svg](save-pack-slice.svg) is the editable graphic. The file, terminal and sliced layers are hand-drawn symbols for the three steps in the [README](../../README.md). Both SVG diagrams use a viewBox for scaling and have an intrinsic width of 1760 pixels.
+[save-pack-slice.svg](save-pack-slice.svg) is the editable graphic. The file, terminal and sliced layers are hand-drawn symbols for the three steps in the [README](../../README.md). Its viewBox scales to the reader’s screen.
 
 ## Gear inside a frame
 

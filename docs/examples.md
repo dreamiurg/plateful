@@ -2,6 +2,14 @@
 
 [Back to the README](../README.md)
 
+## Toolbox trays
+
+These four trays from the H2D / H2S / H2C Toolbox by Maxx Design use four plates with Bambu Studio’s auto-arrange. With plateful they fit in pairs on two plates, with the same 2 mm gap. This comparison covers one filament in the project.
+
+![Four toolbox trays start on separate plates and finish two to a plate.](images/demo-toolbox.gif)
+
+[Before](images/demo-toolbox-before.png) · [After](images/demo-toolbox-after.png)
+
 ## A desk organizer
 
 A modular desk organizer in three filaments. Bambu Studio's auto-arrange needs 6 plates, each filament on its own plates; plateful needs 4. Same parts, same 2 mm gap.
