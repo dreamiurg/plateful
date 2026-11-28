@@ -202,28 +202,42 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
-def _run(args, project: Project, out: Path, start: float) -> int:
-    clearance = DEFAULT_CLEARANCE if args.clearance is None else args.clearance
-    if args.verify:
-        bambu_binary()  # fail now, not after the packing
+def pack_and_save(
+    project: Project,
+    out: Path,
+    *,
+    title: str,
+    time_budget: float,
+    clearance: float | None = None,
+    rotation_step: float = 15.0,
+    algo: str = "auto",
+    seed: int = 0,
+    nozzle: str = "both",
+    config: str | Path | None = None,
+) -> tuple[Packing, int, str, list[str]]:
+    """Pack `project`, save it to `out` and the before/after report beside it (`out` with .html). Returns the
+    packing, the output's plate count, the one-line summary and the notes. clearance=None means the default, and
+    then a project that prints by object is refused (ValueError)."""
+    out = Path(out)
     if "by object" in [project.settings.get("print_sequence"), *(kv.get("print_sequence") for kv in project.plate_settings)]:
         msg = (
             "this project prints by object, and plateful packs for by-layer printing: it does not keep the gantry "
             "clearance by-object printing needs"
         )
-        if args.clearance is None:
+        if clearance is None:
             raise ValueError(msg + ". Switch the project to by layer in Bambu Studio, or pass --clearance to pack anyway")
         print(f"Warning: {msg}; packing with the --clearance you gave")
+    clearance = DEFAULT_CLEARANCE if clearance is None else clearance
 
     packing = pack_project(
         project,
         clearance=clearance,
-        rotation_step=args.rotation_step,
-        time_budget=max(0.0, args.time - (time.monotonic() - start)),
-        algo=args.algo,
-        seed=args.seed,
-        nozzle=args.nozzle,
-        config=args.config,
+        rotation_step=rotation_step,
+        time_budget=time_budget,
+        algo=algo,
+        seed=seed,
+        nozzle=nozzle,
+        config=config,
     )
     plates = save(project, packing.placements, out)
     summary = f"{_n(len(project.parts), 'part')}: {_n(project.plate_count, 'plate')} -> {_n(plates, 'plate')}"
@@ -263,7 +277,7 @@ def _run(args, project: Project, out: Path, start: float) -> int:
     def colour(p):  # a part is drawn in its lowest-numbered filament
         return min(p.filaments)
 
-    base = plate_from_toml(args.config, args.nozzle) if args.config else plate_from_settings(project.settings, args.nozzle)
+    base = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
     before = [
         (k + 1, [(p.footprint, colour(p)) for p in project.parts if p.plate == k], base)
         for k in range(project.plate_count)
@@ -274,12 +288,28 @@ def _run(args, project: Project, out: Path, start: float) -> int:
         for k in g.plates:
             mine = [p for p in packing.placements if p.plate == k and p.key in by_key]
             after.append((k + 1, [(placed(by_key[p.key], p), colour(by_key[p.key])) for p in mine], g.plate))
-    report = out.with_suffix(".html")
-    title = args.input.name if args.input.is_dir() else args.input.stem
-    write_report(report, title, summary, notes, before, after, project.settings.get("filament_colour") or [])
+    write_report(out.with_suffix(".html"), title, summary, notes, before, after, project.settings.get("filament_colour") or [])
+    return packing, plates, summary, notes
+
+
+def _run(args, project: Project, out: Path, start: float) -> int:
+    if args.verify:
+        bambu_binary()  # fail now, not after the packing
+    packing, plates, summary, notes = pack_and_save(
+        project,
+        out,
+        title=args.input.name if args.input.is_dir() else args.input.stem,
+        time_budget=max(0.0, args.time - (time.monotonic() - start)),
+        clearance=args.clearance,
+        rotation_step=args.rotation_step,
+        algo=args.algo,
+        seed=args.seed,
+        nozzle=args.nozzle,
+        config=args.config,
+    )
     print(summary)
     print("\n".join(f"  {line}" for line in notes))
-    print(f"Wrote {out}\nReport: {report}")
+    print(f"Wrote {out}\nReport: {out.with_suffix('.html')}")
 
     if args.verify:
         names = {p.key: p.name for p in project.parts}

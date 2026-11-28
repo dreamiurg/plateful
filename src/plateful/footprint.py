@@ -37,6 +37,8 @@ def _robust(union, geoms):
 
 def _union(polys: np.ndarray, grid: float | None):
     """Union in x-sorted strips on threads (GEOS releases the GIL), then join the strips: 4-5x faster on 1M faces."""
+    if (n := os.cpu_count() or 1) == 1:  # also Pyodide (WebAssembly), which cannot start threads
+        return shapely.union_all(polys, grid_size=grid)
     with ThreadPoolExecutor() as pool:
-        strips = list(pool.map(lambda c: shapely.union_all(c, grid_size=grid), np.array_split(polys, os.cpu_count() or 1)))
+        strips = list(pool.map(lambda c: shapely.union_all(c, grid_size=grid), np.array_split(polys, n)))
     return shapely.union_all(strips, grid_size=grid)
