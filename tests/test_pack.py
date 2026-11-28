@@ -5,7 +5,7 @@ from shapely.geometry import Point, Polygon, box
 
 from plateful import algos
 from plateful.model import Part, Placement, PlateSpec, placed
-from plateful.pack import pack, validate
+from plateful.pack import Engine, pack, validate
 
 
 def part(key, footprint, name=None):
@@ -109,3 +109,20 @@ def test_dropped_in_algorithm_is_found_and_an_invalid_layout_is_refused(tmp_path
     with pytest.raises(RuntimeError, match="stacker"):
         pack(parts, square_plate(100), algo="stacker", time_budget=0)
     sys.modules.pop("plateful.algos.stacker", None)
+
+
+def test_place_takes_exact_valid_positions_only():
+    engine = Engine([part(0, box(0, 0, 10, 10)), part(1, box(0, 0, 10, 10))], square_plate(100), 2.0, 90.0)
+    layout = []
+    assert engine.place(layout, 0, 0, 0.0, 1.0, 1.0)  # flush at clearance / 2 from two edges
+    assert not engine.place(layout, 0, 1, 0.0, 12.9, 1.0)  # 1.9 mm from part 0
+    assert engine.place(layout, 0, 1, 90.0, 23.0, 1.0)  # rotated about the origin: spans x 13..23
+    assert not engine.place(layout, 1, 1, 0.0, -1.0, 1.0)  # off a new plate's edge: no plate opened
+    assert len(layout) == 1
+
+
+def test_insert_on_tries_only_the_given_rotations():
+    engine = Engine([part(0, box(0, 0, 90, 10))], PlateSpec(50, 100, box(0, 0, 50, 100)), 2.0, 15.0)
+    layout = []
+    assert not engine.insert_on(layout, 0, 0, angles=[0.0]) and layout == []
+    assert engine.insert_on(layout, 0, 0, angles=[90.0]) and layout[0].items[0].angle == 90.0
