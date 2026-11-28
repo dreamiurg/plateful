@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="256" viewBox="0 0 880 128" role="img" aria-labelledby="title desc">
+  <title id="title">Save, pack, slice</title>
+  <desc id="desc">Save your project in Bambu Studio, run plateful in a terminal, then open and slice the packed copy in Bambu Studio.</desc>
+  <rect width="880" height="128" rx="12" fill="#f3f2ea"/>
+  <g stroke="#174a50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A saved project, a terminal window, and a stack of sliced layers. -->
+    <path d="M27 31h29l14 14v46H27z" fill="#fffbef"/>
+    <path d="M56 31v14h14" fill="none"/>
+    <path d="m38 68 11-6 11 6-11 6z M38 68v10l11 6 11-6V68 M49 74v10" fill="#6db9ad"/>
+    <rect x="312" y="38" width="52" height="44" rx="4" fill="#28686b"/>
+    <path d="M313 48h50" fill="none"/>
+    <path d="m322 57 7 7-7 7m14 0h12" fill="none" stroke="#fffbee"/>
+    <path d="m602 73 28-13 29 13-29 14z" fill="#34777b"/>
+    <path d="m602 63 28-13 29 13-29 14z" fill="#72b6ab"/>
+    <path d="m602 53 28-13 29 13-29 14z" fill="#b3d8c8"/>
+  </g>
+  <g fill="#163a40" font-family="Arial, Helvetica, sans-serif">
+    <g font-weight="bold" font-size="25">
+      <text x="84" y="60">1. Save</text><text x="379" y="60">2. Pack</text><text x="676" y="60">3. Slice</text>
+    </g>
+    <g font-size="17">
+      <text x="84" y="87">Bambu Studio project</text><text x="379" y="87">Run plateful</text><text x="676" y="87">Open the packed copy</text>
+    </g>
+  </g>
+  <path d="m282 58 6 6-6 6m295-12 6 6-6 6" stroke="#768988" stroke-width="2.5" fill="none"/>
+</svg>

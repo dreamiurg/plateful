@@ -4,7 +4,13 @@
 
 The pictures show other people's models. Titles and designers are as recorded in each project file or on its MakerWorld page.
 
-On the README and the [Examples](examples.md) page:
+## Catan board
+
+The README shows six blue base pieces from *The Settlers of Catan 3D Board (Improved)* by ReinusWeinus, based on Dakanzla’s *catan-style boardgame 2.0*. The project credits both designs under CC BY-NC-SA. The figure combines cropped Bambu Studio screenshots of the two layouts. [MakerWorld remix](https://makerworld.com/en/models/573919-the-settlers-of-catan-3d-board-improved) · [Thingiverse original](https://www.thingiverse.com/thing:2525047) · [Image sources](images/SOURCES.md)
+
+## More models
+
+On the [Examples](examples.md) page:
 
 - **Modular Rotating Desk Organizer** by JonoB
 - **H2D / H2S / H2C Poop Chute** by CUBEIFY

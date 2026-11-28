@@ -2,9 +2,11 @@
 
 [Back to the README](../README.md)
 
-<!-- Numbers: keep in step with the "What you get" block in README.md. Source: bench/results/summary.json and bench/page_notes.py. -->
+<!-- Keep the README and images/benchmark-plates.svg in step with these numbers. Source: bench/page_notes.py and the benchmark run. -->
 
 I ran plateful and Bambu Studio's own auto-arrange on the same 19 real projects: ones I had on my computer plus a few MakerWorld kits, so not a scientific sample. Each filament got its own plates, and plateful used the same gap between parts that Bambu Studio did.
+
+![At matched spacing, Bambu Studio used 66 plates and plateful used 57. Six projects used fewer plates, thirteen tied and none used more.](images/benchmark-plates.svg)
 
 - Bambu Studio's auto-arrange needed **66 plates** in total, plateful **57**.
 - plateful needed fewer plates on 6 projects and the same number on the other 13. It never needed more.

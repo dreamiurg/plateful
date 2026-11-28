@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="416" viewBox="0 0 880 208" role="img" aria-labelledby="title desc">
+  <title id="title">Nine fewer plates across 19 projects</title>
+  <desc id="desc">With the same spacing between parts, Bambu Studio auto-arrange used 66 plates and plateful used 57. Six projects used fewer plates, thirteen tied and none used more.</desc>
+  <defs>
+    <path id="plate" d="M1 3h6l2-2h9l2 2h6v23h-6l-2 2H9l-2-2H1z"/>
+  </defs>
+  <rect width="880" height="208" rx="12" fill="#f3f2ea"/>
+  <path d="M436 24v160" stroke="#c5cec6" stroke-width="1.5"/>
+  <g fill="#163a40" font-family="Arial, Helvetica, sans-serif">
+    <g font-size="29" font-weight="bold">
+      <text x="26" y="49">9 fewer plates</text><text x="460" y="49">19 real projects</text>
+    </g>
+    <g font-size="17">
+      <text x="26" y="84">Bambu Studio auto-arrange</text><text x="26" y="143">plateful</text>
+      <text x="460" y="178">6 used fewer plates · 13 tied · 0 used more</text>
+    </g>
+    <g font-weight="bold" font-size="21" text-anchor="end">
+      <text x="401" y="87">66</text><text x="401" y="146">57</text>
+    </g>
+  </g>
+  <!-- Both bars start at zero and use the same scale. -->
+  <rect x="26" y="95" width="375" height="13" rx="3" fill="#738482"/>
+  <rect x="26" y="154" width="323.864" height="13" rx="3" fill="#12746e"/>
+  <!-- One build plate per project, in two rows of ten and nine. -->
+  <g xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(460 70)">
+    <g fill="#12746e">
+      <use xlink:href="#plate"/><use xlink:href="#plate" x="38"/><use xlink:href="#plate" x="76"/>
+      <use xlink:href="#plate" x="114"/><use xlink:href="#plate" x="152"/><use xlink:href="#plate" x="190"/>
+    </g>
+    <g fill="#f3f2ea" stroke="#738482" stroke-width="1.8">
+      <use xlink:href="#plate" x="228"/><use xlink:href="#plate" x="266"/>
+      <use xlink:href="#plate" x="304"/><use xlink:href="#plate" x="342"/>
+      <g transform="translate(0 38)">
+        <use xlink:href="#plate"/><use xlink:href="#plate" x="38"/><use xlink:href="#plate" x="76"/>
+        <use xlink:href="#plate" x="114"/><use xlink:href="#plate" x="152"/><use xlink:href="#plate" x="190"/>
+        <use xlink:href="#plate" x="228"/><use xlink:href="#plate" x="266"/><use xlink:href="#plate" x="304"/>
+      </g>
+    </g>
+  </g>
+</svg>

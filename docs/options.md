@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md)
 
+![Save your 3MF project in Bambu Studio, run plateful, then open and slice the packed copy.](images/save-pack-slice.svg)
+
     plateful project.3mf                 writes project.packed.3mf and project.packed.html
     plateful project.3mf --verify        also slices the result with Bambu Studio to check it
     plateful stls/ --printer h2d         a folder of STL files: builds the project first
