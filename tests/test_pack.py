@@ -22,7 +22,7 @@ def check(parts, plate, placements, clearance=2.0):
     return {p.plate for p in placements}
 
 
-@pytest.mark.parametrize("algo", ["greedy", "rr"])
+@pytest.mark.parametrize("algo", ["greedy", "rr", "overlap"])
 def test_l_shapes_interlock(algo):
     ell = box(0, 0, 60, 60).difference(box(15, 15, 60, 60))
     parts = [part(0, ell), part(1, ell)]
@@ -169,3 +169,22 @@ def test_nest_packs_a_guest_into_its_frame():
     parts = [part(0, frame), part(1, box(0, 0, 55, 55))]
     plate = square_plate(90)  # no room beside the frame: the guest must go inside
     assert check(parts, plate, pack(parts, plate, algo="nest", time_budget=1)) == {0}
+
+
+def test_overlap_search_empties_a_plate():
+    import random
+    import time
+
+    from plateful.algos import overlap
+    from plateful.pack import Engine
+
+    parts = [part(i, box(0, 0, 45, 45)) for i in range(4)]
+    plate = square_plate(100)
+    engine = Engine(parts, plate, 2.0, 90.0)
+    layout = []  # a centred column of two leaves no room on plate 0, so the search has to move them to fit 2 x 2
+    for i, (k, dx, dy) in enumerate([(0, 27, 1), (0, 27, 48), (1, 1, 1), (1, 48, 1)]):
+        assert engine.place(layout, k, i, 0.0, dx, dy)
+    fewer = overlap._attempt(engine, layout, time.monotonic() + 10, random.Random(0))
+    assert len(fewer) == 1
+    result = [Placement(it.part, 0, it.angle, it.dx, it.dy) for it in fewer[0].items]
+    assert check(parts, plate, result) == {0}
