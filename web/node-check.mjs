@@ -1,0 +1,29 @@
+// Run the site's Python side under Pyodide in Node, with timings: the same wheel and glue the page loads.
+// Usage (from web/, after ./build.sh): npm i --no-save pyodide@314.0.8 && node node-check.mjs <project.3mf> [seconds...]
+import { loadPyodide } from "pyodide";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const [src, ...budgets] = process.argv.slice(2);
+const lap = (label, t0) => console.log(`${label}: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
+
+let t0 = performance.now();
+const py = await loadPyodide();
+await py.loadPackage(["numpy", "scipy", "shapely"], { messageCallback: () => {} });
+py.unpackArchive(new Uint8Array(readFileSync("_site/plateful.whl")), "zip", { extractDir: "/plateful" });
+py.runPython("import sys; sys.path.insert(0, '/plateful')");
+py.runPython(readFileSync("plateful_web.py", "utf8"));
+lap("pyodide + packages + plateful", t0);
+
+py.FS.writeFile("/tmp/in.3mf", readFileSync(src));
+t0 = performance.now();
+py.runPython("project = load('/tmp/in.3mf')");
+lap("load project", t0);
+for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).map((b) => ["auto", Number(b)])]) {
+  t0 = performance.now();
+  const summary = py.runPython(`pack(project, '/tmp/in.packed.3mf', '${algo}', ${s})['summary']`);
+  lap(`pack ${algo} ${s} s -> ${summary}`, t0);
+}
+t0 = performance.now();
+console.log(py.runPython("check(project, '/tmp/in.packed.3mf')"));
+lap("check", t0);
+if (process.env.OUT) writeFileSync(process.env.OUT, py.FS.readFile("/tmp/in.packed.3mf"));
