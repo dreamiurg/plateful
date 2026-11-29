@@ -1,6 +1,6 @@
 name: Pages
 
-# The try-it page at https://dreamiurg.github.io/plateful/: plateful itself under Pyodide, built from web/.
+# The try-it page at https://dreamiurg.net/plateful/: plateful itself under Pyodide, built from web/.
 on:
   push:
     branches: [main]
