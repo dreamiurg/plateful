@@ -69,10 +69,10 @@ def write_report(path, title: str, summary: str, notes: list[str], before, after
 
     Path(path).write_text(
         f"<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
-        f"<title>{escape(title)}: plateful</title><style>{STYLE}</style>"
+        f"<title>{escape(title)}: Plateful</title><style>{STYLE}</style>"
         f"<h1>{escape(title)}</h1><p class='result'>{escape(summary)}</p>"
         + ("<ul>" + "".join(f"<li>{escape(n)}</li>" for n in notes) + "</ul>" if notes else "")
         + f"<div class='legend'>{legend}</div>"
-        + f"<div class='cols'>{column('Before', before)}{column('After: plateful', after)}</div></html>",
+        + f"<div class='cols'>{column('Before', before)}{column('After: Plateful', after)}</div></html>",
         encoding="utf-8",
     )

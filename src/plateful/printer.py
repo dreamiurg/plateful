@@ -140,7 +140,7 @@ def project_from_stls(folder: str | Path, printer: str | Path, out_path: str | P
     """Build a Bambu Studio project from every *.stl in `folder` with the preset's profiles, all parts on plate 1."""
     stls = sorted(str(p) for p in Path(folder).glob("*.stl"))
     if not stls:
-        raise FileNotFoundError(f"{folder} holds no .stl files; point plateful at a folder of STL files or a .3mf")
+        raise FileNotFoundError(f"{folder} holds no .stl files; point Plateful at a folder of STL files or a .3mf")
     preset = _preset(printer)
     prof = preset["profiles"]
     bbl = _profiles()

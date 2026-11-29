@@ -21,6 +21,8 @@ from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import pack, utilization
 from plateful.printer import bambu_binary, bambu_check, plate_from_settings, plate_from_toml, prime_tower_keep_out, project_from_stls
 from plateful.report import write_report
+from plateful.retarget import by_layer as to_by_layer
+from plateful.retarget import find, retarget
 from plateful.threemf import Project, load, save
 
 DEFAULT_CLEARANCE = 2.0
@@ -152,6 +154,7 @@ def _parser() -> argparse.ArgumentParser:
         epilog="examples:\n"
         "  plateful project.3mf                 pack, then open project.packed.3mf in Bambu Studio\n"
         "  plateful project.3mf --verify        also slice the result with Bambu Studio to check it\n"
+        "  plateful project.3mf --printer a1m   pack for another Bambu Lab printer (here an A1 mini)\n"
         "  plateful stls/ --printer x1c         build a project from a folder of STL files first",
     )
     ap.add_argument("input", type=Path, help="Bambu Studio project (.3mf) or a folder of .stl files")
@@ -171,7 +174,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--nozzle", choices=["both", "left", "right"], default="both", help="H2D: area the parts must lie in")
     ap.add_argument("--config", type=Path, metavar="FILE", help="printer TOML with keep-out zones and nozzle reach (same plate size)")
-    ap.add_argument("--printer", metavar="NAME", help="for a folder of STL files: x1c, h2d or a printer TOML path")
+    ap.add_argument(
+        "--printer",
+        metavar="NAME",
+        help="for a .3mf: write the packed copy for this Bambu Lab printer instead of the file's own (a name or id "
+        "such as x1c, p1s, a1, a1m or 'A1 mini', h2d); for a folder of STL files: x1c, h2d or a printer TOML path",
+    )
+    ap.add_argument("--by-layer", action="store_true", help="switch a project that prints by object to by layer in the packed copy")
     ap.add_argument("--seed", type=int, default=0, help="random seed for rr (default 0)")
     ap.add_argument("--verify", action="store_true", help="slice the output with Bambu Studio and check every plate")
     ap.add_argument("--open", action="store_true", help="open the output in Bambu Studio")
@@ -214,18 +223,32 @@ def pack_and_save(
     seed: int = 0,
     nozzle: str = "both",
     config: str | Path | None = None,
+    printer: str | None = None,
+    by_layer: bool = False,
 ) -> tuple[Packing, int, str, list[str]]:
     """Pack `project`, save it to `out` and the before/after report beside it (`out` with .html). Returns the
     packing, the output's plate count, the one-line summary and the notes. clearance=None means the default, and
-    then a project that prints by object is refused (ValueError)."""
+    then a project that prints by object is refused (ValueError) unless `by_layer` switches the output to by-layer
+    printing. `printer` moves the output to another Bambu Lab printer (see plateful.retarget)."""
     out = Path(out)
-    if "by object" in [project.settings.get("print_sequence"), *(kv.get("print_sequence") for kv in project.plate_settings)]:
+    original = project
+    notes = []
+    if printer:
+        project = retarget(project, printer)
+        notes += _moved(original, project)
+    if by_layer and by_object(project):
+        notes.append(f"switched to by-layer printing: {_where(by_object(project))}")
+        project = to_by_layer(project)
+    if where := by_object(project):
         msg = (
-            "this project prints by object, and plateful packs for by-layer printing: it does not keep the gantry "
+            f"{_where(where)} prints by object, and Plateful packs for by-layer printing: it does not keep the gantry "
             "clearance by-object printing needs"
         )
         if clearance is None:
-            raise ValueError(msg + ". Switch the project to by layer in Bambu Studio, or pass --clearance to pack anyway")
+            raise ValueError(
+                msg + ". Switch it to by layer in Bambu Studio, pass --by-layer to have Plateful switch the packed copy, "
+                "or pass --clearance to pack anyway"
+            )
         print(f"Warning: {msg}; packing with the --clearance you gave")
     clearance = DEFAULT_CLEARANCE if clearance is None else clearance
 
@@ -241,12 +264,12 @@ def pack_and_save(
     )
     plates = save(project, packing.placements, out)
     summary = f"{_n(len(project.parts), 'part')}: {_n(project.plate_count, 'plate')} -> {_n(plates, 'plate')}"
-    notes = list(packing.notes)
+    notes += packing.notes
     used = {p.plate for p in packing.placements}
     if empty := [k + 1 for k in range(plates) if k not in used and k not in project.fixed]:
         notes.append(
             f"plate{'s' * (len(empty) > 1)} {', '.join(map(str, empty))} left empty: a locked plate or one with "
-            "unprintable items comes later, so plateful cannot remove it; delete it in Bambu Studio if you like"
+            "unprintable items comes later, so Plateful cannot remove it; delete it in Bambu Studio if you like"
         )
     own = [
         k + 1
@@ -274,10 +297,46 @@ def pack_and_save(
             f"use --clearance {2 * brim:g} to keep them apart"
         )
 
-    base = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
+    # the plates as they are, on the project's own printer
+    base = plate_from_toml(config, nozzle) if config and not printer else plate_from_settings(original.settings, nozzle)
     colours = project.settings.get("filament_colour") or []
-    write_report(out.with_suffix(".html"), title, summary, notes, plates_before(project, base), plates_after(packing), colours)
+    write_report(out.with_suffix(".html"), title, summary, notes, plates_before(original, base), plates_after(packing), colours)
     return packing, plates, summary, notes
+
+
+def by_object(project: Project) -> list[int]:
+    """Where the project prints by object: [0] for the whole project, else the 1-based plates that do."""
+    if project.settings.get("print_sequence") == "by object":
+        return [0]
+    return [k + 1 for k, kv in enumerate(project.plate_settings) if kv.get("print_sequence") == "by object"]
+
+
+def _where(where: list[int]) -> str:
+    if where == [0]:
+        return "this project"
+    return f"plate{'s' * (len(where) > 1)} {', '.join(map(str, where))} of this project"
+
+
+def _moved(before: Project, after: Project) -> list[str]:
+    """Notes on a move to another printer: what changed and what Bambu Studio may ask about."""
+    s, t = before.settings, after.settings
+    if not after.edits.get("printer_model"):
+        return []
+    notes = [
+        f"moved from the {s.get('printer_model')} to the {t['printer_model']}: Bambu Studio's printer settings "
+        f"for it ({t['printer_settings_id']}) and its {t['print_settings_id']} process preset"
+        + (", with the process settings you had changed" if (s.get("different_settings_to_system") or [""])[0] else "")
+    ]
+    if own := (s.get("different_settings_to_system") or [""])[-1]:
+        notes.append(f"your own changes to the {s.get('printer_model')}'s printer settings are not carried over: {own.replace(';', ', ')}")
+    names = sorted(set(t.get("filament_settings_id") or []))
+    notes.append(
+        f"filament presets kept as they were ({', '.join(names)}); if Bambu Studio offers the "
+        f"{t['printer_model']}'s versions of them, take them"
+    )
+    if "wipe_tower_x" in after.edits or "wipe_tower_y" in after.edits:
+        notes.append(f"prime tower moved inside the {t['printer_model']}'s bed")
+    return notes
 
 
 def plates_before(project: Project, base: PlateSpec) -> list:
@@ -314,7 +373,12 @@ def _run(args, project: Project, out: Path, start: float) -> int:
         seed=args.seed,
         nozzle=args.nozzle,
         config=args.config,
+        printer=args.printer if not args.input.is_dir() else None,
+        by_layer=args.by_layer,
     )
+    moved = args.printer and not args.input.is_dir() and find(args.printer)[0] != project.settings.get("printer_model")
+    print(f"Printer: {find(args.printer)[0] if moved else project.settings.get('printer_model')}"
+          + (f" (the file's is the {project.settings.get('printer_model')})" if moved else ""))  # fmt: skip
     print(summary)
     print("\n".join(f"  {line}" for line in notes))
     print(f"Wrote {out}\nReport: {out.with_suffix('.html')}")
@@ -342,7 +406,7 @@ def _run(args, project: Project, out: Path, start: float) -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"Verified: Bambu Studio sliced {_n(plates, 'plate')}; every part is where plateful put it")
+        print(f"Verified: Bambu Studio sliced {_n(plates, 'plate')}; every part is where Plateful put it")
     if args.open:
         _open(out)
     return 0
