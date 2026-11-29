@@ -80,6 +80,16 @@
   .hero { margin: 20px auto 0; }
   .hero img { display: block; max-width: 100%; height: auto; max-height: min(58vh, 560px); width: auto; margin: 0 auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
   .hero figcaption { max-width: 640px; margin: 8px auto 0; color: var(--muted); font-size: 13px; }
+  /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
+  .hero-live { max-width: min(720px, 75vh); margin: 0 auto; padding: 16px 18px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; }
+  .hero-live .head { margin-bottom: 8px; font-size: 16px; font-weight: 700; }
+  .hero-live .head small { color: var(--muted); font-weight: 500; }
+  .hero-live .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 6px; }
+  .hero-live .who { font-weight: 600; color: var(--muted); }
+  .hero-live .who b { display: block; color: var(--fg); font-size: 20px; transition: opacity .6s; }
+  .hero-live .mine .who, .hero-live .mine .who b { color: var(--accent); }
+  .hero-live .scene .part { fill: var(--accent); stroke: none; }
+  @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 15px; margin-left: 6px; } }
   #drop-slot { max-width: 520px; margin: 24px auto 0; }
   .dropcard { padding: 24px 20px; border: 2px dashed var(--line); border-radius: 14px; background: var(--panel); }
   .dropcard p { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
@@ -196,8 +206,9 @@
     <p class="lede">Bambu Studio's auto-arrange can't put parts inside each other. Plateful slides and turns them into
       those spaces and saves a new project with the same colours and settings.</p>
     <figure class="hero">
-      <img src="demo-three-way.gif" width="900" height="782" fetchpriority="high"
-           alt="The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts.">
+      <div id="hero"></div>
+      <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
+      <noscript><img src="demo-three-way.gif" width="900" height="782" alt="The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts."></noscript>
       <figcaption>Dummy 13 at 200%: the same 55 parts arranged by Orca Slicer, Bambu Studio and Plateful, 2 mm apart:
         2, 2 and 1 plates. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Model credits</a></figcaption>
     </figure>
@@ -400,8 +411,8 @@
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const slotsOf = (layout) => Math.max(0, ...layout.plates.map((p) => p[0] + 1), ...layout.poses.map((p) => p[0] + 1));
 
-  function plateScene(host, { w, d, parts }, fixedCols = 0) {
-    const gx = w * 0.1, gy = d * 0.17;
+  function plateScene(host, { w, d, parts }, fixedCols = 0, captions = true) {
+    const gx = w * 0.1, gy = captions ? d * 0.17 : w * 0.1;
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("role", "img");
     host.replaceChildren(svg);
@@ -428,7 +439,7 @@
         const g = el("g", { class: "slot gone" }, svg);
         el("rect", { class: "plate", x: x0, y: y0, width: w, height: d, rx: w * 0.01 }, g);
         el("path", { class: "no", transform: `translate(${x0} ${y0 + d}) scale(1 -1)` }, g);
-        el("text", { x: x0 + w / 2, y: y0 + d + gy * 0.55, "font-size": d * 0.055 }, g);
+        if (captions) el("text", { x: x0 + w / 2, y: y0 + d + gy * 0.55, "font-size": d * 0.055 }, g);
         return g;
       });
       paths = parts.map(([path, fill]) => el("path", { class: "part", d: path, fill }, svg));
@@ -441,7 +452,7 @@
         const p = on.get(k);
         g.classList.toggle("gone", !p);
         g.children[1].setAttribute("d", p ? p[3] : "");
-        g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
+        if (captions) g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
       });
       svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
     }
@@ -485,6 +496,57 @@
     new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false)).observe(host);
     return { show };
   }
+
+  // ---- the Welcome page's live animation, from demo-three-way.json (docs/make_three_way.py --json): the parts as
+  // downloaded, then arranged by Orca Slicer, Bambu Studio and Plateful at once; then back, and again
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function hero() {
+    const host = $("hero");
+    let data;
+    try {
+      const r = await fetch("demo-three-way.json?v=__VERSION__");
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+    } catch {
+      return host.replaceChildren(Object.assign(new Image(900, 782), { src: "demo-three-way.gif",
+        alt: "The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts." }));
+    }
+    const [downloaded, ...arranged] = data.layouts;
+    const slots = Math.max(...data.layouts.map(slotsOf));
+    const box = Object.assign(document.createElement("div"), { className: "hero-live" });
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", `${plural(downloaded.poses.length, "part")} as downloaded on ${plural(slotsOf(downloaded), "plate")}, then arranged by ` +
+      arranged.map((L) => `${L.name} (${plural(slotsOf(L), "plate")})`).join(", ") + `, ${data.clearance} mm apart.`);
+    const head = Object.assign(document.createElement("p"), { className: "head" });
+    box.append(head);
+    const rows = arranged.map((L) => {
+      const row = Object.assign(document.createElement("div"), { className: "row" + (L.name === "Plateful" ? " mine" : "") });
+      row.setAttribute("aria-hidden", "true");
+      row.innerHTML = '<div class="who"></div><div class="scene"></div>';
+      row.firstChild.append(L.name, Object.assign(document.createElement("b"), { textContent: plural(slotsOf(L), "plate") }));
+      box.append(row);
+      return { L, count: row.querySelector("b"), scene: plateScene(row.lastChild, data, slots, false) };
+    });
+    host.replaceChildren(box);
+    const phase = (done) => {
+      head.innerHTML = done ? `Arranged <small>· the same parts, ${data.clearance} mm apart, rotations on</small>`
+        : `As downloaded <small>· ${plural(slotsOf(downloaded), "plate")}</small>`;
+      rows.forEach((r) => (r.count.style.opacity = done ? 1 : 0));
+    };
+    if (still.matches) { phase(true); return rows.forEach((r) => r.scene.show(r.L, slots, false)); }
+    rows.forEach((r) => r.scene.show(downloaded, slots, false));
+    phase(false);
+    for (;;) {
+      await sleep(1600);
+      while (document.hidden || $("welcome").hidden) await sleep(1000); // nobody is watching
+      await Promise.all(rows.map((r) => r.scene.show(r.L, slots)));
+      phase(true);
+      await sleep(3600);
+      phase(false);
+      await Promise.all(rows.map((r) => r.scene.show(downloaded, slots)));
+    }
+  }
+  hero();
 
   let viewer = null; // the plate scene of the open project
   function paintViewer() {
