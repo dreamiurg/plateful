@@ -8,6 +8,11 @@ build items are set unprintable, so only this group is arranged). plateful packs
 defaults at Bambu's measured gap when that is wider than 2 mm, as the benchmark does. Every frame is an HTML page
 screenshotted with headless Google Chrome; ImageMagick's `magick` joins them. Writes OUT.gif and OUT.png (the last
 frame). Needs both slicers, Google Chrome and `magick`.
+
+With --json the same measurements go to OUT.json instead, for the site's live version of the animation (web/index.html
+draws it; it needs only the two slicers):
+
+    uv run python docs/make_three_way.py PROJECT.3mf --filament 1 --caption "..." --json
 """
 
 import argparse
@@ -42,10 +47,11 @@ def centred(g):
     return affinity.translate(g, -c.x, -c.y), (round(c.x, 2), round(c.y, 2))
 
 
-def svg_path(g) -> str:
-    """SVG path data of a (multi)polygon, y negated (SVG's y points down)."""
+def svg_path(g, up: bool = False) -> str:
+    """SVG path data of a (multi)polygon, y negated (SVG's y points down) unless `up`."""
+    k = 1 if up else -1
     rings = [r for p in getattr(g, "geoms", [g]) if not p.is_empty for r in (p.exterior, *p.interiors)]
-    return " ".join("M" + " L".join(f"{x:.1f},{-y:.1f}" for x, y in r.coords) + "Z" for r in rings)
+    return " ".join("M" + " L".join(f"{x:.1f},{k * y:.1f}" for x, y in r.coords) + "Z" for r in rings)
 
 
 def z_angle(m) -> float:
@@ -110,11 +116,13 @@ def data(src: Path, filaments: frozenset[int], budget: float) -> dict:
     out = []
     for p in sorted(parts, key=lambda p: -p.footprint.area):
         shape, c = centred(p.footprint.simplify(0.1))
-        out.append({"d": svg_path(shape), "s": [saved.index(p.plate), *c, 0], "r": [rows[n][p.key] for n in rows]})
+        out.append({"d": svg_path(shape), "up": svg_path(shape, up=True), "s": [saved.index(p.plate), *c, 0],
+                    "r": [rows[n][p.key] for n in rows]})
     print(f"{src.name}: {len(parts)} parts on {len(saved)} plates; " + ", ".join(
         f"{n} {1 + max(v[0] for v in rows[n].values())}" for n in rows) +
         "; smallest gaps " + ", ".join(f"{n} {g:.2f}" for n, g in gaps.items()) + f" mm; Plateful at {clearance:g} mm in {seconds}s")  # fmt: skip
     return {"w": W, "d": D, "keep": svg_path(shapely.box(0, 0, W, D).difference(usable)),
+            "keep_up": svg_path(shapely.box(0, 0, W, D).difference(usable), up=True),
             "saved": len(saved), "names": list(rows), "parts": out, "clearance": clearance,
             "counts": [1 + max(v[0] for v in rows[n].values()) for n in rows]}  # fmt: skip
 
@@ -189,6 +197,19 @@ def render(d: dict, out: Path, caption: str) -> None:
     print(gif, gif.stat().st_size // 1024, "KB", f"{WIDTH}x{h}")
 
 
+def scene(d: dict, caption: str) -> dict:
+    """The page's scene format (web/plateful_web.py's docstring): each part's outline (y up) and, per layout, a pose
+    per part and the plates it uses, as [plate, parts on it, % used (unknown here: 0), keep-out path]."""
+    def layout(name, poses, n):
+        return {"name": name, "poses": poses,
+                "plates": [[k, sum(1 for p in poses if p[0] == k), 0, d["keep_up"]] for k in range(n)]}  # fmt: skip
+
+    return {"w": d["w"], "d": d["d"], "caption": caption, "clearance": d["clearance"],
+            "parts": [[q["up"], "#10345c"] for q in d["parts"]],
+            "layouts": [layout("As downloaded", [q["s"] for q in d["parts"]], d["saved"])]
+            + [layout(name, [q["r"][i] for q in d["parts"]], d["counts"][i]) for i, name in enumerate(d["names"])]}  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", type=Path)
@@ -196,9 +217,15 @@ def main() -> None:
     ap.add_argument("--caption", required=True, help='line under the picture, e.g. "Dummy 13 at 200%%: 55 parts in one filament"')
     ap.add_argument("--time", type=float, default=20, help="Plateful's time budget in seconds (default 20)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "images" / "demo-three-way")
+    ap.add_argument("--json", action="store_true", help="write OUT.json for the site instead of the GIF")
     args = ap.parse_args()
     d = data(args.project.expanduser(), frozenset(int(x) for x in args.filament.split(",")), args.time)
-    render(d, args.out, args.caption)
+    if args.json:
+        out = args.out.with_suffix(".json")
+        out.write_text(json.dumps(scene(d, args.caption), separators=(",", ":")))
+        print(out, out.stat().st_size // 1024, "KB")
+    else:
+        render(d, args.out, args.caption)
 
 
 if __name__ == "__main__":

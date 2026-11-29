@@ -44,8 +44,12 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   After pose against the saved file.
 - The page draws a scene as one SVG and moves every part from one layout to the other (about 1.2 s, eased and a
   little staggered; plates that empty fade to a dashed outline). With reduced motion it switches at once.
-- `build.sh`: assembles `web/_site` (with `docs/images/demo-three-way.gif`); `.github/workflows/pages.yml` runs it,
-  checks under Pyodide and deploys.
+- The Welcome page plays the README's three-way comparison live from `docs/images/demo-three-way.json`
+  (`docs/make_three_way.py --json`, which runs Orca Slicer's and Bambu Studio's auto-arrange): as downloaded, then
+  each row arranged at once, then back. With reduced motion it shows the arranged rows still; without the JSON or
+  without scripts it shows the GIF.
+- `build.sh`: assembles `web/_site` (with `docs/images/demo-three-way.gif`, and the JSON when there is one);
+  `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
 The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to choose from. Gap is `--clearance` (default 2 mm, up to
 50 mm on the page); at the default a project that prints by object is refused, as on the command line. Not on the
