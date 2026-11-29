@@ -2,14 +2,11 @@
 
 [Back to the README](../README.md)
 
-<!-- Numbers: keep in step with the "What you get" block in README.md. Source: bench/results/summary.json and bench/page_notes.py. -->
+The [example plate counts](../README.md#example-plate-counts) give the totals for the full benchmark and label the separate quick first pass on MakerWorld projects. The full benchmark used projects I had on my computer and a few MakerWorld kits.
 
-I ran plateful and Bambu Studio's own auto-arrange on the same 19 real projects: ones I had on my computer plus a few MakerWorld kits, so not a scientific sample. Each filament got its own plates, and plateful used the same gap between parts that Bambu Studio did.
+Each filament had its own plates. I measured the gap in Bambu Studio’s auto-arranged layout and used the same spacing in plateful. Some projects had wider gaps than plateful’s default.
 
-- Bambu Studio's auto-arrange needed **66 plates** in total, plateful **57**.
-- plateful needed fewer plates on 6 projects and the same number on the other 13. It never needed more.
-- At plateful's default 2 mm gap everywhere it needs 51 plates. On five projects Bambu Studio spaces parts 12 to 24 mm apart, so for the comparison above plateful was run at Bambu's spacing there.
-- On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; plateful solves most at 70 to 80% and none at 100%.
+On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; plateful solves most at 70 to 80% and none at 100%.
 
 Fewer plates means fewer plate swaps, fewer heat-ups and fewer trips to the printer. I haven't measured how much print time that saves, so I won't put a number on it. When a project already fits well, plateful gives you the same plate count back.
 
