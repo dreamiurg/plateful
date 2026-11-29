@@ -3,7 +3,7 @@
 [Back to the README](../README.md)
 
 **Which printers does it work with?**
-Any Bambu Lab printer Bambu Studio saves projects for. Plateful reads the plate size and the no-go areas from your project file. The test projects were made for the X1 Carbon, H2D, A1, A1 mini and X2D.
+Any Bambu Lab printer Bambu Studio saves projects for. Plateful reads the plate size and the no-go areas from your project file. The test projects were made for the X1 Carbon, H2D, A1, A1 mini and X2D. With `--printer` it packs the project for another Bambu Lab printer instead ([Options](options.md#another-printer)).
 
 **Is it safe for my print?**
 Plateful only slides parts around the plate and turns them flat on it. It never tilts a part, never changes colours, filaments or print settings, and never writes over your original file. It drops any sliced G-code saved in the project, since that no longer matches, so slice again before you print.
