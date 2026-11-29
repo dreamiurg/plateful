@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-Bambu Studio's auto-arrange treats every part as a solid blob. The empty space inside a frame or a ring, or the inside corner of an L-shaped part, stays empty. plateful uses that space.
+Bambu Studio's auto-arrange treats every part as a solid blob. The empty space inside a frame or a ring, or the inside corner of an L-shaped part, stays empty. Plateful uses that space.
 
 ![Illustration of a small gear beside an open frame, then tucked inside it with room on every side.](images/gear-inside-frame.webp)
 

@@ -6,7 +6,7 @@ The pictures show other people's models. Titles and designers are as recorded in
 
 ## Animated layouts
 
-- **Dummy 13** by Lucky 13 Toys. The README uses the 200% print profile by The Holy Priest, in both the two-way and the three-way (Orca Slicer, Bambu Studio, plateful) animation. [MakerWorld model](https://makerworld.com/en/models/638587-dummy-13-version-1-0)
+- **Dummy 13** by Lucky 13 Toys. The README uses the 200% print profile by The Holy Priest, in both the two-way and the three-way (Orca Slicer, Bambu Studio, Plateful) animation. [MakerWorld model](https://makerworld.com/en/models/638587-dummy-13-version-1-0)
 - **H2D / H2S / H2C Toolbox** by Maxx Design. Four trays from this project appear in [More examples](examples.md). [MakerWorld model](https://makerworld.com/en/models/1393014-h2d-h2s-h2c-toolbox)
 
 ## README table
@@ -33,4 +33,4 @@ Full list with print profiles: [images/CREDITS.md](images/CREDITS.md). The puzzl
 
 ## License
 
-plateful is MIT licensed, see [LICENSE](../LICENSE).
+Plateful is MIT licensed, see [LICENSE](../LICENSE).

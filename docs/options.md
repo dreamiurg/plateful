@@ -2,13 +2,13 @@
 
 [Back to the README](../README.md)
 
-![Save your 3MF project in Bambu Studio, run plateful, then open and slice the packed copy.](images/save-pack-slice.svg)
+![Save your 3MF project in Bambu Studio, run Plateful, then open and slice the packed copy.](images/save-pack-slice.svg)
 
     plateful project.3mf                 writes project.packed.3mf and project.packed.html
     plateful project.3mf --verify        also slices the result with Bambu Studio to check it
     plateful stls/ --printer h2d         a folder of STL files: builds the project first
 
-If you run plateful through `uvx`, put the options after the file name:
+If you run Plateful through `uvx`, put the options after the file name:
 
     uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf --clearance 10
 
@@ -30,11 +30,11 @@ If you run plateful through `uvx`, put the options after the file name:
 
 ## Limits
 
-- Brims and supports are not measured. The gap is between the parts themselves. With wide brims, raise the gap: `--clearance 10` for 5 mm brims. plateful warns you when it sees brims wider than half the gap.
-- Projects that print one object at a time ("By object") are refused. That mode needs room around each part for the print head, and plateful doesn't know how much. Switch the project to "By layer", or pass `--clearance` to pack it anyway.
+- Brims and supports are not measured. The gap is between the parts themselves. With wide brims, raise the gap: `--clearance 10` for 5 mm brims. Plateful warns you when it sees brims wider than half the gap.
+- Projects that print one object at a time ("By object") are refused. That mode needs room around each part for the print head, and Plateful doesn't know how much. Switch the project to "By layer", or pass `--clearance` to pack it anyway.
 - The prime tower's size is an estimate (a square as wide as the tower); its real depth is only known after slicing.
 - Locked plates and their parts are left alone. Plates holding unprintable items get no new parts. An empty plate before a locked plate (or one with unprintable items) can't be removed; the summary names it.
-- Items parked off every plate stay where they are. If a new plate would open under one, plateful stops and asks you to move or delete it.
-- A plate's own settings, such as a manual filament-to-nozzle map or its own print order, stay with the plate number, and that plate may now hold other parts. plateful tells you when that happens.
+- Items parked off every plate stay where they are. If a new plate would open under one, Plateful stops and asks you to move or delete it.
+- A plate's own settings, such as a manual filament-to-nozzle map or its own print order, stay with the plate number, and that plate may now hold other parts. Plateful tells you when that happens.
 - `--time` doesn't limit the first quick pass for each filament, so a very large project can take longer than `--time`.
 - It's tested on macOS. Packing itself is plain Python; `--open` on Windows and Linux is untested.

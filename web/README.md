@@ -1,4 +1,4 @@
-# plateful in the browser
+# Plateful in the browser
 
 https://dreamiurg.net/plateful/ runs the plateful package itself in the browser, with no server: CPython
 compiled to WebAssembly ([Pyodide](https://pyodide.org) 314.0.8, pinned) in a Web Worker. The project file is read
