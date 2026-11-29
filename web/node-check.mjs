@@ -24,13 +24,13 @@ lap("load project", t0);
 t0 = performance.now();
 py.runPython("project = load_project('/tmp/in.3mf')"); // again, from the outlines the first load kept
 lap("load again from kept outlines", t0);
-console.log(py.runPython("d = describe(project); f\"{d['printer']}, {d['plate']}: {d['parts']} parts, {len(d['before'])} plate drawings\""));
+console.log(py.runPython("d = describe(project); f\"{d['printer']}, {d['plate']}: {d['parts']} parts, {len(d['scene']['parts'])} outlines\""));
 for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).map((b) => ["auto", Number(b)])]) {
   t0 = performance.now();
-  const summary = py.runPython(`pack(project, '/tmp/in.packed.3mf', '${algo}', ${s})['summary']`);
+  const summary = py.runPython(`r = pack(project, '/tmp/in.packed.3mf', '${algo}', ${s}); r['summary']`);
   lap(`pack ${algo} ${s} s -> ${summary}`, t0);
 }
 t0 = performance.now();
-console.log(py.runPython("check(project, '/tmp/in.packed.3mf')"));
+console.log(py.runPython("check(project, '/tmp/in.packed.3mf', r['after'])"));
 lap("check", t0);
 if (process.env.OUT) writeFileSync(process.env.OUT, py.FS.readFile("/tmp/in.packed.3mf"));

@@ -153,12 +153,16 @@
   /* the Before / After control (or a caption) centred over the plates; its top lines up with the panel's */
   #viewer-caption { display: flex; align-items: center; min-height: 38px; color: var(--muted); font-weight: 600; }
   #ba { width: min(100%, 340px); }
-  .plates { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; }
-  .plates figure { width: min(100%, 280px); margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  .plates.one figure { width: min(100%, 520px); }
-  .plates svg { display: block; width: 100%; height: auto; }
-  .plates figcaption { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; }
-  svg .plate { fill: var(--plate); stroke: var(--edge); } svg .no { fill: var(--no); } svg .part { stroke: var(--fg); }
+  /* plates: one SVG per scene, every plate at the same scale, every part one path that moves between layouts */
+  .scene { width: 100%; }
+  .scene svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+  .scene .plate { fill: var(--plate); stroke: var(--edge); stroke-width: 1px; vector-effect: non-scaling-stroke; transition: fill-opacity .8s; }
+  .scene .slot { transition: opacity .8s; }
+  .scene .slot.gone { opacity: .55; }
+  .scene .slot.gone .plate { fill-opacity: 0; stroke-dasharray: 6 5; }
+  .scene .no { fill: var(--no); }
+  .scene .part { stroke: var(--fg); stroke-width: 1px; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+  .scene text { fill: var(--muted); text-anchor: middle; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   .legend { color: var(--muted); font-size: 12px; text-align: center; }
   .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; background: var(--no); }
 
@@ -278,7 +282,7 @@
         <button id="show-after" type="button" aria-pressed="true"></button>
       </div>
       <p id="viewer-caption"></p>
-      <div id="plates" class="plates"></div>
+      <div id="plates" class="scene"></div>
       <p class="legend"><i></i>Shaded: no parts here (keep-out zone, prime tower or beyond the nozzle's reach)</p>
     </section>
   </div>
@@ -388,9 +392,105 @@
     $("longer").hidden = diff !== 0 || seconds() >= 90;
   }
 
+  // ---- plate scenes: plates in a grid of slots, at one scale; each part one path whose transform is its pose. A new
+  // layout moves every part from where it is to its new place (turning the short way), a little staggered; a plate
+  // that empties fades to a dashed outline, one that fills fades in. Reduced motion: no movement.
+  const NS = "http://www.w3.org/2000/svg";
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  const slotsOf = (layout) => Math.max(0, ...layout.plates.map((p) => p[0] + 1), ...layout.poses.map((p) => p[0] + 1));
+
+  function plateScene(host, { w, d, parts }, fixedCols = 0) {
+    const gx = w * 0.1, gy = d * 0.17;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("role", "img");
+    host.replaceChildren(svg);
+    let n = 0, cols = 0, slots = [], paths = [], cur = null, layout = null, frame = 0;
+    const el = (tag, attrs, parent) => {
+      const e = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return parent.appendChild(e);
+    };
+    const fitCols = () => fixedCols || (n <= 1 ? 1 : Math.max(1, Math.min(n, Math.floor((host.clientWidth + 16) / 270))));
+    // plate-local (y up, mm) to the SVG (y down): slot k's top-left corner, then the plate's own frame
+    const at = (k, x, y) => [(k % cols) * (w + gx) + x, Math.floor(k / cols) * (d + gy) + d - y];
+    const put = (i, [x, y, a]) => paths[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(1 -1) rotate(${a.toFixed(2)})`);
+
+    function build(slotCount) {
+      n = slotCount;
+      cols = fitCols();
+      const rows = Math.ceil(n / cols);
+      svg.setAttribute("viewBox", `${-gx / 2} ${-gx / 2} ${cols * (w + gx)} ${rows * (d + gy) + gx / 2}`);
+      svg.style.maxWidth = n <= 1 ? "520px" : `${cols * 300}px`;
+      svg.replaceChildren();
+      slots = Array.from({ length: n }, (_, k) => {
+        const [x0, y0] = at(k, 0, d);
+        const g = el("g", { class: "slot gone" }, svg);
+        el("rect", { class: "plate", x: x0, y: y0, width: w, height: d, rx: w * 0.01 }, g);
+        el("path", { class: "no", transform: `translate(${x0} ${y0 + d}) scale(1 -1)` }, g);
+        el("text", { x: x0 + w / 2, y: y0 + d + gy * 0.55, "font-size": d * 0.055 }, g);
+        return g;
+      });
+      paths = parts.map(([path, fill]) => el("path", { class: "part", d: path, fill }, svg));
+      if (cur) cur.forEach((p, i) => put(i, p));
+    }
+
+    function label(L) {
+      const on = new Map(L.plates.map((p) => [p[0], p]));
+      slots.forEach((g, k) => {
+        const p = on.get(k);
+        g.classList.toggle("gone", !p);
+        g.children[1].setAttribute("d", p ? p[3] : "");
+        g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
+      });
+      svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
+    }
+
+    function show(L, slotCount = slotsOf(L), animate = true) {
+      if (L === layout && slotCount === n && fitCols() === cols) return Promise.resolve();
+      if (slotCount !== n || fitCols() !== cols) {
+        const moving = layout;
+        build(slotCount);
+        if (moving && cur) cur = moving.poses.map(([k, x, y, a]) => [...at(k, x, y), a]); // same poses, new grid
+      }
+      const to = L.poses.map(([k, x, y, a]) => [...at(k, x, y), a]);
+      const from = cur;
+      layout = L;
+      label(L);
+      cancelAnimationFrame(frame);
+      if (!from || !animate || still.matches) {
+        cur = to;
+        to.forEach((p, i) => put(i, p));
+        return Promise.resolve();
+      }
+      const t0 = performance.now(), spread = Math.min(350, 6 * to.length), len = 1200;
+      const turn = to.map((p, i) => ((p[2] - from[i][2] + 540) % 360) - 180);
+      return new Promise((done) => {
+        const tick = (now) => {
+          let moving = false;
+          cur = to.map((p, i) => {
+            const t = Math.min(1, Math.max(0, (now - t0 - (spread * i) / to.length) / len));
+            if (t < 1) moving = true;
+            const e = ease(t), f = from[i];
+            return [f[0] + (p[0] - f[0]) * e, f[1] + (p[1] - f[1]) * e, f[2] + turn[i] * e];
+          });
+          cur.forEach((p, i) => put(i, p));
+          if (moving) frame = requestAnimationFrame(tick);
+          else { cur = to; done(); }
+        };
+        frame = requestAnimationFrame(tick);
+      });
+    }
+
+    new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false)).observe(host);
+    return { show };
+  }
+
+  let viewer = null; // the plate scene of the open project
   function paintViewer() {
     const packedView = !!res && (page === "packing" || view === "after");
-    const figs = packedView ? res.after : proj.before;
+    if (viewer?.proj !== proj) viewer = Object.assign(plateScene($("plates"), proj.scene), { proj });
+    viewer.show(packedView ? res.after : proj.scene.before, Math.max(slotsOf(proj.scene.before), res ? slotsOf(res.after) : 0));
     const toggle = !!res && page !== "packing";
     $("ba").hidden = !toggle;
     $("viewer-caption").hidden = toggle;
@@ -401,8 +501,6 @@
     $("show-before").setAttribute("aria-pressed", !packedView);
     $("show-after").setAttribute("aria-pressed", packedView);
     $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : `Your plates now · ${proj.plates}`;
-    $("plates").className = "plates" + (figs.length === 1 ? " one" : "");
-    $("plates").innerHTML = figs.join("");
   }
   $("show-before").onclick = () => { view = "before"; paintViewer(); };
   $("show-after").onclick = () => { view = "after"; paintViewer(); };
