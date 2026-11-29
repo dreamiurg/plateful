@@ -215,3 +215,10 @@ def test_refuses_when_a_new_plate_opens_under_an_off_plate_item(layouts, tmp_pat
     with pytest.raises(ValueError, match="block.stl"):
         save(p, [Placement(keys["l.stl"], 4, 0, 0, 0)], tmp_path / "o.3mf")
     assert not (tmp_path / "o.3mf").exists()
+
+
+def test_load_reports_progress_up_to_the_total():
+    calls = []
+    project = load(X1C, progress=lambda done, total: calls.append((done, total)))
+    total = len(project._items)
+    assert calls == [(k, total) for k in range(1, total + 1)]

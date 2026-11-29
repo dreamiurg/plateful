@@ -85,11 +85,18 @@
   @media (max-width: 520px) { #welcome { margin: 16px; padding: 20px; } }
 
   /* progress and errors, floating at the bottom of the viewport */
-  #progress { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(460px, calc(100% - 32px));
+  #progress { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(480px, calc(100% - 32px));
+              display: flex; align-items: center; gap: 12px;
               padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 6px 24px #0004; }
-  #status { overflow-wrap: anywhere; }
+  #progress > div { flex: 1; min-width: 0; }
+  #status { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   #status.error { color: var(--bad); }
-  progress { display: block; width: 100%; height: 4px; margin-top: 8px; accent-color: var(--accent); }
+  #tick { color: var(--muted); white-space: nowrap; }
+  .bar { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 3px; background: var(--accent); transition: width .25s linear; }
+  .bar.busy i { width: 30%; transition: none; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { from { left: -30%; } to { left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.busy i { animation-duration: 4s; } }
 
   /* drop anywhere */
   #dropzone { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent);
@@ -156,8 +163,11 @@
 </main>
 
 <div id="progress" hidden>
-  <div id="status" role="status" aria-live="polite"></div>
-  <progress id="bar"></progress>
+  <div>
+    <div id="status" role="status" aria-live="polite"><span id="step"></span><span id="tick" aria-hidden="true"></span></div>
+    <div id="bar" class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  </div>
+  <button id="cancel" class="btn" type="button" aria-keyshortcuts="Escape">Cancel</button>
 </div>
 <div id="dropzone" hidden>Drop the .3mf to open it</div>
 
@@ -165,6 +175,9 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   let worker, timer, busy = false;
+  let job = "";            // "open" or "pack": what Cancel undoes
+  let file = null;         // the open project's File, to send again to a fresh worker after a cancel
+  let workerHasIt = false; // whether the current worker has that project loaded
   let before = [], after = [], packed = null; // plate figures as HTML; packed = the last result
 
   // ---- theme: dark unless the visitor picked light
@@ -181,27 +194,45 @@
   // ---- the worker: Python loads only when someone heads for a file, as it is a 24 MB download
   function boot() {
     if (worker) return;
-    worker = new Worker("worker.js?v=__VERSION__", { type: "module" });
-    worker.onmessage = ({ data: m }) => handlers[m.type](m);
-    worker.onerror = (e) => fail(`Could not start: ${e.message ?? "the worker failed to load"}`);
+    const w = (worker = new Worker("worker.js?v=__VERSION__", { type: "module" }));
+    workerHasIt = false;
+    // a worker cancelled by terminate() may still have messages queued: only the current one is heard
+    w.onmessage = ({ data: m }) => w === worker && handlers[m.type](m);
+    w.onerror = (e) => w === worker && fail(`Could not start: ${e.message ?? "the worker failed to load"}`);
   }
 
+  // ---- progress: each step has a line, a bar and the seconds it has taken. The bar fills by count (parts traced)
+  // or by time (the search budget), else it slides. The page's own timer drives it, as Python blocks the worker.
+  let step = null;
   function status(text, seconds = 0) {
-    clearInterval(timer);
+    step = { text, seconds, done: 0, total: 0, t0: performance.now() };
     $("progress").hidden = false;
+    $("cancel").hidden = $("bar").hidden = false;
     $("status").classList.remove("error");
-    $("status").textContent = text + "…";
+    $("step").textContent = text;
+    clearInterval(timer);
+    timer = setInterval(render, 250);
+    render();
+  }
+
+  function render() {
+    const { text, seconds: s, done, total, t0 } = step;
+    const el = (performance.now() - t0) / 1000;
+    let frac = null, tick;
+    if (s) {
+      frac = Math.min(1, el / s);
+      tick = el < s ? `… ${Math.floor(el)} of ${s} s` : `… ${s} of ${s} s, saving`;
+    } else if (total) {
+      frac = done / total;
+      tick = `: ${done} of ${total} · ${Math.floor(el)} s`;
+    } else tick = `… ${Math.floor(el)} s`;
+    $("tick").textContent = tick;
     const bar = $("bar");
-    bar.hidden = false;
-    bar.removeAttribute("value"); // indeterminate until a timed search starts
-    if (!seconds) return;
-    const t0 = performance.now();
-    bar.max = seconds;
-    timer = setInterval(() => {
-      const s = Math.min(seconds, (performance.now() - t0) / 1000);
-      bar.value = s;
-      $("status").textContent = `${text}… ${Math.round(s)} of ${seconds} s`;
-    }, 250);
+    bar.classList.toggle("busy", frac === null);
+    bar.firstChild.style.width = frac === null ? "" : `${(frac * 100).toFixed(1)}%`;
+    if (frac === null) bar.removeAttribute("aria-valuenow");
+    else bar.setAttribute("aria-valuenow", Math.round(frac * 100));
+    bar.setAttribute("aria-valuetext", text + tick);
   }
 
   function done() {
@@ -214,10 +245,26 @@
     clearInterval(timer);
     setBusy(false);
     $("progress").hidden = false;
-    $("bar").hidden = true;
-    $("status").textContent = msg;
+    $("cancel").hidden = $("bar").hidden = true;
+    $("step").textContent = msg;
+    $("tick").textContent = "";
     $("status").classList.add("error");
   }
+
+  // Python cannot be interrupted here (that needs headers GitHub Pages cannot send), so Cancel ends the worker and
+  // starts a fresh one; Python comes back from the browser cache. A cancelled open goes back to the welcome card; a
+  // cancelled pack keeps the project, and any packing already shown, and opens it again in the new worker on Pack.
+  function cancel() {
+    if (!busy) return;
+    worker.terminate();
+    worker = null;
+    if (job === "open") { file = null; reset(); }
+    done();
+    boot();
+    (job === "open" ? $("open") : $("pack")).focus();
+  }
+  $("cancel").onclick = cancel;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && busy) { e.preventDefault(); cancel(); } });
 
   function setBusy(on) {
     busy = on;
@@ -250,11 +297,14 @@
 
   const handlers = {
     status: (m) => busy && status(m.msg, m.seconds),
+    progress: (m) => busy && Object.assign(step, { done: m.done, total: m.total }) && render(),
     error(m) {
-      if (m.cmd === "open") reset();
+      if (m.cmd === "open" && !m.quiet) { file = null; reset(); }
       fail(m.cmd !== "open" || m.msg.includes(current) ? m.msg : `Could not open ${current}: ${m.msg}`);
     },
     opened(m) {
+      workerHasIt = true;
+      if (m.quiet) return; // opened again after a cancel, for the Pack that follows
       done();
       before = m.before;
       $("printer").textContent = [m.printer, m.plate].filter(Boolean).join(" · ");
@@ -294,24 +344,33 @@
     setBusy(busy);
   }
 
-  async function start(file) {
-    if (!file || busy) return;
-    if (!/\.3mf$/i.test(file.name)) return fail(`${file.name} is not a .3mf project. Save the project in Bambu Studio as .3mf.`);
-    boot();
-    reset();
-    current = file.name;
-    setBusy(true);
-    status("Reading the file");
+  async function send(cmd, quiet = false) {
     const bytes = await file.arrayBuffer();
-    worker.postMessage({ cmd: "open", name: file.name, bytes }, [bytes]);
+    worker.postMessage({ cmd, name: file.name, bytes, quiet }, [bytes]);
   }
 
-  $("pack").onclick = () => {
+  async function start(f) {
+    if (!f || busy) return;
+    if (!/\.3mf$/i.test(f.name)) return fail(`${f.name} is not a .3mf project. Save the project in Bambu Studio as .3mf.`);
+    boot();
+    reset();
+    file = f;
+    current = f.name;
+    setBusy(true);
+    job = "open";
+    status("Reading the file");
+    await send("open");
+  }
+
+  $("pack").onclick = async () => {
     const gap = $("gap").valueAsNumber;
     if (!Number.isFinite(gap) || gap < 0 || gap > 50) return fail("Gap must be between 0 and 50 mm.");
     packed = null;
     setBusy(true);
+    job = "pack";
     status("Packing");
+    boot();
+    if (!workerHasIt) await send("open", true); // the worker handles messages in order, so the pack waits for it
     worker.postMessage({ cmd: "pack", seconds: Number($("seconds").value), gap });
   };
 
