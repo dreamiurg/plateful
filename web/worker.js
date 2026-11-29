@@ -10,11 +10,11 @@ let loaded = false;
 const ready = (async () => {
   const py = await loadPyodide();
   await py.loadPackage(["numpy", "scipy", "shapely"], { messageCallback: () => {} });
-  const wheel = await fetch(new URL("plateful.whl", location));
+  const wheel = await fetch(new URL("plateful.whl" + location.search, location));
   if (!wheel.ok) throw new Error(`plateful.whl: HTTP ${wheel.status}`);
   py.unpackArchive(await wheel.arrayBuffer(), "zip", { extractDir: "/plateful" });
   py.runPython("import sys; sys.path.insert(0, '/plateful')");
-  py.runPython(await (await fetch(new URL("plateful_web.py", location))).text());
+  py.runPython(await (await fetch(new URL("plateful_web.py" + location.search, location))).text());
   loaded = true;
   return py;
 })();

@@ -181,7 +181,7 @@
   // ---- the worker: Python loads only when someone heads for a file, as it is a 24 MB download
   function boot() {
     if (worker) return;
-    worker = new Worker("worker.js", { type: "module" });
+    worker = new Worker("worker.js?v=__VERSION__", { type: "module" });
     worker.onmessage = ({ data: m }) => handlers[m.type](m);
     worker.onerror = (e) => fail(`Could not start: ${e.message ?? "the worker failed to load"}`);
   }
