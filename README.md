@@ -2,7 +2,7 @@
 
 plateful is a command-line utility that arranges parts on build plates for Bambu Lab printers. Bambu Studio’s auto-arrange can leave the inside of a frame empty. plateful uses several algorithms to slide and rotate parts into spaces like that. It saves the layout as a new project with the same colours and print settings.
 
-On multi-plate projects where parts fit together, a typical saving is about one plate in three or four. If a project is already packed tightly, expect the same plate count.
+On multi-plate projects where parts can fit together, expect to save about one plate in four. About half the projects we tried were already packed tightly and kept the same plate count.
 
 ![Bambu Studio places 16 of these 55 Dummy 13 parts on a second plate. With plateful, all 55 fit on one plate at the same 2 mm spacing.](docs/images/demo-dummy13.gif)
 
@@ -10,7 +10,7 @@ Dummy 13 at 200%. The 55 parts shown use one filament and fit on one plate inste
 
 ## Try it
 
-A [browser version](https://dreamiurg.github.io/plateful/) is being deployed. It will run on your computer so your project stays there. To use the command line now, [install uv](https://docs.astral.sh/uv/getting-started/installation/) once.
+[Try it in your browser](https://dreamiurg.net/plateful/). It runs on your computer, so your project never leaves it. The command line is faster and has more options; to use it, [install uv](https://docs.astral.sh/uv/getting-started/installation/) once.
 
 1. Save your project as a `.3mf` file in Bambu Studio.
 2. Open a terminal in the project folder. Run this command with your file name in place of `your-project.3mf`.
@@ -23,21 +23,17 @@ A [browser version](https://dreamiurg.github.io/plateful/) is being deployed. It
 
 These are whole projects. Each filament has its own plates, and both tools use the same spacing between parts.
 
-<!-- BENCHMARK RESULTS: Update the total and both tables here after the next full run. Keep quick-pass results separate. -->
-Across 19 projects in the full benchmark, Bambu Studio’s auto-arrange used 66 plates and plateful used 57.
+<!-- BENCHMARK RESULTS: night run of 28 Nov 2026, default algorithm, 20 s, Bambu's own measured gap. Update after the next full run. -->
+In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
 
-| Full benchmark | Bambu Studio | plateful |
+| Project | Bambu Studio | plateful |
 | --- | ---: | ---: |
 | Dummy 13 at 200% | 3 | 2 |
 | Bathroom drawer inserts | 3 | 2 |
-| BentoBox V2 | 4 | 4 |
-
-| Quick first pass on MakerWorld projects | Bambu Studio | plateful |
-| --- | ---: | ---: |
 | Harry Potter Chess Set | 4 | 2 |
-| Iron Man helmet | 4 | 3 |
-| Card Shuffler | 4 | 4 |
-| Himitsu Bako puzzle box | 5 | 5 |
+| BentoBox V2 | 4 | 3 |
+| Card Shuffler | 5 | 4 |
+| Himitsu Bako puzzle box | 6 | 6 |
 
 <!-- END BENCHMARK RESULTS -->
 
