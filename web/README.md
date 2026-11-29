@@ -28,6 +28,11 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   a version bump needs nothing here) and puts it on `sys.path`. It takes two messages: `open` loads the project and
   sends back the printer, the counts and each plate as drawn by `report.plate_svg`; `pack` packs with `greedy`
   (shown and downloadable at once), then with `auto` for the chosen search time, which replaces it.
+- Progress: each step posts a line; tracing posts "n of total" from `load(..., progress=)`, and the page's own timer
+  fills the bar for the search budget and shows elapsed seconds, as Python blocks the worker. Cancel (or Esc)
+  terminates the worker, since Pyodide here cannot be interrupted (that needs `SharedArrayBuffer`, so COOP/COEP
+  headers Pages does not send), and starts a new one. After a cancelled pack the project is read again in the new
+  worker when Pack is pressed.
 - `plateful_web.py`: the glue. `describe` draws the plates as they are; `pack` calls the public
   `plateful.cli.pack_and_save`, so the page saves exactly as the command line does, and draws the packed plates.
   Both draw with `plateful.cli.plates_before`/`plates_after` and `report.plate_svg`, as the report does.
