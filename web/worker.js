@@ -15,7 +15,7 @@ const ready = (async () => {
   const py = await loadPyodide();
   loadStep("Loading Python (2 of 3): numpy, scipy and shapely, about 17 MB the first time");
   await py.loadPackage(["numpy", "scipy", "shapely"], { messageCallback: () => {} });
-  loadStep("Loading Python (3 of 3): plateful");
+  loadStep("Loading Python (3 of 3): Plateful");
   const wheel = await fetch(new URL("plateful.whl" + location.search, location));
   if (!wheel.ok) throw new Error(`plateful.whl: HTTP ${wheel.status}`);
   py.unpackArchive(await wheel.arrayBuffer(), "zip", { extractDir: "/plateful" });
