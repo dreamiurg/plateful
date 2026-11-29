@@ -4,9 +4,9 @@ plateful is a command-line utility that arranges parts on build plates for Bambu
 
 On multi-plate projects where parts can fit together, expect to save about one plate in four. About half the projects we tried were already packed tightly and kept the same plate count.
 
-![Bambu Studio places 16 of these 55 Dummy 13 parts on a second plate. With plateful, all 55 fit on one plate at the same 2 mm spacing.](docs/images/demo-dummy13.gif)
+![The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and plateful (1 plate), all with 2 mm between parts.](docs/images/demo-three-way.gif)
 
-Dummy 13 at 200%. The 55 parts shown use one filament and fit on one plate instead of two. [Before](docs/images/demo-dummy13-before.png) · [After](docs/images/demo-dummy13-after.png) · [Model credits](docs/credits.md#animated-layouts)
+Dummy 13 at 200%. The same 55 parts in one filament, arranged by Orca Slicer, Bambu Studio and plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
 
 ## Try it
 
