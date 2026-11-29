@@ -145,7 +145,7 @@ def load(
     file, by build item: (outline, filaments painted on it). Items in it are not read again; items traced are added."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
-        raise ValueError(f"{path} is not a .3mf file. Give plateful a project saved by Bambu Studio")
+        raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
         for entry in (MODEL, MODEL_SETTINGS, PROJECT_SETTINGS):
