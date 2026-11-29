@@ -1,11 +1,12 @@
 import json
 import zipfile
+from dataclasses import replace
 
 import pytest
 from test_threemf import X1C, _have_bambu, entries, rewrite, set_item_transform
 
 from plateful.cli import main
-from plateful.retarget import find
+from plateful.retarget import find, retarget
 from plateful.threemf import PROJECT_SETTINGS, _edit_settings, load
 
 H2D = X1C.with_name("h2d.3mf")
@@ -45,6 +46,20 @@ def test_move_to_two_nozzles_sets_nozzle_state_and_per_nozzle_flushing(tmp_path)
     back = settings(tmp_path / "back.3mf")
     assert back["extruder_nozzle_stats"] == [] and "extruder_nozzle_stats_new" not in back
     assert back["extruder_printable_area"] == []
+
+
+def test_changed_process_settings_follow_the_nozzle_variants():
+    p = load(X1C)  # X1C: one nozzle, Standard and High Flow variants
+    assert p.settings["print_extruder_variant"] == ["Direct Drive Standard", "Direct Drive High Flow"]
+    p = replace(p, settings=p.settings | {"outer_wall_speed": ["123", "456"], "wall_loops": "5",
+                                          "different_settings_to_system": ["outer_wall_speed;wall_loops", "", ""]})  # fmt: skip
+    a1m = retarget(p, "a1m").settings  # Standard only
+    assert (a1m["outer_wall_speed"], a1m["wall_loops"]) == (["123"], "5")
+    h2d = retarget(p, "h2d").settings  # per nozzle: the X1C's value where it has that variant, else the H2D's own
+    own = find("h2d")[1]["processes"]["0.20mm Standard"]["outer_wall_speed"]
+    expect = {"Direct Drive Standard": "123", "Direct Drive High Flow": "456"}
+    assert h2d["outer_wall_speed"] == [expect.get(v, o) for v, o in zip(h2d["print_extruder_variant"], own)]
+    assert h2d["different_settings_to_system"] == ["outer_wall_speed;wall_loops", "", ""]
 
 
 def test_refuses_a_part_too_big_or_too_tall_for_the_target(tmp_path, capsys):
@@ -92,6 +107,6 @@ def test_settings_edits_keep_other_lines_byte_for_byte():
 
 
 @pytest.mark.skipif(not _have_bambu(), reason="Bambu Studio not installed")
-@pytest.mark.parametrize("src, printer", [(X1C, "a1m"), (X1C, "h2d"), (H2D, "x1c")])
+@pytest.mark.parametrize("src, printer", [(X1C, "a1m"), (X1C, "h2d"), (H2D, "x1c"), (X1C, "h2c"), (X1C, "h3c")])
 def test_moved_output_slices_in_bambu_for_the_target(src, printer, tmp_path):
     assert pack(src, tmp_path / "out.3mf", "--printer", printer, "--verify") == 0
