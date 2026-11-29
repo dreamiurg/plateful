@@ -80,8 +80,8 @@ def pack_project(
     for p in project.parts:
         groups.setdefault(group_key(p), []).append(p)
     filaments = {k: frozenset().union(*(p.filaments for p in v)) for k, v in groups.items()}
-    # Each plate has its own tower position and a new plate takes the first one (a short wipe_tower_x repeats
-    # it), so a multi-filament group keeps clear of all of them, wherever it lands.
+    # Each plate has its own tower position and `save` gives a new plate the first one (a short wipe_tower_x
+    # repeats it), so a multi-filament group keeps clear of all of them, wherever it lands.
     known = max(project.plate_count, len(project.settings.get("wipe_tower_x") or []), 1)
     towers = [prime_tower_keep_out(project.settings, k) for k in range(known)]
     tower = shapely.union_all(towers) if all(t is not None for t in towers) else None

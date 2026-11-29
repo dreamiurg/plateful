@@ -345,6 +345,12 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     w, d = project.plate_size  # the bed the parts go on; with another printer's edits, not the file's
     with zipfile.ZipFile(project.path) as zin:
         w0, d0 = bed_size(json.loads(zin.read(PROJECT_SETTINGS))) if "printable_area" in project.edits else (w, d)
+    edits = dict(project.edits)
+    for k in ("wipe_tower_x", "wipe_tower_y"):
+        # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which
+        # is where Plateful kept clear of (on an A1 mini the default lies off the bed): write it out
+        if (v := project.settings.get(k)) and len(v) < n_new:
+            edits[k] = v + v[:1] * (n_new - len(v))
     boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
     for _, plate, bounds, name, _ in project._items:
         moved = n_new != n_old or (w, d) != (w0, d0)
@@ -388,9 +394,9 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
                 )
                 model = model[: tag.start()] + new_tag + model[tag.end() :]
             changed[MODEL] = model.encode()
-        if project.edits:
-            changed[PROJECT_SETTINGS] = _edit_settings(zin.read(PROJECT_SETTINGS).decode(), project.edits).encode()
-        stale = transforms or project.edits or project.plate_edits  # sliced G-code no longer matches
+        if edits:
+            changed[PROJECT_SETTINGS] = _edit_settings(zin.read(PROJECT_SETTINGS).decode(), edits).encode()
+        stale = transforms or edits or project.plate_edits  # sliced G-code no longer matches
         if stale or n_new != project._plate_blocks:
             cfg = zin.read(MODEL_SETTINGS).decode()
             if stale:
