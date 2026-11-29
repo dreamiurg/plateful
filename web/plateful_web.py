@@ -3,15 +3,28 @@ as they are, pack it with plateful's public `pack_and_save`, which writes the .3
 check the result by reloading it."""
 
 import io
+import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
+import shapely
 from shapely.geometry import box
 
 from plateful.cli import DEFAULT_CLEARANCE, pack_and_save, plates_after, plates_before
 from plateful.printer import plate_from_settings
 from plateful.report import plate_svg
 from plateful.threemf import load
+
+
+def load_project(src: str, progress=None):
+    """Load `src`, reusing the outlines an earlier load of the same file left in `src`.traced (the page hands them to
+    a fresh worker after a Cancel, so it need not trace again), and leave this load's outlines there."""
+    cache = Path(src + ".traced")
+    rows = json.loads(cache.read_text()) if cache.exists() else []
+    traced = {key: (shapely.from_wkb(wkb), set(painted)) for key, wkb, painted in rows}
+    project = load(src, progress=progress, traced=traced)
+    cache.write_text(json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p)] for k, (g, p) in traced.items()]))
+    return project
 
 
 def describe(project) -> dict:

@@ -222,3 +222,16 @@ def test_load_reports_progress_up_to_the_total():
     project = load(X1C, progress=lambda done, total: calls.append((done, total)))
     total = len(project._items)
     assert calls == [(k, total) for k in range(1, total + 1)]
+
+
+def test_load_from_traced_outlines_matches_a_traced_load(monkeypatch):
+    traced = {}
+    first = load(X1C, traced=traced)
+    assert sorted(traced) == list(range(len(first._items)))
+    monkeypatch.setattr("plateful.threemf.silhouette", lambda *a: pytest.fail("traced again"))
+    again = load(X1C, traced=traced)
+    assert [(p.key, p.name, p.plate, p.filaments) for p in again.parts] == [
+        (p.key, p.name, p.plate, p.filaments) for p in first.parts
+    ]
+    assert all(a.footprint.equals_exact(b.footprint, 0) for a, b in zip(again.parts, first.parts))
+    assert [i[1:] for i in again._items] == [i[1:] for i in first._items]

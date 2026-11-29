@@ -1,5 +1,6 @@
 // Runs plateful under Pyodide, off the page's thread.
-// In: {cmd: "open", name, bytes} | {cmd: "pack", seconds, gap}, handled one at a time in order.
+// In: {cmd: "open", name, bytes, quiet?, traced?} | {cmd: "pack", seconds, gap}, handled one at a time in order.
+// `traced` is the outlines text an earlier "opened" sent back for the same file: with it, nothing is traced again.
 // Out: {type: "status" (a new step) | "progress" (done of total in this step) | "opened" | "result" | "error", ...}.
 // The page cancels by terminating this worker and starting a new one.
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
@@ -35,28 +36,31 @@ let stem, src, out; // the open project; `save` re-reads its file, so it stays o
 
 // throttled, so a project of many small parts does not flood the page; the last one always goes
 let lastPost = 0;
-function traced(done, total) {
+function onTraced(done, total) {
   const now = performance.now();
   if (done < total && now - lastPost < 100) return;
   lastPost = now;
   post("progress", { done, total });
 }
 
-function open(py, name, bytes, quiet) {
-  for (const f of [src, out, out?.replace(/\.3mf$/, ".html")]) try { f && py.FS.unlink(f); } catch {} // .html: the report pack_and_save writes
+function open(py, name, bytes, quiet, traced) {
+  // .html: the report pack_and_save writes; .traced: the outlines load_project keeps
+  for (const f of [src, src && src + ".traced", out, out?.replace(/\.3mf$/, ".html")]) try { f && py.FS.unlink(f); } catch {}
   py.globals.set("project", null);
   stem = name.replace(/\.3mf$/i, "").replace(/[/\\]/g, "_");
   src = `/work/${stem}.3mf`;
   out = `/work/${stem}.packed.3mf`;
   py.FS.mkdirTree("/work");
   py.FS.writeFile(src, new Uint8Array(bytes));
+  if (traced) py.FS.writeFile(src + ".traced", traced);
   py.globals.set("src", src);
-  py.globals.set("traced", traced);
-  step("Tracing part outlines");
+  py.globals.set("on_traced", onTraced);
+  step(traced ? "Reading the project" : "Tracing part outlines");
   const t0 = performance.now();
-  py.runPython("project = load(src, progress=traced)");
+  py.runPython("project = load_project(src, progress=on_traced)");
   console.log(`load: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
-  post("opened", { name, quiet, ...toJs(py.runPython("describe(project)")) });
+  const outlines = traced ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
+  post("opened", { name, quiet, traced: outlines, ...toJs(py.runPython("describe(project)")) });
 }
 
 function pack(py, seconds, gap) {
@@ -79,7 +83,7 @@ onmessage = async ({ data: m }) => {
     return post("error", { msg: `Could not start Python: ${lastLine(e)}` });
   }
   try {
-    if (m.cmd === "open") open(py, m.name, m.bytes, m.quiet);
+    if (m.cmd === "open") open(py, m.name, m.bytes, m.quiet, m.traced);
     else pack(py, m.seconds, m.gap);
   } catch (e) {
     post("error", { msg: lastLine(e), cmd: m.cmd, quiet: m.quiet });
