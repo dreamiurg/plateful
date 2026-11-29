@@ -122,9 +122,10 @@ def pooled_copy(src: Path, out: Path) -> Path:
     return _rewrite(src, out, edit)
 
 
-def bambu_arrange(src: Path, keep: set[int]) -> threemf.Project:
+def bambu_arrange(src: Path, keep: set[int], binary: str | None = None) -> threemf.Project:
     """Bambu Studio's global auto-arrange of a temp copy of `src` whose build items not in `keep` are unprintable,
-    so Bambu arranges them apart and the loader ignores them. With one filament left Bambu reserves no prime tower."""
+    so Bambu arranges them apart and the loader ignores them. With one filament left Bambu reserves no prime tower.
+    `binary` runs a fork with the same CLI instead, such as OrcaSlicer."""
 
     def edit(name, data):
         if name != threemf.MODEL:
@@ -136,7 +137,7 @@ def bambu_arrange(src: Path, keep: set[int]) -> threemf.Project:
 
     with tempfile.TemporaryDirectory() as d:
         inp = _rewrite(src, Path(d) / "in.3mf", edit)
-        cmd = [bambu_binary(), "--debug", "1", "--arrange", "1", "--allow-rotations", "--outputdir", d,
+        cmd = [binary or bambu_binary(), "--debug", "1", "--arrange", "1", "--allow-rotations", "--outputdir", d,
                "--export-3mf", "arr.3mf", str(inp)]  # fmt: skip
         subprocess.run(cmd, capture_output=True, timeout=BAMBU_TIMEOUT, check=True)
         return threemf.load(Path(d) / "arr.3mf")
