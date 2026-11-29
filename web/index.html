@@ -248,14 +248,6 @@
     a.download = m.filename;
   }
 
-  // figures from the report pack_and_save wrote: its second column is the packed layout
-  function afterFigures(report) {
-    const cols = new DOMParser().parseFromString(report, "text/html").querySelectorAll(".cols section");
-    const figs = [...(cols[1]?.querySelectorAll("figure") ?? [])].map((f) => f.outerHTML);
-    if (!figs.length) throw new Error("The packed layout could not be drawn.");
-    return figs;
-  }
-
   const handlers = {
     status: (m) => busy && status(m.msg, m.seconds),
     error(m) {
@@ -275,7 +267,7 @@
       $("pack").focus();
     },
     result(m) {
-      try { after = afterFigures(m.report); } catch (e) { return fail(e.message); }
+      after = m.after;
       const first = !packed;
       packed = m;
       setDownload(m);
