@@ -1,12 +1,12 @@
-# plateful
+# Plateful
 
-plateful is a command-line utility that arranges parts on build plates for Bambu Lab printers. Bambu Studio’s auto-arrange can leave the inside of a frame empty. plateful uses several algorithms to slide and rotate parts into spaces like that. It saves the layout as a new project with the same colours and print settings.
+Plateful is a command-line utility that arranges parts on build plates for Bambu Lab printers. Bambu Studio’s auto-arrange can leave the inside of a frame empty. Plateful uses several algorithms to slide and rotate parts into spaces like that. It saves the layout as a new project with the same colours and print settings.
 
 On multi-plate projects where parts can fit together, expect to save about one plate in four. About half the projects we tried were already packed tightly and kept the same plate count.
 
-![The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and plateful (1 plate), all with 2 mm between parts.](docs/images/demo-three-way.gif)
+![The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts.](docs/images/demo-three-way.gif)
 
-Dummy 13 at 200%. The same 55 parts in one filament, arranged by Orca Slicer, Bambu Studio and plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
+Dummy 13 at 200%. The same 55 parts in one filament, arranged by Orca Slicer, Bambu Studio and Plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
 
 ## Try it
 
@@ -26,7 +26,7 @@ These are whole projects. Each filament has its own plates, and both tools use t
 <!-- BENCHMARK RESULTS: night run of 28 Nov 2026, default algorithm, 20 s, Bambu's own measured gap. Update after the next full run. -->
 In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
 
-| Project | Bambu Studio | plateful |
+| Project | Bambu Studio | Plateful |
 | --- | ---: | ---: |
 | Dummy 13 at 200% | 3 | 2 |
 | Bathroom drawer inserts | 3 | 2 |

@@ -4,7 +4,7 @@
 
 ## Toolbox trays
 
-These four trays from the H2D / H2S / H2C Toolbox by Maxx Design use four plates with Bambu Studio’s auto-arrange. With plateful they fit in pairs on two plates, with the same 2 mm gap. This comparison covers one filament in the project.
+These four trays from the H2D / H2S / H2C Toolbox by Maxx Design use four plates with Bambu Studio’s auto-arrange. With Plateful they fit in pairs on two plates, with the same 2 mm gap. This comparison covers one filament in the project.
 
 ![Four toolbox trays start on separate plates and finish two to a plate.](images/demo-toolbox.gif)
 
@@ -12,9 +12,9 @@ These four trays from the H2D / H2S / H2C Toolbox by Maxx Design use four plates
 
 ## A desk organizer
 
-A modular desk organizer in three filaments. Bambu Studio's auto-arrange needs 6 plates, each filament on its own plates; plateful needs 4. Same parts, same 2 mm gap.
+A modular desk organizer in three filaments. Bambu Studio's auto-arrange needs 6 plates, each filament on its own plates; Plateful needs 4. Same parts, same 2 mm gap.
 
-![Desk organizer: Bambu Studio's auto-arrange on 6 plates, plateful on 4](images/before-after.png)
+![Desk organizer: Bambu Studio's auto-arrange on 6 plates, Plateful on 4](images/before-after.png)
 
 Small parts sit inside a hexagon rim and inside the open window of a frame panel:
 
@@ -22,13 +22,13 @@ Small parts sit inside a hexagon rim and inside the open window of a frame panel
 
 The same comparison seen from above, as outlines drawn to scale:
 
-![Desk organizer outlines: original, Bambu Studio's auto-arrange and plateful](images/hero.png)
+![Desk organizer outlines: original, Bambu Studio's auto-arrange and Plateful](images/hero.png)
 
 ## Several projects on one filament
 
 Here every part is on one filament, so the comparison is only about fitting parts together:
 
-![Several projects compared: original layout, Bambu Studio's auto-arrange and plateful](images/gallery.png)
+![Several projects compared: original layout, Bambu Studio's auto-arrange and Plateful](images/gallery.png)
 
 Close-ups of single projects:
 
