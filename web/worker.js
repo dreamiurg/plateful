@@ -28,7 +28,7 @@ const toJs = (r) => r.toJs({ dict_converter: Object.fromEntries });
 let stem, src, out; // the open project; `save` re-reads its file, so it stays on the FS until the next open
 
 async function open(py, name, bytes) {
-  for (const f of [src, out, out?.replace(/\.3mf$/, ".html")]) try { f && py.FS.unlink(f); } catch {}
+  for (const f of [src, out, out?.replace(/\.3mf$/, ".html")]) try { f && py.FS.unlink(f); } catch {} // .html: the report pack_and_save writes
   py.globals.set("project", null);
   stem = name.replace(/\.3mf$/i, "").replace(/[/\\]/g, "_");
   src = `/work/${stem}.3mf`;

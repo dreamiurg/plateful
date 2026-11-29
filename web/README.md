@@ -1,6 +1,6 @@
 # plateful in the browser
 
-https://dreamiurg.github.io/plateful/ runs the plateful package itself in the browser, with no server: CPython
+https://dreamiurg.net/plateful/ runs the plateful package itself in the browser, with no server: CPython
 compiled to WebAssembly ([Pyodide](https://pyodide.org) 314.0.8, pinned) in a Web Worker. The project file is read
 and packed on the visitor's machine and never uploaded.
 
@@ -27,10 +27,10 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
   a version bump needs nothing here) and puts it on `sys.path`. It takes two messages: `open` loads the project and
   sends back the printer, the counts and each plate as drawn by `report.plate_svg`; `pack` packs with `greedy`
-  (shown and downloadable at once), then with `auto` for the chosen search time, which replaces it. The After
-  plates are the figures from the report `pack_and_save` writes.
+  (shown and downloadable at once), then with `auto` for the chosen search time, which replaces it.
 - `plateful_web.py`: the glue. `describe` draws the plates as they are; `pack` calls the public
-  `plateful.cli.pack_and_save`, so the page saves and reports exactly as the command line does.
+  `plateful.cli.pack_and_save`, so the page saves exactly as the command line does, and draws the packed plates.
+  Both draw with `plateful.cli.plates_before`/`plates_after` and `report.plate_svg`, as the report does.
 - `build.sh`: assembles `web/_site`; `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
 The search defaults to 10 s, with 30 s, 1 min and 3 min to choose from. Gap is `--clearance` (default 2 mm, up to
