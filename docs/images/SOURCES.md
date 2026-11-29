@@ -2,7 +2,7 @@
 
 ## Animated layouts
 
-The toolbox animation use real top-down part outlines from the project files. Each shows Bambu Studio’s auto-arranged layout first and Plateful’s layout last. The motion between them illustrates the change of placement.
+The toolbox animation uses real top-down part outlines from the project files. It shows Bambu Studio’s auto-arranged layout first and Plateful’s layout last. The motion between them illustrates the change of placement.
 
 | Animation | Parts shown | Still images |
 | --- | --- | --- |
