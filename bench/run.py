@@ -494,7 +494,7 @@ def print_tables(s):
             print(f"| {r['project'][:40]} | {r['mode']} | {r.get('parts') or ''} | | | | | | | {r['status']}: {r['reason'][:150]} |")
             continue
         print(f"| {r['project'][:40]} | {r['mode']} | {r['parts']} | {r['saved']} | {r['bambu']} | {r['plateful']} | "
-              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else f"{r['bambu_gap']:.1f}"} | {'; '.join(r['nozzle_flags'])} |")  # fmt: skip
+              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else format(r['bambu_gap'], '.1f')} | {'; '.join(r['nozzle_flags'])} |")  # fmt: skip
     print("\n| mode | projects | saved | Bambu | plateful | plateful 2 mm | wins / ties / losses | failed | skipped |")
     print("|---|---|---|---|---|---|---|---|---|")
     for mode, t in s["real_totals"].items():

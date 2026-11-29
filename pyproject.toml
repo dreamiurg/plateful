@@ -44,6 +44,10 @@ dev = [
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, README.md and LICENSE are always included
+include = ["src", "tests"]
+
 [tool.ruff]
 # The code is written to about 120 columns; 88 would rewrap far more of it
 line-length = 120
