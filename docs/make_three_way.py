@@ -95,16 +95,16 @@ def data(src: Path, filaments: frozenset[int], budget: float) -> dict:
     packing, seconds = run.plateful(replace(proj, parts=parts), clearance, budget)
     plates = sorted({q.plate for q in packing.placements})
     by_key = {p.key: p for p in parts}
-    rows["plateful"], laid["plateful"] = {}, []
+    rows["Plateful"], laid["Plateful"] = {}, []
     for q in packing.placements:
         fp = placed(by_key[q.key], q)
-        rows["plateful"][q.key] = (plates.index(q.plate), *centred(fp)[1], q.angle)
-        laid["plateful"].append((q.plate, fp))
-    gaps["plateful"] = min(g for g in map(run.min_gap, run.by_plate(laid["plateful"])) if g is not None)
+        rows["Plateful"][q.key] = (plates.index(q.plate), *centred(fp)[1], q.angle)
+        laid["Plateful"].append((q.plate, fp))
+    gaps["Plateful"] = min(g for g in map(run.min_gap, run.by_plate(laid["Plateful"])) if g is not None)
     usable = plate_from_settings(proj.settings).usable
     for n, v in laid.items():  # the picture's header claims one spacing for all three
         assert all(usable.buffer(0.01).contains(fp) for _, fp in v), f"{n} places a part outside the plate's usable area"
-        assert gaps[n] > clearance - 0.01 and (n == "plateful" or gaps[n] < clearance + run.GAP_SLACK), f"{n}'s gap is {gaps[n]:.2f} mm"
+        assert gaps[n] > clearance - 0.01 and (n == "Plateful" or gaps[n] < clearance + run.GAP_SLACK), f"{n}'s gap is {gaps[n]:.2f} mm"
     saved = sorted({p.plate for p in parts})
     W, D = proj.plate_size
     out = []
@@ -113,7 +113,7 @@ def data(src: Path, filaments: frozenset[int], budget: float) -> dict:
         out.append({"d": svg_path(shape), "s": [saved.index(p.plate), *c, 0], "r": [rows[n][p.key] for n in rows]})
     print(f"{src.name}: {len(parts)} parts on {len(saved)} plates; " + ", ".join(
         f"{n} {1 + max(v[0] for v in rows[n].values())}" for n in rows) +
-        "; smallest gaps " + ", ".join(f"{n} {g:.2f}" for n, g in gaps.items()) + f" mm; plateful at {clearance:g} mm in {seconds}s")  # fmt: skip
+        "; smallest gaps " + ", ".join(f"{n} {g:.2f}" for n, g in gaps.items()) + f" mm; Plateful at {clearance:g} mm in {seconds}s")  # fmt: skip
     return {"w": W, "d": D, "keep": svg_path(shapely.box(0, 0, W, D).difference(usable)),
             "saved": len(saved), "names": list(rows), "parts": out, "clearance": clearance,
             "counts": [1 + max(v[0] for v in rows[n].values()) for n in rows]}  # fmt: skip
@@ -142,8 +142,8 @@ const s=document.getElementById("s"), RH=H*k;
 s.setAttribute("width",LAB+(N*W+(N-1)*GX)*k);s.setAttribute("height",3*RH+2*GY);
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, clamp=t=>Math.min(1,Math.max(0,t)), fade=clamp((P-0.6)/0.4);
 const X=(slot,x)=>slot*(W+GX)+x, Y=y=>H-y;
-D.names.forEach((name,row)=>{const c=D.counts[row], g=el("g",{class:name==="plateful"?"mine":""});
-  const lines=name==="plateful"?[name]:[name,"auto-arrange"], y0=row*(RH+GY)+RH/2;
+D.names.forEach((name,row)=>{const c=D.counts[row], g=el("g",{class:name==="Plateful"?"mine":""});
+  const lines=name==="Plateful"?[name]:[name,"auto-arrange"], y0=row*(RH+GY)+RH/2;
   lines.forEach((l,j)=>g.append(el("text",{class:"name",x:0,y:y0-12-20*(lines.length-1-j)},l)));
   g.append(el("text",{class:"count",x:0,y:y0+26,opacity:fade},c+(c===1?" plate":" plates")));
   const r=el("g",{transform:`translate(${LAB} ${row*(RH+GY)}) scale(${k})`});
@@ -194,7 +194,7 @@ def main() -> None:
     ap.add_argument("project", type=Path)
     ap.add_argument("--filament", default="1", help="the group's filaments, comma separated (default 1)")
     ap.add_argument("--caption", required=True, help='line under the picture, e.g. "Dummy 13 at 200%%: 55 parts in one filament"')
-    ap.add_argument("--time", type=float, default=20, help="plateful's time budget in seconds (default 20)")
+    ap.add_argument("--time", type=float, default=20, help="Plateful's time budget in seconds (default 20)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "images" / "demo-three-way")
     args = ap.parse_args()
     d = data(args.project.expanduser(), frozenset(int(x) for x in args.filament.split(",")), args.time)
