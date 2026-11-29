@@ -1,19 +1,55 @@
-"""Glue the page's worker (and node-check.mjs) runs inside Pyodide: pack a loaded project with plateful's public
-`pack_and_save`, which writes the .3mf and the report beside it, and check the result by reloading it."""
+"""Glue the page's worker (and node-check.mjs) runs inside Pyodide: describe a loaded project and draw its plates
+as they are, pack it with plateful's public `pack_and_save`, which writes the .3mf and the report beside it, and
+check the result by reloading it."""
 
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from shapely.geometry import box
 
-from plateful.cli import pack_and_save
+from plateful.cli import DEFAULT_CLEARANCE, pack_and_save, plates_after, plates_before
+from plateful.printer import plate_from_settings
+from plateful.report import plate_svg
 from plateful.threemf import load
 
 
-def pack(project, out: str, algo: str, seconds: float) -> dict:
-    """Pack into `out`; return the summary and the report HTML. Raises ValueError for projects plateful refuses."""
-    _, _, summary, _ = pack_and_save(project, Path(out), title=Path(out).name.removesuffix(".packed.3mf"),
-                                         time_budget=seconds, algo=algo)
-    return {"summary": summary, "report": Path(out).with_suffix(".html").read_text()}
+def describe(project) -> dict:
+    """What the page shows before packing: the printer, the counts and each plate as it is now, drawn as the
+    report draws its Before column."""
+    s = project.settings
+    w, d = project.plate_size
+    return {"printer": s.get("printer_model") or "", "plate": f"{w:g} × {d:g} mm", "parts": len(project.parts),
+            "plates": project.plate_count, "before": _svgs(project, plates_before(project, plate_from_settings(s, "both")))}
+
+
+def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEARANCE) -> dict:
+    """Pack into `out` with `gap` mm between parts; return the summary, the notes, the plate count and the packed
+    plates drawn as the report draws its After column. Raises ValueError for projects plateful refuses."""
+    # the default gap goes in as None, so a by-object project is refused as on the command line
+    clearance = None if gap == DEFAULT_CLEARANCE else gap
+    try:
+        with redirect_stdout(io.StringIO()) as said:  # a warning the command line prints becomes a note here
+            packing, plates, summary, notes = pack_and_save(project, Path(out), title=Path(out).name.removesuffix(".packed.3mf"),
+                                                      time_budget=seconds, algo=algo, clearance=clearance)
+    except ValueError as e:
+        raise ValueError(_web(str(e))) from None
+    notes = [line.removeprefix("Warning: ") for line in said.getvalue().splitlines() if line.strip()] + notes
+    return {"summary": summary, "notes": [_web(n) for n in notes], "plates": plates,
+            "after": _svgs(project, plates_after(packing))}
+
+
+def _svgs(project, plates) -> list[str]:
+    colours = project.settings.get("filament_colour") or []
+    return [plate_svg(n, parts, spec, colours) for n, parts, spec in plates]
+
+
+def _web(text: str) -> str:
+    """The command line's advice, in the page's words."""
+    for cli, web in [("the --clearance you gave", "the Gap you set"), ("pass --clearance", "set a different Gap"),
+                     ("use --clearance ", "set Gap to ")]:
+        text = text.replace(cli, web)
+    return text
 
 
 def check(project, out: str) -> str:

@@ -274,22 +274,30 @@ def pack_and_save(
             f"use --clearance {2 * brim:g} to keep them apart"
         )
 
-    def colour(p):  # a part is drawn in its lowest-numbered filament
-        return min(p.filaments)
-
     base = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
-    before = [
-        (k + 1, [(p.footprint, colour(p)) for p in project.parts if p.plate == k], base)
+    colours = project.settings.get("filament_colour") or []
+    write_report(out.with_suffix(".html"), title, summary, notes, plates_before(project, base), plates_after(packing), colours)
+    return packing, plates, summary, notes
+
+
+def plates_before(project: Project, base: PlateSpec) -> list:
+    """The project's plates as they are, for the report: [(plate number, [(footprint, filament)], PlateSpec)]. A part
+    is drawn in its lowest-numbered filament."""
+    return [
+        (k + 1, [(p.footprint, min(p.filaments)) for p in project.parts if p.plate == k], base)
         for k in range(project.plate_count)
     ]
+
+
+def plates_after(packing: Packing) -> list:
+    """The packed plates, in the same form as `plates_before`, each with its group's plate."""
     after = []
     for g in packing.groups:
         by_key = {p.key: p for p in g.parts}
         for k in g.plates:
             mine = [p for p in packing.placements if p.plate == k and p.key in by_key]
-            after.append((k + 1, [(placed(by_key[p.key], p), colour(by_key[p.key])) for p in mine], g.plate))
-    write_report(out.with_suffix(".html"), title, summary, notes, before, after, project.settings.get("filament_colour") or [])
-    return packing, plates, summary, notes
+            after.append((k + 1, [(placed(by_key[p.key], p), min(by_key[p.key].filaments)) for p in mine], g.plate))
+    return after
 
 
 def _run(args, project: Project, out: Path, start: float) -> int:
