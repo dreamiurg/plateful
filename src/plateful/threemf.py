@@ -2,9 +2,11 @@
 
 `save` changes `<item transform>` values in 3D/3dmodel.model (X/Y and rotation about Z only), adds `<plate>` blocks
 or removes trailing empty ones in model_settings.config, and drops sliced G-code, which no longer matches. Per-plate
-settings (a manual filament map, a plate's own print sequence) stay with the plate number. Everything else is copied
-byte for byte. Both files are edited as text: an ElementTree round-trip would rename the `p:` prefix that
-requiredextensions="p" depends on.
+settings (a manual filament map, a plate's own print sequence) stay with the plate number. `Project.edits` (another
+printer, by-layer printing) are written into project_settings.config key by key, and `Project.plate_edits` into the
+plates' metadata. Everything else is copied byte for byte. The files are edited as text: an ElementTree round-trip
+would rename the `p:` prefix that requiredextensions="p" depends on, and a JSON round-trip would change the line
+endings of a project saved on Windows.
 
 A part's filaments are its object's and parts' extruders, the filaments painted on it, and the support filaments
 when supports are on for it."""
@@ -17,7 +19,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -48,13 +50,16 @@ class Project:
     plate_count: int
     locked: set[int]  # 0-based indices of locked plates
     fixed: set[int]  # plates holding items that must stay: locked plates and plates with unprintable items
-    settings: dict  # parsed Metadata/project_settings.config
-    plate_size: tuple[float, float]  # width, depth: bounding box of printable_area
+    settings: dict  # parsed Metadata/project_settings.config, with `edits` applied
+    plate_size: tuple[float, float]  # width, depth: bounding box of printable_area (the target's, after edits)
     plate_settings: list[dict[str, str]]  # each <plate> block's metadata
     object_settings: dict[int, dict[str, str]]  # Part.key -> its object's own metadata (overrides)
-    # every <build> item: 4x4 world matrix, plate index (None: on no plate), world XY bounds (None: empty), name
-    _items: list[tuple[np.ndarray, int | None, tuple | None, str]]
+    # every <build> item: 4x4 world matrix, plate index (None: on no plate), world XY bounds (None: empty), name,
+    # top Z of its printable volumes
+    _items: list[tuple[np.ndarray, int | None, tuple | None, str, float]]
     _plate_blocks: int  # <plate> blocks in model_settings.config
+    edits: dict = field(default_factory=dict)  # project_settings.config key -> value `save` writes; None removes it
+    plate_edits: dict[int, dict[str, str]] = field(default_factory=dict)  # plate index -> metadata key -> new value
 
 
 def _matrix(s: str | None) -> np.ndarray:
@@ -69,6 +74,12 @@ def _matrix(s: str | None) -> np.ndarray:
 
 def _format(m: np.ndarray) -> str:
     return " ".join(repr(float(x)) for x in [*m[:3, :3].T.ravel(), *m[:3, 3]])
+
+
+def bed_size(settings: dict) -> tuple[float, float]:
+    """Width and depth of the bounding box of a project's printable_area."""
+    x0, y0, x1, y1 = shapely.MultiPoint([[float(v) for v in p.split("x")] for p in settings["printable_area"]]).bounds
+    return x1 - x0, y1 - y0
 
 
 def plate_origin(k: int, n: int, width: float, depth: float) -> np.ndarray:
@@ -140,14 +151,14 @@ def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -
     this thread after each build item is traced."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
-        raise ValueError(f"{path} is not a .3mf file. Give plateful a project saved by Bambu Studio")
+        raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
         for entry in (MODEL, MODEL_SETTINGS, PROJECT_SETTINGS):
             if entry not in names:
                 raise ValueError(
                     f"{path} is not a Bambu Studio project (it has no {entry}). "
-                    "Open it in Bambu Studio, save it as a project, and run plateful on that file"
+                    "Open it in Bambu Studio, save it as a project, and run Plateful on that file"
                 )
         root = ET.fromstring(zf.read(MODEL))
         config = ET.fromstring(zf.read(MODEL_SETTINGS))
@@ -181,10 +192,7 @@ def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -
         plate_settings = [{m.get("key"): m.get("value") for m in plate.findall("metadata")} for plate in plates]
         locked = {k for k, kv in enumerate(plate_settings) if kv.get("locked") == "true"}
         n = max(1, len(plates))
-        x0, y0, x1, y1 = shapely.MultiPoint(
-            [[float(v) for v in p.split("x")] for p in settings["printable_area"]]
-        ).bounds
-        w, d = x1 - x0, y1 - y0
+        w, d = bed_size(settings)
         plate_boxes = [box(*plate_origin(k, n, w, d), *(plate_origin(k, n, w, d) + (w, d))) for k in range(n)]
 
         items, parts, fixed, object_settings = [], [], set(locked), {}
@@ -215,7 +223,8 @@ def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -
             if not footprint.is_empty:
                 bbox = box(*footprint.bounds)
                 plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
-            items.append((world, plate, None if footprint.is_empty else footprint.bounds, name))
+            top = max((float((v @ world[2, :3]).max()) + world[2, 3] for v in vs), default=0.0)
+            items.append((world, plate, None if footprint.is_empty else footprint.bounds, name, top))
             if progress:
                 progress(key + 1, len(build_items))
             if plate is None or plate in locked or item.get("printable", "1") == "0":
@@ -265,9 +274,62 @@ def _drop_plates(text: str, keep: int) -> str:
     return text[: spans[keep][0]] + text[spans[-1][1] :]
 
 
+def _edit_settings(text: str, edits: dict) -> str:
+    """project_settings.config text with each top-level key in `edits` set to its value (None: removed, a key the
+    file lacks: added in sorted order, as Bambu Studio writes them). Other lines stay byte for byte."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    expected = json.loads(text)
+    for key, value in edits.items():
+        keys = [(m.group(1), m.start(), m.end()) for m in re.finditer(r'^    "((?:[^"\\]|\\.)*)": ', text, re.M)]
+        at = next((k for k in keys if k[0] == key), None)
+        if at is None and value is None:
+            continue
+        if at is None:  # insert before the first key that sorts after it, else after the last one
+            after = next((k for k in keys if k[0] > key), None)
+            line = f'    {json.dumps(key)}: {_json_value(value, nl)}'
+            if after:
+                text = text[: after[1]] + line + "," + nl + text[after[1] :]
+            else:
+                end = json.JSONDecoder().raw_decode(text, keys[-1][2])[1]
+                text = text[:end] + "," + nl + line + text[end:]
+        else:
+            end = json.JSONDecoder().raw_decode(text, at[2])[1]
+            if value is not None:
+                text = text[: at[2]] + _json_value(value, nl) + text[end:]
+            else:  # drop the line and its comma: the one after it, or before it for the last key
+                comma = re.match(r",[ \t]*\r?\n", text[end:])
+                text = text[: at[1]] + text[end + comma.end() :] if comma else text[: at[1]].rstrip().rstrip(",") + text[end:]
+        if value is None:
+            expected.pop(key, None)
+        else:
+            expected[key] = value
+    if json.loads(text) != expected:  # the text edits must mean exactly the intended settings
+        raise RuntimeError("internal error: editing project_settings.config went wrong; nothing was written")
+    return text
+
+
+def _json_value(value, nl: str) -> str:
+    """A value as Bambu Studio writes it at the top level: 4-space indent, one list item per line."""
+    return json.dumps(value, indent=4, ensure_ascii=False).replace("\n", nl + "    ")
+
+
+def _edit_plates(text: str, plate_edits: dict[int, dict[str, str]]) -> str:
+    """model_settings.config text with the k-th <plate> block's metadata values replaced (the keys must exist)."""
+    spans = [m.span() for m in re.finditer(r"<plate>.*?</plate>", text, re.S)]
+    for k in sorted(plate_edits, reverse=True):
+        s, e = spans[k]
+        block = text[s:e]
+        for key, value in plate_edits[k].items():
+            block, n = re.subn(rf'(<metadata key="{re.escape(key)}" value=")[^"]*"', rf'\g<1>{value}"', block)
+            assert n == 1, f"plate {k + 1} has no {key} metadata"
+        text = text[:s] + block + text[e:]
+    return text
+
+
 def save(project: Project, placements: list[Placement], out_path: str | Path) -> int:
-    """Write a copy of the project with `placements` applied; returns the plate count written. Items not placed keep
-    their place on their plate. Trailing plates left with no item are dropped, unless locked."""
+    """Write a copy of the project with `placements` and the project's edits applied; returns the plate count
+    written. Items not placed keep their place on their plate. Trailing plates left with no item are dropped, unless
+    locked."""
     out_path = Path(out_path)
     if out_path.resolve() == project.path.resolve():
         raise ValueError(f"refusing to overwrite the input {project.path}")
@@ -276,29 +338,32 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     if unknown := set(moves) - set(parts):
         raise ValueError(f"placements for keys that are not movable parts: {sorted(unknown)}")
     n_old = project.plate_count
-    final = [moves[k].plate if k in moves else plate for k, (_, plate, _, _) in enumerate(project._items)]
+    final = [moves[k].plate if k in moves else item[1] for k, item in enumerate(project._items)]
     n_new = max([n_old, *(p.plate + 1 for p in placements)])
     while n_new > 1 and n_new - 1 not in final and n_new - 1 not in project.locked:
         n_new -= 1
-    w, d = project.plate_size
+    w, d = project.plate_size  # the bed the parts go on; with another printer's edits, not the file's
+    with zipfile.ZipFile(project.path) as zin:
+        w0, d0 = bed_size(json.loads(zin.read(PROJECT_SETTINGS))) if "printable_area" in project.edits else (w, d)
     boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
-    for _, plate, bounds, name in project._items:
-        if plate is None and bounds and n_new != n_old and any(b.intersects(box(*bounds)) for b in boxes):
+    for _, plate, bounds, name, _ in project._items:
+        moved = n_new != n_old or (w, d) != (w0, d0)
+        if plate is None and bounds and moved and any(b.intersects(box(*bounds)) for b in boxes):
             raise ValueError(
-                f"{name!r} lies off every plate, and with {n_new} plates a plate would open under it and print it: "
-                "move it onto a plate or delete it in Bambu Studio, then run plateful again"
+                f"{name!r} lies off every plate, and with {n_new} plates on this bed a plate would open under it and "
+                "print it: move it onto a plate or delete it in Bambu Studio, then run Plateful again"
             )
 
     transforms = {}  # item index -> new transform text
-    for key, (m, plate, _, _) in enumerate(project._items):
+    for key, (m, plate, _, _, _) in enumerate(project._items):
         if plate is None:
             continue  # on no plate: stays where it is
-        rot, t = np.eye(2), plate_origin(plate, n_new, w, d) - plate_origin(plate, n_old, w, d)
+        rot, t = np.eye(2), plate_origin(plate, n_new, w, d) - plate_origin(plate, n_old, w0, d0)
         if key in moves:
             p = moves[key]
             c, s = math.cos(math.radians(p.angle)), math.sin(math.radians(p.angle))
             rot = np.array([[c, -s], [s, c]])
-            t = plate_origin(p.plate, n_new, w, d) + (p.dx, p.dy) - rot @ plate_origin(plate, n_old, w, d)
+            t = plate_origin(p.plate, n_new, w, d) + (p.dx, p.dy) - rot @ plate_origin(plate, n_old, w0, d0)
         if np.array_equal(rot, np.eye(2)) and not t.any():
             continue  # unchanged: keep the original text byte for byte
         new = m.copy()
@@ -323,10 +388,15 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
                 )
                 model = model[: tag.start()] + new_tag + model[tag.end() :]
             changed[MODEL] = model.encode()
-        if transforms or n_new != project._plate_blocks:
+        if project.edits:
+            changed[PROJECT_SETTINGS] = _edit_settings(zin.read(PROJECT_SETTINGS).decode(), project.edits).encode()
+        stale = transforms or project.edits or project.plate_edits  # sliced G-code no longer matches
+        if stale or n_new != project._plate_blocks:
             cfg = zin.read(MODEL_SETTINGS).decode()
-            if transforms:  # sliced G-code no longer matches the parts
+            if stale:
                 cfg = re.sub(r'(<metadata key="gcode_file" value=")[^"]*"', r'\1"', cfg)
+            if project.plate_edits:
+                cfg = _edit_plates(cfg, project.plate_edits)
             if n_new > project._plate_blocks:
                 cfg = _new_plates(cfg, project._plate_blocks + 1, n_new)
             if n_new < project._plate_blocks:
@@ -337,7 +407,7 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
         try:
             with os.fdopen(fd, "wb") as f, zipfile.ZipFile(f, "w") as zout:
                 for info in zin.infolist():
-                    if transforms and GCODE_ENTRY.fullmatch(info.filename):
+                    if stale and GCODE_ENTRY.fullmatch(info.filename):
                         continue
                     zout.writestr(info, changed.get(info.filename) or zin.read(info))
             umask = os.umask(0)
