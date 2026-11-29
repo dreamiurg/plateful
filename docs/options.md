@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md)
 
+![Save your 3MF project in Bambu Studio, run plateful, then open and slice the packed copy.](images/save-pack-slice.svg)
+
     plateful project.3mf                 writes project.packed.3mf and project.packed.html
     plateful project.3mf --verify        also slices the result with Bambu Studio to check it
     plateful stls/ --printer h2d         a folder of STL files: builds the project first
@@ -13,7 +15,7 @@ If you run plateful through `uvx`, put the options after the file name:
 | Option | Default | What it does |
 |---|---|---|
 | `-o OUT` | `<input>.packed.3mf` | where to write the new project |
-| `--time SECONDS` | 20 | time for the whole run; more time can pack tighter |
+| `--time SECONDS` | see `plateful --help` | time budget for packing. More time can help fit parts together. |
 | `--clearance MM` | 2 | gap between parts; parts sit half of it from the plate edge and from no-go areas |
 | `--rotation-step DEGREES` | 15 | angles tried when turning a part |
 | `--algo NAME` | auto | packing method: `auto` picks one, `greedy` is one fast pass, `rr` keeps improving the layout for `--time`; `plateful --help` lists the others |

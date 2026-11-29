@@ -1,48 +1,40 @@
 # plateful
 
-Same parts, fewer build plates.
+plateful is a command-line utility that arranges parts on build plates for Bambu Lab printers. Bambu Studio’s auto-arrange can leave the inside of a frame empty. plateful uses several algorithms to slide and rotate parts into spaces like that. It saves the layout as a new project with the same colours and print settings.
 
-![The blue parts of a desk organizer. Bambu Studio's auto-arrange puts them on 2 plates. plateful puts them on 1, with small parts inside the hexagon frame and the panels' windows.](docs/images/readme-hero.png)
-<sub>Modular Rotating Desk Organizer by JonoB. Outlines to scale, red strips: areas the printer can't use.</sub>
+On multi-plate projects where parts can fit together, expect to save about one plate in four. About half the projects we tried were already packed tightly and kept the same plate count.
 
-Bambu Studio's auto-arrange treats every part as a solid block, so the space inside frames and rings stays empty. plateful puts small parts in that space and fits parts into each other, so the same parts need fewer plates.
+![Bambu Studio places 16 of these 55 Dummy 13 parts on a second plate. With plateful, all 55 fit on one plate at the same 2 mm spacing.](docs/images/demo-dummy13.gif)
+
+Dummy 13 at 200%. The 55 parts shown use one filament and fit on one plate instead of two. [Before](docs/images/demo-dummy13-before.png) · [After](docs/images/demo-dummy13-after.png) · [Model credits](docs/credits.md#animated-layouts)
 
 ## Try it
 
-1. Save your project in Bambu Studio (File > Save Project).
-2. Run plateful on it in Terminal:
+[Try it in your browser](https://dreamiurg.net/plateful/). It runs on your computer, so your project never leaves it. The command line is faster and has more options; to use it, [install uv](https://docs.astral.sh/uv/getting-started/installation/) once.
 
-       uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf
+1. Save your project as a `.3mf` file in Bambu Studio.
+2. Open a terminal in the project folder. Run this command with your file name in place of `your-project.3mf`.
+   ```sh
+   uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf
+   ```
+3. Open the new `.packed.3mf` file in Bambu Studio and slice it. Your original file stays as you saved it.
 
-3. Open `your-project.packed.3mf` in Bambu Studio, slice it and print.
+## Example plate counts
 
-New to Terminal? You need `uv`, a free tool that runs Python programs. On a Mac, paste this into Terminal once, then open a new Terminal window:
+These are whole projects. Each filament has its own plates, and both tools use the same spacing between parts.
 
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+<!-- BENCHMARK RESULTS: night run of 28 Nov 2026, default algorithm, 20 s, Bambu's own measured gap. Update after the next full run. -->
+In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
 
-Tip: type the command without the file name, then drag your `.3mf` from Finder into the window.
+| Project | Bambu Studio | plateful |
+| --- | ---: | ---: |
+| Dummy 13 at 200% | 3 | 2 |
+| Bathroom drawer inserts | 3 | 2 |
+| Harry Potter Chess Set | 4 | 2 |
+| BentoBox V2 | 4 | 3 |
+| Card Shuffler | 5 | 4 |
+| Himitsu Bako puzzle box | 6 | 6 |
 
-<!-- NUMBERS: update together with docs/benchmark.md (source: bench/results/summary.json, bench/page_notes.py). -->
-## What you get
+<!-- END BENCHMARK RESULTS -->
 
-- On 19 real projects, Bambu Studio's auto-arrange needed 66 plates. plateful needed 57, at the same gap between parts.
-- Fewer plates on 6 projects, the same on 13, never more.
-- Your colours, settings and original file are left alone. plateful only moves and turns parts on the plate.
-<!-- /NUMBERS -->
-
-## Good to know
-
-- Slice the new file again before you print.
-- Wide brims need a bigger gap: `--clearance 10` for 5 mm brims.
-- Each filament keeps its own plates, so you get no new colour changes.
-- On the H2D, parts stay where both nozzles can reach.
-- Tested with projects for the X1 Carbon, H2D, A1, A1 mini and X2D.
-
-## More
-
-- [Options](docs/options.md): every flag, and the limits
-- [FAQ](docs/faq.md)
-- [How it works](docs/how-it-works.md)
-- [More examples](docs/examples.md)
-- [Benchmark](docs/benchmark.md)
-- [Credits and license](docs/credits.md)
+[More examples](docs/examples.md) · [Benchmark method](docs/benchmark.md) · [How it works](docs/how-it-works.md) · [Options](docs/options.md) · [FAQ](docs/faq.md) · [Credits](docs/credits.md)
