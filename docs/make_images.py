@@ -189,7 +189,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as t:
         report = Path(t) / "report.packed.3mf"
         if plateful_main([str(other), "-o", str(report)]) != 0:
-            raise SystemExit(f"plateful failed on {other}")
+            raise SystemExit(f"Plateful failed on {other}")
         draw(original, packed, report.with_suffix(".html"), Path(t))
 
 
@@ -241,7 +241,7 @@ def draw(original: Path, packed: Path, report: Path, tmp: Path) -> None:
     for name, width, per_row in (("before-after", 2000, 6), ("before-after-narrow", 1000, 3)):
         rb, ra = rows(per_row, width)
         body = (f'<div class="row"><h2>Bambu Studio auto-arrange: <b>{nb} plates</b></h2>{rb}</div>'
-                f'<div class="row"><h2>plateful: <b>{na} plates</b></h2>{ra}</div>'
+                f'<div class="row"><h2>Plateful: <b>{na} plates</b></h2>{ra}</div>'
                 f'<div class="note">Same parts, same 2 mm gap, each filament on its own plates.</div>')  # fmt: skip
         shoot(page(body, width), OUT / f"{name}.png", width)
         print("wrote", OUT / f"{name}.png")
