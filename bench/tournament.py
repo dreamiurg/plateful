@@ -100,6 +100,8 @@ def run_one(inst: dict, algo: str, budget: float, cache: str) -> dict:
         seconds = time.monotonic() - t
     except Exception as e:  # a loss for this algorithm, never a silent skip
         return {"error": f"{type(e).__name__}: {e}"[:500]}
+    if not res:
+        return {"skipped": "no movable parts"}
     area = {p.key: p.footprint.area for p in parts}
     per_plate = Counter()
     for q in res:

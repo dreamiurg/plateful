@@ -449,7 +449,8 @@ def case_row(r) -> dict:
 
 
 def summarize() -> dict:
-    rows = [case_row(json.loads(f.read_text())) for f in sorted(RESULTS.glob("*/*.json"))]
+    found = (json.loads(f.read_text()) for f in sorted(RESULTS.glob("*/*.json")))
+    rows = [case_row(r) for r in found if "case" in r]  # tournament output shares RESULTS
     real = [r for r in rows if r["suite"] == "real"]
     totals = {}
     for mode in ("per-filament", "pooled"):
