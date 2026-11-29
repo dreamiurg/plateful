@@ -192,9 +192,9 @@ def test_paint_codes():
 
 
 def rewrite(src, dst, **edits):
-    """Copy a project, passing the text of the entries named in `edits` (MODEL="model", MODEL_SETTINGS="settings")
-    through the given functions."""
-    names = {"model": MODEL, "settings": MODEL_SETTINGS}
+    """Copy a project, passing the text of the entries named in `edits` (MODEL="model", MODEL_SETTINGS="settings",
+    PROJECT_SETTINGS="project") through the given functions."""
+    names = {"model": MODEL, "settings": MODEL_SETTINGS, "project": PROJECT_SETTINGS}
     fns = {names[k]: f for k, f in edits.items()}
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w") as zout:
         for info in zin.infolist():
