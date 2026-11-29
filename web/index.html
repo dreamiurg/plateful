@@ -11,7 +11,7 @@
   :root, :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #16171a; --grid: #ffffff08; --panel: #1f2024; --raised: #27282d; --line: #34363c; --fg: #e7e7ea; --muted: #9b9da5;
-    --accent: #6aa5ec; --primary: #3b7bd0; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
+    --accent: #6aa5ec; --primary: #2f6fc4; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
     --warn: #e9c46a; --warn-bg: #352f1f; --plate: #2b2c30; --edge: #6f717a; --no: #4f3438;
   }
   :root[data-theme="light"] {
@@ -424,7 +424,11 @@
     };
     const fitCols = () => fixedCols || (n <= 1 ? 1 : Math.max(1, Math.min(n, Math.floor((host.clientWidth + 16) / 270))));
     // plate-local (y up, mm) to the SVG (y down): slot k's top-left corner, then the plate's own frame
-    const at = (k, x, y) => [(k % cols) * (w + gx) + x, Math.floor(k / cols) * (d + gy) + d - y];
+    // a last row that is not full is centred
+    const at = (k, x, y) => {
+      const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
+      return [((k % cols) + (cols - inRow) / 2) * (w + gx) + x, row * (d + gy) + d - y];
+    };
     const put = (i, [x, y, a]) => paths[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(1 -1) rotate(${a.toFixed(2)})`);
 
     function build(slotCount) {
@@ -621,8 +625,13 @@
   // an error goes back one page: Opening to Welcome, Packing to Review; elsewhere it shows where you are
   function failed(m) {
     stopTimer();
-    if (!m.cmd) { worker?.terminate(); worker = null; } // Python never started: the next file starts a fresh worker
     const name = file?.name ?? "the file";
+    if (!m.cmd) { // Python never started: the next file starts a fresh worker
+      worker?.terminate();
+      worker = null;
+      const where = proj ? (go("review", $("pack")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
+      return showError(where, "Could not load Python for the browser.", `Check your connection and try again (${m.msg.replace(/^Could not start( Python)?: /, "")}).`);
+    }
     if (page === "opening" || (page === "welcome" && !proj)) {
       file = traced = proj = res = null;
       go("welcome", $("choose"));
