@@ -42,7 +42,7 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   Both draw with `plateful.cli.plates_before`/`plates_after` and `report.plate_svg`, as the report does.
 - `build.sh`: assembles `web/_site` (with `docs/images/demo-three-way.gif`); `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
-The search defaults to 10 s, with 30 s, 1 min and 3 min to choose from. Gap is `--clearance` (default 2 mm, up to
+The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to choose from. Gap is `--clearance` (default 2 mm, up to
 50 mm on the page); at the default a project that prints by object is refused, as on the command line. Not on the
 web: `--verify` and `--open` (they need Bambu Studio), a folder of STL files, `--config`, `--rotation-step`,
 `--nozzle`, `--seed` and `--algo`.
