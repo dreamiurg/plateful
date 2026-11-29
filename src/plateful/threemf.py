@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import shapely
 from shapely import affinity
-from shapely.geometry import Polygon, box
+from shapely.geometry import MultiPolygon, Polygon, box
 
 from plateful.footprint import silhouette
 from plateful.model import Part, Placement
@@ -146,9 +146,14 @@ class _Meshes:
         return self.cache[entry, object_id]
 
 
-def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -> Project:
+def load(
+    path: str | Path,
+    progress: Callable[[int, int], None] | None = None,
+    traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float]] | None = None,
+) -> Project:
     """Read a Bambu Studio project and trace each item's outline. `progress(done, total)`, if given, is called on
-    this thread after each build item is traced."""
+    this thread after each build item is traced. `traced`, if given, holds outlines already traced from this same
+    file, by build item: (outline, filaments painted on it, top Z). Items in it are not read again; items traced are added."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
@@ -210,20 +215,26 @@ def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -
                 # part ids repeat inside one object, so parts and components can only be matched by order
                 raise ValueError(f"object {oid}: {len(normal)} parts in {MODEL_SETTINGS}, {len(volumes)} components")
             # one silhouette for all normal volumes, so hole and sliver cleanup sees the whole object
-            vs, fs, offset, filaments = [], [], 0, set(filaments)
-            for i, (entry, vid, m) in enumerate(volumes):
-                if not normal or normal[i]:
-                    v, f, painted = meshes.get(entry, vid)
-                    filaments |= painted
-                    vs.append(v @ m[:3, :3].T + m[:3, 3])
-                    fs.append(f + offset)
-                    offset += len(v)
-            footprint = silhouette(np.concatenate(vs), np.concatenate(fs), world) if vs else Polygon()
+            if traced is not None and key in traced:
+                footprint, painted, top = traced[key]
+            else:
+                vs, fs, offset, painted = [], [], 0, set()
+                for i, (entry, vid, m) in enumerate(volumes):
+                    if not normal or normal[i]:
+                        v, f, p = meshes.get(entry, vid)
+                        painted |= p
+                        vs.append(v @ m[:3, :3].T + m[:3, 3])
+                        fs.append(f + offset)
+                        offset += len(v)
+                footprint = silhouette(np.concatenate(vs), np.concatenate(fs), world) if vs else Polygon()
+                top = max((float((v @ world[2, :3]).max()) + world[2, 3] for v in vs), default=0.0)
+                if traced is not None:
+                    traced[key] = (footprint, painted, top)
+            filaments = filaments | painted
             plate = None
             if not footprint.is_empty:
                 bbox = box(*footprint.bounds)
                 plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
-            top = max((float((v @ world[2, :3]).max()) + world[2, 3] for v in vs), default=0.0)
             items.append((world, plate, None if footprint.is_empty else footprint.bounds, name, top))
             if progress:
                 progress(key + 1, len(build_items))
