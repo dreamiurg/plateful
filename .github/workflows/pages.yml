@@ -4,7 +4,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["src/**", "web/**", "pyproject.toml", ".github/workflows/pages.yml"]
+    paths: ["src/**", "web/**", "docs/images/demo-three-way.gif", "docs/images/demo-three-way.json", "pyproject.toml", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

@@ -11,14 +11,14 @@
   :root, :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #16171a; --grid: #ffffff08; --panel: #1f2024; --raised: #27282d; --line: #34363c; --fg: #e7e7ea; --muted: #9b9da5;
-    --accent: #6aa5ec; --primary: #3b7bd0; --on-primary: #fff; --bad: #f2a29b;
-    --plate: #2b2c30; --edge: #6f717a; --no: #4f3438;
+    --accent: #6aa5ec; --primary: #2f6fc4; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
+    --warn: #e9c46a; --warn-bg: #352f1f; --plate: #2b2c30; --edge: #6f717a; --no: #4f3438;
   }
   :root[data-theme="light"] {
     color-scheme: light;
     --bg: #f3f3f1; --grid: #0000000a; --panel: #fff; --raised: #ebebe8; --line: #d6d6d1; --fg: #1d1d1f; --muted: #66676d;
-    --accent: #1d5fb3; --primary: #2466bd; --on-primary: #fff; --bad: #a8261c;
-    --plate: #ecece6; --edge: #8a8a8a; --no: #ebc2c2;
+    --accent: #1d5fb3; --primary: #2466bd; --on-primary: #fff; --bad: #a8261c; --bad-bg: #fbe9e7;
+    --warn: #7a5a00; --warn-bg: #fbf3dc; --plate: #ecece6; --edge: #8a8a8a; --no: #ebc2c2;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -27,158 +27,304 @@
   a { color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
+  h1, h2, p { margin: 0; }
+  .muted { color: var(--muted); }
 
-  /* toolbar */
-  header { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .brand { font-weight: 650; font-size: 15px; margin-right: 4px; }
-  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px;
-         background: var(--raised); color: var(--fg); font: inherit; font-weight: 550; text-decoration: none; cursor: pointer; white-space: nowrap; }
-  .btn:hover { border-color: var(--muted); }
-  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .btn:disabled, a.btn:not([href]) { opacity: .45; cursor: default; border-color: var(--line); }
-  .btn.icon { width: 32px; padding: 0; justify-content: center; }
-  .btn svg { width: 16px; height: 16px; fill: currentColor; }
-  .field { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
-  .field input, .field select { height: 32px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 0 6px; }
-  .field input { width: 64px; }
-  #printer { height: 32px; display: inline-block; line-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px;
-             color: var(--muted); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .spacer { flex: 1; }
-  .group { display: contents; }
+  /* header: name, the open file, where you are; no actions */
+  header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font-weight: 650; font-size: 15px; }
+  #filename { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the wizard's steps, passive: done (a check, quieter) › current (highlighted) › to come (muted) */
+  .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 13px; }
+  .steps li { counter-increment: s; display: flex; align-items: center; white-space: nowrap; color: var(--muted); }
+  .steps li + li::before { content: ""; width: 6px; height: 6px; margin: 0 10px 0 6px; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .7; }
+  .steps .pill { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; }
+  .steps .pill::before { content: counter(s); display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
+  .steps li.done .pill::before { content: "✓"; border-color: transparent; background: var(--raised); color: var(--accent); }
+  .steps li[aria-current="step"] { color: var(--fg); font-weight: 600; }
+  .steps li[aria-current="step"] .pill { background: var(--raised); }
+  .steps li[aria-current="step"] .pill::before { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  #step-short { display: none; margin: 0 auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #step-short b { color: var(--fg); }
+  .icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
+  .icon svg { width: 16px; height: 16px; fill: currentColor; }
   @media (max-width: 720px) {
-    header { flex-wrap: wrap; gap: 8px; }
-    .group { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; align-items: center; }
-    .spacer { display: none; }
+    header { flex-wrap: wrap; gap: 8px 10px; }
+    .steps { order: 5; width: 100%; justify-content: center; margin: 0; }
+  }
+  @media (max-width: 480px) { /* the full row does not fit: "Step 3 of 4 · Pack" */
+    .steps { display: none; }
+    #step-short { display: block; order: 5; width: 100%; margin: 0; }
+    #filename { flex: 1; }
   }
 
-  /* view switch and summary, under the toolbar */
-  #views { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 10px 12px 0; }
-  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
-  .seg button { height: 28px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-weight: 550; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--fg); }
-  .seg button:disabled { opacity: .45; cursor: default; }
-  #summary { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-  #notes { margin: 8px auto 0; padding: 0 16px 0 32px; max-width: 760px; color: var(--muted); font-size: 13px; }
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line);
+         border-radius: 8px; background: var(--raised); color: var(--fg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.big { min-height: 48px; padding: 0 20px; font-size: 16px; }
+  .btn.wide { width: 100%; }
+  .btn:disabled { background: transparent; border-style: dashed; color: var(--muted); cursor: not-allowed; filter: none; }
+  .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 
-  /* viewport */
   main { position: relative; flex: 1; overflow: auto; min-height: 0;
          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
          background-size: 32px 32px; }
-  .plates { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px; padding: 20px 16px 12px; }
-  .plates figure { margin: 0; width: min(100%, 340px); padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  .plates.one figure { width: min(100%, 560px, max(300px, 100dvh - 230px)); }
-  .plates svg { display: block; width: 100%; height: auto; }
-  .plates figcaption { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; }
-  svg .plate { fill: var(--plate); stroke: var(--edge); } svg .no { fill: var(--no); } svg .part { stroke: var(--fg); }
-  .legend { text-align: center; color: var(--muted); font-size: 12px; margin: 0 16px 96px; }
-  .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; background: var(--no); }
 
-  /* welcome card */
-  #welcome { max-width: 460px; margin: 40px auto; padding: 26px 28px; border: 1px dashed var(--line); border-radius: 14px; background: var(--panel); }
-  #welcome h1 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; }
-  #welcome p { margin: 0 0 12px; }
-  #welcome ol { margin: 0 0 14px; padding-left: 20px; }
-  #welcome li { margin-bottom: 4px; color: var(--muted); }
-  #welcome li strong { color: var(--fg); }
-  #welcome .muted { color: var(--muted); font-size: 13px; }
-  #welcome hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0 12px; }
-  @media (max-width: 520px) { #welcome { margin: 16px; padding: 20px; } }
+  /* Welcome and Opening */
+  .welcome { max-width: 760px; margin: 0 auto; padding: 28px 16px 48px; text-align: center; }
+  .welcome h1 { font-size: 26px; line-height: 1.2; }
+  .lede { max-width: 600px; margin: 8px auto 0 !important; color: var(--muted); font-size: 15px; }
+  .hero { margin: 20px auto 0; }
+  .hero img { display: block; max-width: 100%; height: auto; max-height: min(58vh, 560px); width: auto; margin: 0 auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .hero figcaption { max-width: 640px; margin: 8px auto 0; color: var(--muted); font-size: 13px; }
+  /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
+  .hero-live { max-width: min(720px, 75vh); margin: 0 auto; padding: 16px 18px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; }
+  .hero-live .head { margin-bottom: 8px; font-size: 16px; font-weight: 700; }
+  .hero-live .head small { color: var(--muted); font-weight: 500; }
+  .hero-live .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 6px; }
+  .hero-live .who { font-weight: 600; color: var(--muted); }
+  .hero-live .who b { display: block; color: var(--fg); font-size: 20px; transition: opacity .6s; }
+  .hero-live .mine .who, .hero-live .mine .who b { color: var(--accent); }
+  .hero-live .scene .part { fill: var(--accent); stroke: none; }
+  @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 15px; margin-left: 6px; } }
+  #drop-slot { max-width: 520px; margin: 24px auto 0; }
+  .dropcard { padding: 24px 20px; border: 2px dashed var(--line); border-radius: 14px; background: var(--panel); }
+  .dropcard p { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+  .dropcard p.muted { margin: 10px 0 0; font-size: 13px; font-weight: 400; }
+  .privacy { max-width: 520px; margin: 14px auto 0 !important; color: var(--muted); font-size: 13px; }
+  .ways { max-width: 620px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--line); text-align: left; }
+  .ways h2 { font-size: 15px; margin-bottom: 10px; }
+  .ways ol { margin: 0; padding-left: 20px; color: var(--muted); }
+  .ways li { margin-bottom: 12px; }
+  .ways li strong { color: var(--fg); }
+  .cmd { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 6px 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .cmd .btn { min-height: 28px; padding: 0 10px; font-size: 13px; }
 
-  /* progress and errors, floating at the bottom of the viewport */
-  #progress { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(480px, calc(100% - 32px));
-              display: flex; align-items: center; gap: 12px;
-              padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 6px 24px #0004; }
-  #progress > div { flex: 1; min-width: 0; }
-  #status { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  #status.error { color: var(--bad); }
+  /* notices */
+  .notice { padding: 12px 14px; border-radius: 10px; text-align: left; overflow-wrap: anywhere; }
+  .notice.error { background: var(--bad-bg); color: var(--fg); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); }
+  .notice.error strong { color: var(--bad); }
+  .notice.warn { background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+  .notice.warn strong { color: var(--warn); }
+  .notice p + p { margin-top: 6px; }
+  .notice .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #open-error { margin-top: 12px; }
+
+  /* progress card: Opening shows it in place of the drop zone, Packing in the panel */
+  .progress-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: left; }
+  #pfile { font-weight: 600; overflow-wrap: anywhere; }
+  #status { margin-top: 6px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   #tick { color: var(--muted); white-space: nowrap; }
-  .bar { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--raised); overflow: hidden; }
-  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 3px; background: var(--accent); transition: width .25s linear; }
+  .bar { position: relative; height: 8px; margin: 12px 0 14px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; background: var(--accent); transition: width .25s linear; }
   .bar.busy i { width: 30%; transition: none; animation: slide 1.4s ease-in-out infinite; }
   @keyframes slide { from { left: -30%; } to { left: 100%; } }
   @media (prefers-reduced-motion: reduce) { .bar.busy i { animation-duration: 4s; } }
+  .progress-card .row { display: flex; align-items: center; gap: 12px; }
 
-  /* drop anywhere */
-  #dropzone { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent);
+  /* Review, Packing, Result: plates on the left, the panel on the right (first on a phone) */
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; max-width: 1360px; margin: 0 auto; padding: 24px; }
+  #viewer { order: -1; min-width: 0; display: grid; justify-items: center; gap: 16px; }
+  .panel { position: sticky; top: 0; display: grid; gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .panel .progress-card { padding: 0; border: 0; }
+  @media (max-width: 820px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px; }
+    #viewer { order: 0; }
+    .panel { position: static; }
+  }
+  .field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .label { font-weight: 600; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .select-like { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 0 12px;
+                 border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
+  .select-like::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); opacity: .6; }
+  .unit { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .unit input { width: 90px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
+  .seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .seg label { flex: 1; position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg span { display: block; padding: 6px 4px; border-radius: 7px; text-align: center; color: var(--muted); font-weight: 600; line-height: 1.25; }
+  .seg span small { display: block; font-weight: 400; font-size: 12px; }
+  .seg input:checked + span { background: var(--raised); color: var(--fg); }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .seg button { flex: 1; min-height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--fg); }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .kept { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .count { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  #download { overflow-wrap: anywhere; text-align: center; padding-top: 8px; padding-bottom: 8px; }
+
+  /* plate viewer */
+  /* the Before / After control (or a caption) centred over the plates; its top lines up with the panel's */
+  #viewer-caption { display: flex; align-items: center; min-height: 38px; color: var(--muted); font-weight: 600; }
+  #ba { width: min(100%, 340px); }
+  /* plates: one SVG per scene, every plate at the same scale, every part one path that moves between layouts */
+  .scene { width: 100%; }
+  .scene svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+  .scene .plate { fill: var(--plate); stroke: var(--edge); stroke-width: 1px; vector-effect: non-scaling-stroke; transition: fill-opacity .8s; }
+  .scene .slot { transition: opacity .8s; }
+  .scene .slot.gone { opacity: .55; }
+  .scene .slot.gone .plate { fill-opacity: 0; stroke-dasharray: 6 5; }
+  .scene .no { fill: var(--no); }
+  .scene .part { stroke: var(--fg); stroke-width: 1px; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+  .scene text { fill: var(--muted); text-anchor: middle; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .legend { color: var(--muted); font-size: 12px; text-align: center; }
+  .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; background: var(--no); }
+
+  #dropzone { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 82%, transparent);
               border: 3px dashed var(--accent); font-size: 18px; font-weight: 600; pointer-events: none; }
 </style>
 </head>
 <body>
 <header>
   <span class="brand">Plateful</span>
-  <button id="open" class="btn primary" type="button">Open .3mf</button>
-  <input id="file" type="file" accept=".3mf" hidden>
-  <span id="printer" title="Printer and plate size, read from the project">Printer: from your file</span>
-  <div class="group">
-    <label class="field">Gap <input id="gap" type="number" value="2" min="0" max="50" step="0.5" inputmode="decimal"> mm</label>
-    <label class="field">Search
-      <select id="seconds">
-        <option value="10" selected>10 s</option>
-        <option value="30">30 s</option>
-        <option value="60">1 min</option>
-        <option value="180">3 min</option>
-      </select>
-    </label>
-  </div>
-  <div class="group">
-    <button id="pack" class="btn" type="button" disabled>Pack</button>
-    <a id="download" class="btn">Download .3mf</a>
-    <span class="spacer"></span>
-    <button id="theme" class="btn icon" type="button" aria-label="Switch to light theme">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
-    </button>
-    <a class="btn icon" href="https://github.com/dreamiurg/plateful" aria-label="Plateful on GitHub">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-    </a>
-  </div>
+  <span id="filename" hidden></span>
+  <ol class="steps" aria-label="Steps">
+    <li data-step="open" aria-current="step"><span class="pill">Open</span></li>
+    <li data-step="setup"><span class="pill">Set up</span></li>
+    <li data-step="pack"><span class="pill">Pack</span></li>
+    <li data-step="download"><span class="pill">Download</span></li>
+  </ol>
+  <p id="step-short"></p>
+  <button id="theme" class="icon" type="button" aria-label="Switch to light theme">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
+  </button>
+  <a class="icon" href="https://github.com/dreamiurg/plateful" aria-label="Plateful on GitHub">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+  </a>
 </header>
 
-<div id="views" hidden>
-  <div class="seg" role="group" aria-label="Which layout to show">
-    <button id="show-before" type="button" aria-pressed="true">Before</button>
-    <button id="show-after" type="button" aria-pressed="false" disabled>After</button>
-  </div>
-  <span id="summary"></span>
-</div>
-<ul id="notes" hidden></ul>
-
-<main>
-  <section id="welcome" aria-labelledby="welcome-title">
-    <h1 id="welcome-title">Fit more parts on each plate</h1>
-    <p>Plateful arranges parts on build plates for Bambu Lab printers. Bambu Studio's auto-arrange cannot put one part
-      inside another; Plateful slides and turns parts into frames and holes, and saves a new project with the same
-      colours and settings.</p>
-    <ol>
-      <li><strong>Open your project.</strong> Save it in Bambu Studio as .3mf and drop it anywhere on this page.</li>
-      <li><strong>Pack.</strong> Compare the plates before and after.</li>
-      <li><strong>Download</strong> the new .3mf and slice it. Your original file is untouched.</li>
-    </ol>
-    <p class="muted">Nothing is uploaded. The file is read and packed inside this tab and never leaves your computer.
+<main id="main">
+  <!-- Welcome, and Opening (the progress card takes the drop zone's place) -->
+  <section id="welcome" class="welcome" aria-labelledby="title">
+    <h1 id="title">Fit more parts on each plate</h1>
+    <p class="lede">Bambu Studio's auto-arrange can't put parts inside each other. Plateful slides and turns them into
+      those spaces and saves a new project with the same colours and settings.</p>
+    <figure class="hero">
+      <div id="hero"></div>
+      <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
+      <noscript><img src="demo-three-way.gif" width="900" height="782" alt="The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts."></noscript>
+      <figcaption>Dummy 13 at 200%: the same 55 parts arranged by Orca Slicer, Bambu Studio and Plateful, 2 mm apart:
+        2, 2 and 1 plates. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Model credits</a></figcaption>
+    </figure>
+    <div id="drop-slot">
+      <div id="dropcard" class="dropcard">
+        <p>Try it: drop your Bambu Studio project (.3mf) here</p>
+        <button id="choose" class="btn primary big" type="button">Choose a .3mf file</button>
+        <p class="muted">or drop it anywhere on this page</p>
+      </div>
+      <div id="open-error" class="notice error" role="alert" hidden></div>
+    </div>
+    <p class="privacy">Nothing is uploaded: the file is read and packed inside this tab and never leaves your computer.
       The first file loads Python for the browser, about 24 MB.</p>
-    <hr>
-    <p class="muted">The <a href="https://github.com/dreamiurg/plateful">command-line version</a> is faster and has more options.</p>
+    <section class="ways" aria-labelledby="ways-title">
+      <h2 id="ways-title">Other ways to run Plateful</h2>
+      <ol>
+        <li><strong>This site.</strong> Nothing to install; the file stays in your browser.</li>
+        <li><strong>On your computer, with uv.</strong> It is faster and has more options.
+          <div class="cmd"><code id="uvx"></code><button id="copy" class="btn" type="button">Copy</button></div>
+          Needs uv: <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a>.</li>
+        <li><strong>From source.</strong> <a href="https://github.com/dreamiurg/plateful">github.com/dreamiurg/plateful</a></li>
+      </ol>
+    </section>
   </section>
-  <div id="plates" class="plates" aria-live="polite"></div>
-  <p id="legend" class="legend" hidden><i></i>Shaded: no parts here (keep-out zone, prime tower or beyond the nozzle's reach)</p>
+
+  <!-- Review, Packing, Result -->
+  <div id="workspace" class="workspace" hidden>
+    <aside class="panel" aria-label="Settings and result">
+      <div id="setup" class="field" style="gap:16px">
+        <div class="field">
+          <span class="label" id="printer-label">Printer</span>
+          <!-- shortcut: read-only until the printer picker lands; one element, so a combobox can replace it -->
+          <div id="printer" class="select-like" role="textbox" aria-readonly="true" tabindex="0" aria-labelledby="printer-label"></div>
+          <span class="hint">From your project: the plate size and keep-out zones come from it.</span>
+        </div>
+        <div id="byobject" class="notice warn" hidden>
+          <p><strong>This project prints by object, which needs a wide gap for the print head.</strong> Switch to by layer to pack tighter.</p>
+          <p>If you want fewer plates, switch to by layer: all parts print together, layer by layer, and can sit close; if one
+            comes loose it can spoil its neighbours. If you want a failure to spoil only one part, keep by object and set a
+            wide gap. Your original file is not changed.</p>
+          <div class="actions">
+            <button id="by-layer" class="btn" type="button">Switch to by layer</button>
+            <button id="by-object" class="btn" type="button">Keep by object</button>
+          </div>
+        </div>
+        <p id="byobject-choice" class="hint" hidden></p>
+        <label class="field">
+          <span class="label">Gap between parts</span>
+          <span class="unit"><input id="gap" type="number" value="2" min="0" max="50" step="0.5" inputmode="decimal"> mm</span>
+          <span class="hint">Parts also keep half of it from the plate edge. Wider if your brims touch.</span>
+        </label>
+        <fieldset class="field">
+          <legend class="label" style="padding:0;margin-bottom:6px">Search</legend>
+          <div class="seg">
+            <label><input type="radio" name="search" value="10" checked><span>Quick<small>10 s</small></span></label>
+            <label><input type="radio" name="search" value="30"><span>Normal<small>30 s</small></span></label>
+            <label><input type="radio" name="search" value="90"><span>Thorough<small>90 s</small></span></label>
+          </div>
+          <span class="hint">If you can wait, a longer search sometimes saves another plate.</span>
+        </fieldset>
+        <div id="kept" class="kept hint" hidden></div>
+        <div id="pack-error" class="notice error" role="alert" hidden></div>
+        <button id="pack" class="btn primary big wide" type="button">Pack</button>
+        <div class="links"><button class="link another" type="button">Open another file</button></div>
+      </div>
+      <div id="pack-slot"></div>
+      <div id="result" class="field" style="gap:14px" hidden>
+        <p class="count" id="count"></p>
+        <p id="gain"></p>
+        <ul id="notes" hidden></ul>
+        <a id="download" class="btn primary big wide"></a>
+        <button id="longer" class="btn big wide" type="button" hidden>Try a longer search</button>
+        <div class="links">
+          <button id="again" class="link" type="button">Change settings and pack again</button>
+          <button class="link another" type="button">Open another file</button>
+        </div>
+      </div>
+    </aside>
+    <section id="viewer" aria-label="Plates">
+      <div id="ba" class="seg" role="group" aria-label="Which layout to show" hidden>
+        <button id="show-before" type="button" aria-pressed="false"></button>
+        <button id="show-after" type="button" aria-pressed="true"></button>
+      </div>
+      <p id="viewer-caption"></p>
+      <div id="plates" class="scene"></div>
+      <p class="legend"><i></i>Shaded: no parts here (keep-out zone, prime tower or beyond the nozzle's reach)</p>
+    </section>
+  </div>
 </main>
 
-<div id="progress" hidden>
-  <div>
-    <div id="status" role="status" aria-live="polite"><span id="step"></span><span id="tick" aria-hidden="true"></span></div>
-    <div id="bar" class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-  </div>
-  <button id="cancel" class="btn" type="button" aria-keyshortcuts="Escape">Cancel</button>
+<div id="progress" class="progress-card" hidden>
+  <p id="pfile"></p>
+  <div id="status" role="status" aria-live="polite"><span id="step"></span><span id="tick" aria-hidden="true"></span></div>
+  <div id="bar" class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <div class="row"><button id="cancel" class="btn" type="button" aria-keyshortcuts="Escape">Cancel</button><span class="hint">or press Esc</span></div>
 </div>
 <div id="dropzone" hidden>Drop the .3mf to open it</div>
+<input id="file" type="file" accept=".3mf" hidden>
 
 <script type="module">
+  // the command-line way, in one place: it becomes `uvx plateful your-project.3mf` once Plateful is on PyPI
+  const UVX = "uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf";
+
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
-  let worker, timer, busy = false;
-  let job = "";            // "open" or "pack": what Cancel undoes
-  let file = null;         // the open project's File, to send again to a fresh worker after a cancel
-  let workerHasIt = false; // whether the current worker has that project loaded
-  let before = [], after = [], packed = null; // plate figures as HTML; packed = the last result
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  // ---- state. Pages: welcome → opening → review ⇄ packing → result; Cancel and errors go back one page
+  let page = "welcome";
+  let file = null;          // the open project's File
+  let traced = null;        // its outlines, from the worker that traced them, for a fresh worker after a Cancel
+  let proj = null;          // what describe() said about it
+  let res = null;           // the last packing: {phase, plates, summary, notes, after, file, filename}
+  let view = "before";      // which layout the viewer shows when there is a packing
+  let byLayer = null;       // the by-object choice; TODO: pass to pack() once the Python side takes by_layer
+  let worker, workerHasIt = false;
 
   // ---- theme: dark unless the visitor picked light
   function paintThemeButton() {
@@ -191,32 +337,252 @@
   };
   paintThemeButton();
 
-  // ---- the worker: Python loads only when someone heads for a file, as it is a 24 MB download
-  function boot() {
-    if (worker) return;
-    const w = (worker = new Worker("worker.js?v=__VERSION__", { type: "module" }));
-    workerHasIt = false;
-    // a worker cancelled by terminate() may still have messages queued: only the current one is heard
-    w.onmessage = ({ data: m }) => w === worker && handlers[m.type](m);
-    w.onerror = (e) => w === worker && fail(`Could not start: ${e.message ?? "the worker failed to load"}`);
+  $("uvx").textContent = UVX;
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(UVX); $("copy").textContent = "Copied"; }
+    catch { getSelection().selectAllChildren($("uvx")); $("copy").textContent = /Mac/.test(navigator.platform) ? "Press ⌘C" : "Press Ctrl+C"; }
+    setTimeout(() => ($("copy").textContent = "Copy"), 2000);
+  };
+
+  // ---- pages
+  const STEP = { welcome: "open", opening: "open", review: "setup", packing: "pack", result: "download" };
+  function go(next, focus) {
+    page = next;
+    const work = !["welcome", "opening"].includes(page);
+    $("welcome").hidden = work;
+    $("workspace").hidden = !work;
+    $("dropcard").hidden = page !== "welcome";
+    $("setup").hidden = page !== "review";
+    $("result").hidden = page !== "result";
+    const progress = $("progress");
+    progress.hidden = !["opening", "packing"].includes(page);
+    (page === "opening" ? $("drop-slot") : $("pack-slot")).prepend(progress);
+    const steps = [...document.querySelectorAll(".steps li")];
+    const at = steps.findIndex((li) => li.dataset.step === STEP[page]);
+    steps.forEach((li, i) => {
+      li.classList.toggle("done", i < at);
+      if (i === at) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+    $("step-short").replaceChildren(`Step ${at + 1} of ${steps.length} · `, Object.assign(document.createElement("b"), { textContent: steps[at].textContent }));
+    $("filename").hidden = !file;
+    $("filename").textContent = file?.name ?? "";
+    if (work) { paintPanel(); paintViewer(); }
+    if (page !== "welcome") $("open-error").hidden = true;
+    if (page !== "review") $("pack-error").hidden = true;
+    focus?.focus();
   }
 
-  // ---- progress: each step has a line, a bar and the seconds it has taken. The bar fills by count (parts traced)
-  // or by time (the search budget), else it slides. The page's own timer drives it, as Python blocks the worker.
-  let step = null;
-  function status(text, seconds = 0) {
-    step = { text, seconds, done: 0, total: 0, t0: performance.now() };
-    $("progress").hidden = false;
-    $("cancel").hidden = $("bar").hidden = false;
-    $("status").classList.remove("error");
+  function paintPanel() {
+    $("printer").textContent = [proj.printer || "Printer not named in the project", proj.plate].join(" · ");
+    $("byobject").hidden = !proj.by_object || byLayer !== null;
+    $("byobject-choice").hidden = !proj.by_object || byLayer === null;
+    $("byobject-choice").innerHTML = byLayer
+      ? 'The packed project will print by layer. <button class="link" type="button" id="byobject-undo">Change</button>'
+      : 'Keeps printing by object: set a gap wide enough for the print head. <button class="link" type="button" id="byobject-undo">Change</button>';
+    $("byobject-undo") && ($("byobject-undo").onclick = () => { byLayer = null; paintPanel(); $("by-layer").focus(); });
+    $("pack").textContent = `Pack ${plural(proj.parts, "part")}`;
+    $("kept").hidden = !res;
+    if (!res) return;
+    const diff = proj.plates - res.plates;
+    $("kept").replaceChildren(
+      diff === 0
+        ? `Last packing: ${plural(res.plates, "plate")} either way.`
+        : `Last packing: ${proj.plates} → ${plural(res.plates, "plate")}${res.phase === "first" ? " (first pass)" : ""}. `,
+      ...(diff === 0 ? [] : [Object.assign(document.createElement("a"), { href: $("download").href, download: res.filename, textContent: "Download it" })]),
+    );
+    $("count").textContent = diff ? `${proj.plates} → ${plural(res.plates, "plate")}` : `${plural(res.plates, "plate")} either way`;
+    $("gain").textContent =
+      diff > 0 ? `${plural(diff, "plate")} fewer, same gap and printer.`
+      : diff < 0 ? `${plural(-diff, "more plate")}: a ${gap()} mm gap needs more room.`
+      : "This project is already packed tightly. A longer search sometimes finds a tighter layout.";
+    $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: n })));
+    $("notes").hidden = !res.notes.length;
+    $("download").hidden = diff === 0;
+    $("download").textContent = `Download ${res.filename}`;
+    $("longer").hidden = diff !== 0 || seconds() >= 90;
+  }
+
+  // ---- plate scenes: plates in a grid of slots, at one scale; each part one path whose transform is its pose. A new
+  // layout moves every part from where it is to its new place (turning the short way), a little staggered; a plate
+  // that empties fades to a dashed outline, one that fills fades in. Reduced motion: no movement.
+  const NS = "http://www.w3.org/2000/svg";
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  const slotsOf = (layout) => Math.max(0, ...layout.plates.map((p) => p[0] + 1), ...layout.poses.map((p) => p[0] + 1));
+
+  function plateScene(host, { w, d, parts }, fixedCols = 0, captions = true) {
+    const gx = w * 0.1, gy = captions ? d * 0.17 : w * 0.1;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("role", "img");
+    host.replaceChildren(svg);
+    let n = 0, cols = 0, slots = [], paths = [], cur = null, layout = null, frame = 0;
+    const el = (tag, attrs, parent) => {
+      const e = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return parent.appendChild(e);
+    };
+    const fitCols = () => fixedCols || (n <= 1 ? 1 : Math.max(1, Math.min(n, Math.floor((host.clientWidth + 16) / 270))));
+    // plate-local (y up, mm) to the SVG (y down): slot k's top-left corner, then the plate's own frame
+    // a last row that is not full is centred
+    const at = (k, x, y) => {
+      const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
+      return [((k % cols) + (cols - inRow) / 2) * (w + gx) + x, row * (d + gy) + d - y];
+    };
+    const put = (i, [x, y, a]) => paths[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(1 -1) rotate(${a.toFixed(2)})`);
+
+    function build(slotCount) {
+      n = slotCount;
+      cols = fitCols();
+      const rows = Math.ceil(n / cols);
+      svg.setAttribute("viewBox", `${-gx / 2} ${-gx / 2} ${cols * (w + gx)} ${rows * (d + gy) + gx / 2}`);
+      svg.style.maxWidth = n <= 1 ? "520px" : `${cols * 300}px`;
+      svg.replaceChildren();
+      slots = Array.from({ length: n }, (_, k) => {
+        const [x0, y0] = at(k, 0, d);
+        const g = el("g", { class: "slot gone" }, svg);
+        el("rect", { class: "plate", x: x0, y: y0, width: w, height: d, rx: w * 0.01 }, g);
+        el("path", { class: "no", transform: `translate(${x0} ${y0 + d}) scale(1 -1)` }, g);
+        if (captions) el("text", { x: x0 + w / 2, y: y0 + d + gy * 0.55, "font-size": d * 0.055 }, g);
+        return g;
+      });
+      paths = parts.map(([path, fill]) => el("path", { class: "part", d: path, fill }, svg));
+      if (cur) cur.forEach((p, i) => put(i, p));
+    }
+
+    function label(L) {
+      const on = new Map(L.plates.map((p) => [p[0], p]));
+      slots.forEach((g, k) => {
+        const p = on.get(k);
+        g.classList.toggle("gone", !p);
+        g.children[1].setAttribute("d", p ? p[3] : "");
+        if (captions) g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
+      });
+      svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
+    }
+
+    function show(L, slotCount = slotsOf(L), animate = true) {
+      if (L === layout && slotCount === n && fitCols() === cols) return Promise.resolve();
+      if (slotCount !== n || fitCols() !== cols) {
+        const moving = layout;
+        build(slotCount);
+        if (moving && cur) cur = moving.poses.map(([k, x, y, a]) => [...at(k, x, y), a]); // same poses, new grid
+      }
+      const to = L.poses.map(([k, x, y, a]) => [...at(k, x, y), a]);
+      const from = cur;
+      layout = L;
+      label(L);
+      cancelAnimationFrame(frame);
+      if (!from || !animate || still.matches) {
+        cur = to;
+        to.forEach((p, i) => put(i, p));
+        return Promise.resolve();
+      }
+      const t0 = performance.now(), spread = Math.min(350, 6 * to.length), len = 1200;
+      const turn = to.map((p, i) => ((p[2] - from[i][2] + 540) % 360) - 180);
+      return new Promise((done) => {
+        const tick = (now) => {
+          let moving = false;
+          cur = to.map((p, i) => {
+            const t = Math.min(1, Math.max(0, (now - t0 - (spread * i) / to.length) / len));
+            if (t < 1) moving = true;
+            const e = ease(t), f = from[i];
+            return [f[0] + (p[0] - f[0]) * e, f[1] + (p[1] - f[1]) * e, f[2] + turn[i] * e];
+          });
+          cur.forEach((p, i) => put(i, p));
+          if (moving) frame = requestAnimationFrame(tick);
+          else { cur = to; done(); }
+        };
+        frame = requestAnimationFrame(tick);
+      });
+    }
+
+    new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false)).observe(host);
+    return { show };
+  }
+
+  // ---- the Welcome page's live animation, from demo-three-way.json (docs/make_three_way.py --json): the parts as
+  // downloaded, then arranged by Orca Slicer, Bambu Studio and Plateful at once; then back, and again
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function hero() {
+    const host = $("hero");
+    let data;
+    try {
+      const r = await fetch("demo-three-way.json?v=__VERSION__");
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+    } catch {
+      return host.replaceChildren(Object.assign(new Image(900, 782), { src: "demo-three-way.gif",
+        alt: "The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts." }));
+    }
+    const [downloaded, ...arranged] = data.layouts;
+    const slots = Math.max(...data.layouts.map(slotsOf));
+    const box = Object.assign(document.createElement("div"), { className: "hero-live" });
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", `${plural(downloaded.poses.length, "part")} as downloaded on ${plural(slotsOf(downloaded), "plate")}, then arranged by ` +
+      arranged.map((L) => `${L.name} (${plural(slotsOf(L), "plate")})`).join(", ") + `, ${data.clearance} mm apart.`);
+    const head = Object.assign(document.createElement("p"), { className: "head" });
+    box.append(head);
+    const rows = arranged.map((L) => {
+      const row = Object.assign(document.createElement("div"), { className: "row" + (L.name === "Plateful" ? " mine" : "") });
+      row.setAttribute("aria-hidden", "true");
+      row.innerHTML = '<div class="who"></div><div class="scene"></div>';
+      row.firstChild.append(L.name, Object.assign(document.createElement("b"), { textContent: plural(slotsOf(L), "plate") }));
+      box.append(row);
+      return { L, count: row.querySelector("b"), scene: plateScene(row.lastChild, data, slots, false) };
+    });
+    host.replaceChildren(box);
+    const phase = (done) => {
+      head.innerHTML = done ? `Arranged <small>· the same parts, ${data.clearance} mm apart, rotations on</small>`
+        : `As downloaded <small>· ${plural(slotsOf(downloaded), "plate")}</small>`;
+      rows.forEach((r) => (r.count.style.opacity = done ? 1 : 0));
+    };
+    if (still.matches) { phase(true); return rows.forEach((r) => r.scene.show(r.L, slots, false)); }
+    rows.forEach((r) => r.scene.show(downloaded, slots, false));
+    phase(false);
+    for (;;) {
+      await sleep(1600);
+      while (document.hidden || $("welcome").hidden) await sleep(1000); // nobody is watching
+      await Promise.all(rows.map((r) => r.scene.show(r.L, slots)));
+      phase(true);
+      await sleep(3600);
+      phase(false);
+      await Promise.all(rows.map((r) => r.scene.show(downloaded, slots)));
+    }
+  }
+  hero();
+
+  let viewer = null; // the plate scene of the open project
+  function paintViewer() {
+    const packedView = !!res && (page === "packing" || view === "after");
+    if (viewer?.proj !== proj) viewer = Object.assign(plateScene($("plates"), proj.scene), { proj });
+    viewer.show(packedView ? res.after : proj.scene.before, Math.max(slotsOf(proj.scene.before), res ? slotsOf(res.after) : 0));
+    const toggle = !!res && page !== "packing";
+    $("ba").hidden = !toggle;
+    $("viewer-caption").hidden = toggle;
+    if (res) {
+      $("show-before").textContent = `Before · ${proj.plates}`;
+      $("show-after").textContent = `${res.phase === "first" ? "Best so far" : "After"} · ${res.plates}`;
+    }
+    $("show-before").setAttribute("aria-pressed", !packedView);
+    $("show-after").setAttribute("aria-pressed", packedView);
+    $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : `Your plates now · ${proj.plates}`;
+  }
+  $("show-before").onclick = () => { view = "before"; paintViewer(); };
+  $("show-after").onclick = () => { view = "after"; paintViewer(); };
+
+  // ---- progress: a line, a bar and the seconds the step has taken. The bar fills by count (parts traced) or by
+  // time (the search budget), else it slides. The page's own timer drives it, as Python blocks the worker.
+  let step = null, timer;
+  function status(text, budget = 0) {
+    step = { text, budget, done: 0, total: 0, t0: performance.now() };
     $("step").textContent = text;
     clearInterval(timer);
     timer = setInterval(render, 250);
     render();
   }
-
   function render() {
-    const { text, seconds: s, done, total, t0 } = step;
+    const { text, budget: s, done, total, t0 } = step;
     const el = (performance.now() - t0) / 1000;
     let frac = null, tick;
     if (s) {
@@ -234,153 +600,145 @@
     else bar.setAttribute("aria-valuenow", Math.round(frac * 100));
     bar.setAttribute("aria-valuetext", text + tick);
   }
+  const stopTimer = () => clearInterval(timer);
 
-  function done() {
-    clearInterval(timer);
-    $("progress").hidden = true;
-    setBusy(false);
+  // ---- the worker: Python loads when someone heads for a file, as it is a 24 MB download
+  function boot() {
+    if (worker) return;
+    const w = (worker = new Worker("worker.js?v=__VERSION__", { type: "module" }));
+    workerHasIt = false;
+    // a worker ended by Cancel may still have messages queued: only the current one is heard
+    w.onmessage = ({ data: m }) => w === worker && handlers[m.type](m);
+    w.onerror = (e) => w === worker && failed({ msg: `Could not start: ${e.message ?? "the worker failed to load"}` });
+  }
+  // posts to the worker that was current when called; false if Cancel replaced it meanwhile
+  async function send(cmd, quiet = false) {
+    const w = worker;
+    let bytes;
+    try { bytes = await file.arrayBuffer(); }
+    catch (e) { failed({ cmd, msg: `The file could not be read again (${e.message}). Choose it again.` }); return false; }
+    if (w !== worker) return false;
+    w.postMessage({ cmd, name: file.name, bytes, quiet, traced }, [bytes]);
+    return true;
   }
 
-  function fail(msg) {
-    clearInterval(timer);
-    setBusy(false);
-    $("progress").hidden = false;
-    $("cancel").hidden = $("bar").hidden = true;
-    $("step").textContent = msg;
-    $("tick").textContent = "";
-    $("status").classList.add("error");
+  // an error goes back one page: Opening to Welcome, Packing to Review; elsewhere it shows where you are
+  function failed(m) {
+    stopTimer();
+    const name = file?.name ?? "the file";
+    if (!m.cmd) { // Python never started: the next file starts a fresh worker
+      worker?.terminate();
+      worker = null;
+      const where = proj ? (go("review", $("pack")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
+      return showError(where, "Could not load Python for the browser.", `Check your connection and try again (${m.msg.replace(/^Could not start( Python)?: /, "")}).`);
+    }
+    if (page === "opening" || (page === "welcome" && !proj)) {
+      file = traced = proj = res = null;
+      go("welcome", $("choose"));
+      // plateful's messages start with the file's name, which the title already gives
+      const msg = m.msg.startsWith(name + " ") ? "It " + m.msg.slice(name.length + 1) : m.msg;
+      showError($("open-error"), `Could not open ${name}.`, /[.!?]$/.test(msg) ? msg : msg + ".");
+    } else {
+      go("review", $("pack"));
+      showError($("pack-error"), "Could not pack the project.", m.msg);
+    }
   }
-
-  // Python cannot be interrupted here (that needs headers GitHub Pages cannot send), so Cancel ends the worker and
-  // starts a fresh one; Python comes back from the browser cache. A cancelled open goes back to the welcome card; a
-  // cancelled pack keeps the project, and any packing already shown, and opens it again in the new worker on Pack.
-  function cancel() {
-    if (!busy) return;
-    worker.terminate();
-    worker = null;
-    if (job === "open") { file = null; reset(); }
-    done();
-    boot();
-    (job === "open" ? $("open") : $("pack")).focus();
-  }
-  $("cancel").onclick = cancel;
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && busy) { e.preventDefault(); cancel(); } });
-
-  function setBusy(on) {
-    busy = on;
-    $("open").disabled = on;
-    $("pack").disabled = on || !before.length;
-    $("gap").disabled = $("seconds").disabled = on;
-  }
-
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-  function show(which) {
-    const figs = which === "after" ? after : before;
-    $("show-before").setAttribute("aria-pressed", which === "before");
-    $("show-after").setAttribute("aria-pressed", which === "after");
-    $("plates").className = "plates" + (figs.length === 1 ? " one" : "");
-    $("plates").innerHTML = figs.join("");
-    $("legend").hidden = !figs.length;
-    $("notes").hidden = which !== "after" || !$("notes").childElementCount; // the notes are about the packed layout
-  }
-  $("show-before").onclick = () => show("before");
-  $("show-after").onclick = () => show("after");
-
-  function setDownload(m) {
-    const a = $("download");
-    if (a.href) URL.revokeObjectURL(a.href);
-    if (!m) return a.removeAttribute("href"), a.removeAttribute("download");
-    a.href = URL.createObjectURL(new Blob([m.file], { type: "model/3mf" }));
-    a.download = m.filename;
+  function showError(box, title, msg) {
+    box.replaceChildren(Object.assign(document.createElement("strong"), { textContent: title }), " ", msg);
+    box.hidden = false;
   }
 
   const handlers = {
-    status: (m) => busy && status(m.msg, m.seconds),
-    progress: (m) => busy && Object.assign(step, { done: m.done, total: m.total }) && render(),
-    error(m) {
-      if (m.cmd === "open" && !m.quiet) { file = null; reset(); }
-      fail(m.cmd !== "open" || m.msg.includes(current) ? m.msg : `Could not open ${current}: ${m.msg}`);
-    },
+    status: (m) => (page === "opening" || page === "packing") && status(m.msg, m.seconds),
+    progress: (m) => step && Object.assign(step, { done: m.done, total: m.total }) && render(),
+    error: failed,
     opened(m) {
       workerHasIt = true;
-      if (m.quiet) return; // opened again after a cancel, for the Pack that follows
-      done();
-      before = m.before;
-      $("printer").textContent = [m.printer, m.plate].filter(Boolean).join(" · ");
-      $("printer").title = `${m.name}: ${plural(m.parts, "part")} on ${plural(m.plates, "plate")}`;
-      $("summary").textContent = `${m.name} · ${plural(m.parts, "part")} on ${plural(m.plates, "plate")}`;
-      $("welcome").hidden = true;
-      $("views").hidden = false;
-      setBusy(false);
-      show("before");
-      $("pack").focus();
+      if (m.quiet) return; // opened again after a Cancel, for the Pack that follows
+      stopTimer();
+      traced = m.traced;
+      proj = m;
+      byLayer = null;
+      view = "before";
+      go("review", $("pack"));
     },
     result(m) {
-      after = m.after;
-      const first = !packed;
-      packed = m;
-      setDownload(m);
-      $("summary").textContent = m.summary.replace(" -> ", " → ");
-      $("notes").replaceChildren(...m.notes.map((n) => Object.assign(document.createElement("li"), { textContent: n })));
-      $("show-after").disabled = false;
-      if (first || $("show-after").getAttribute("aria-pressed") === "true") show("after");
-      if (m.phase === "final") done();
+      res = m;
+      const a = $("download");
+      if (a.href) URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(new Blob([m.file], { type: "model/3mf" }));
+      a.download = m.filename;
+      if (m.phase === "final") {
+        stopTimer();
+        view = "after";
+        go("result");
+        (proj.plates !== m.plates ? $("download") : $("longer").hidden ? $("again") : $("longer")).focus();
+      } else paintViewer();
     },
   };
 
-  let current = "";
-  function reset() {
-    before = after = [];
-    packed = null;
-    setDownload(null);
-    $("views").hidden = $("notes").hidden = true;
-    $("show-after").disabled = true;
-    $("printer").textContent = "Printer: from your file";
-    $("printer").removeAttribute("title");
-    $("plates").innerHTML = "";
-    $("legend").hidden = true;
-    $("welcome").hidden = false;
-    setBusy(busy);
-  }
-
-  async function send(cmd, quiet = false) {
-    const bytes = await file.arrayBuffer();
-    worker.postMessage({ cmd, name: file.name, bytes, quiet }, [bytes]);
-  }
-
+  // ---- actions
   async function start(f) {
-    if (!f || busy) return;
-    if (!/\.3mf$/i.test(f.name)) return fail(`${f.name} is not a .3mf project. Save the project in Bambu Studio as .3mf.`);
+    if (!f || page === "opening" || page === "packing") return;
+    if (!/\.3mf$/i.test(f.name)) {
+      const where = proj ? (go("review"), $("pack-error")) : (go("welcome"), $("open-error")); // keep an open project
+      return showError(where, `${f.name} is not a .3mf project.`, "Save your project in Bambu Studio, then choose the .3mf file it wrote.");
+    }
     boot();
-    reset();
     file = f;
-    current = f.name;
-    setBusy(true);
-    job = "open";
+    traced = proj = res = null;
+    if ($("download").href) URL.revokeObjectURL($("download").href);
+    $("download").removeAttribute("href");
+    $("pfile").textContent = f.name;
+    go("opening", $("cancel"));
     status("Reading the file");
     await send("open");
   }
 
+  const gap = () => $("gap").valueAsNumber;
+  const seconds = () => Number(document.querySelector('input[name="search"]:checked').value);
+
   $("pack").onclick = async () => {
-    const gap = $("gap").valueAsNumber;
-    if (!Number.isFinite(gap) || gap < 0 || gap > 50) return fail("Gap must be between 0 and 50 mm.");
-    packed = null;
-    setBusy(true);
-    job = "pack";
+    const g = gap();
+    if (!Number.isFinite(g) || g < 0 || g > 50) return showError($("pack-error"), "Gap must be between 0 and 50 mm.", "");
+    res = null;
+    view = "after";
+    $("pfile").textContent = file.name;
+    go("packing", $("cancel"));
     status("Packing");
     boot();
-    if (!workerHasIt) await send("open", true); // the worker handles messages in order, so the pack waits for it
-    worker.postMessage({ cmd: "pack", seconds: Number($("seconds").value), gap });
+    const w = worker;
+    if (!workerHasIt && !(await send("open", true))) return; // the worker handles messages in order: pack waits
+    if (w === worker) w.postMessage({ cmd: "pack", seconds: seconds(), gap: g });
   };
 
-  // ---- opening a file: the button, or a drop anywhere on the page
-  const open = $("open");
-  for (const ev of ["pointerenter", "focus"]) open.addEventListener(ev, boot, { once: true });
-  open.onclick = () => $("file").click();
+  // Python cannot be interrupted here (that needs headers GitHub Pages cannot send), so Cancel ends the worker and
+  // starts a fresh one; Python comes back from the browser cache and the project from its kept outlines.
+  function cancel() {
+    if (page !== "opening" && page !== "packing") return;
+    stopTimer();
+    worker.terminate();
+    worker = null;
+    boot();
+    if (page === "opening") { file = traced = proj = null; go("welcome", $("choose")); }
+    else go("review", $("pack"));
+  }
+  $("cancel").onclick = cancel;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (page === "opening" || page === "packing")) { e.preventDefault(); cancel(); } });
+
+  $("again").onclick = () => go("review", $("pack"));
+  $("longer").onclick = () => { document.querySelector('input[name="search"][value="90"]').checked = true; go("review", $("pack")); };
+  $("by-layer").onclick = () => { byLayer = true; paintPanel(); $("pack").focus(); };
+  $("by-object").onclick = () => { byLayer = false; paintPanel(); $("gap").focus(); };
+
+  // ---- opening a file: the button, the links, or a drop anywhere on the page
+  for (const ev of ["pointerenter", "focus"]) $("choose").addEventListener(ev, boot, { once: true });
+  $("choose").onclick = () => $("file").click();
+  for (const a of document.querySelectorAll(".another")) a.onclick = () => $("file").click();
   $("file").onchange = (e) => { start(e.target.files[0]); e.target.value = ""; };
   let depth = 0; // dragenter/leave fire for every child crossed
-  window.addEventListener("dragenter", (e) => { e.preventDefault(); boot(); if (!busy && ++depth) $("dropzone").hidden = false; });
+  const busy = () => page === "opening" || page === "packing";
+  window.addEventListener("dragenter", (e) => { e.preventDefault(); boot(); if (!busy() && ++depth) $("dropzone").hidden = false; });
   window.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; $("dropzone").hidden = true; } });
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => {
@@ -389,6 +747,7 @@
     $("dropzone").hidden = true;
     start(e.dataTransfer.files[0]);
   });
+  go("welcome");
 </script>
 </body>
 </html>
