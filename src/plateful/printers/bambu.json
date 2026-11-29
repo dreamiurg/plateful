@@ -9709,8 +9709,15 @@
     "extruder_nozzle_count": [
      "1"
     ],
-    "extruder_nozzle_slot": [],
-    "extruder_nozzle_stats": [],
+    "extruder_nozzle_slot": [
+     "0"
+    ],
+    "extruder_nozzle_stats": [
+     "Standard#1"
+    ],
+    "extruder_nozzle_stats_new": [
+     "Standard#1"
+    ],
     "extruder_nozzle_volume_type": [
      "Standard"
     ],

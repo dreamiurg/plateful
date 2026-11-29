@@ -41,13 +41,13 @@ def instantiable(kind: str) -> dict[str, Path]:
 
 
 def state(machine: dict) -> dict:
-    """What Bambu Studio takes from a connected two-nozzle printer; without it a CLI-made project fails to slice
-    with "No valid nozzle found". One nozzle of the printer's default type on each extruder, as Bambu Studio itself
-    saves an H2D project."""
+    """What Bambu Studio takes from a connected printer with two extruders or a nozzle rack (H2C, H3C); without it
+    a CLI-made project fails to slice with "No valid nozzle found". One nozzle of the printer's default type on each
+    extruder, as Bambu Studio itself saves an H2D project."""
     n = len(machine["nozzle_diameter"])
-    if n == 1:
+    if n == 1 and all(c == "1" for c in machine.get("extruder_max_nozzle_count") or ["1"]):
         return {}
-    kinds = machine.get("default_nozzle_volume_type") or ["Standard"] * n
+    kinds = [*(machine.get("default_nozzle_volume_type") or [])[:n], *["Standard"] * n][:n]
     return {
         "extruder_nozzle_stats": [f"{k}#1" for k in kinds],
         "extruder_nozzle_count": ["1"] * n,

@@ -335,7 +335,7 @@ def _moved(before: Project, after: Project) -> list[str]:
     names = sorted(set(t.get("filament_settings_id") or []))
     notes.append(
         f"filament presets kept as they were ({', '.join(names)}), as Bambu Studio's own printer switch keeps "
-        f"them: check them in Bambu Studio, which has {t['printer_model']} versions of most"
+        "them: check them in Bambu Studio"
     )
     if "wipe_tower_x" in after.edits or "wipe_tower_y" in after.edits:
         notes.append(f"prime tower moved inside the {t['printer_model']}'s bed")
