@@ -16,6 +16,7 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -134,7 +135,9 @@ class _Meshes:
         return self.cache[entry, object_id]
 
 
-def load(path: str | Path) -> Project:
+def load(path: str | Path, progress: Callable[[int, int], None] | None = None) -> Project:
+    """Read a Bambu Studio project and trace each item's outline. `progress(done, total)`, if given, is called on
+    this thread after each build item is traced."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give plateful a project saved by Bambu Studio")
@@ -186,7 +189,8 @@ def load(path: str | Path) -> Project:
 
         items, parts, fixed, object_settings = [], [], set(locked), {}
         build = root.find(f"{CORE}build")
-        for key, item in enumerate(build.iter(f"{CORE}item") if build is not None else []):
+        build_items = list(build.iter(f"{CORE}item")) if build is not None else []
+        for key, item in enumerate(build_items):
             oid = item.get("objectid")
             world = _matrix(item.get("transform"))
             if oid not in objects:
@@ -212,6 +216,8 @@ def load(path: str | Path) -> Project:
                 bbox = box(*footprint.bounds)
                 plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
             items.append((world, plate, None if footprint.is_empty else footprint.bounds, name))
+            if progress:
+                progress(key + 1, len(build_items))
             if plate is None or plate in locked or item.get("printable", "1") == "0":
                 fixed.update({plate} - {None})
                 continue
