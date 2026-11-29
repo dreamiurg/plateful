@@ -328,11 +328,14 @@ def _moved(before: Project, after: Project) -> list[str]:
         + (", with the process settings you had changed" if (s.get("different_settings_to_system") or [""])[0] else "")
     ]
     if own := (s.get("different_settings_to_system") or [""])[-1]:
-        notes.append(f"your own changes to the {s.get('printer_model')}'s printer settings are not carried over: {own.replace(';', ', ')}")
+        notes.append(
+            f"your own changes to the {s.get('printer_model')}'s printer settings are not carried over: "
+            + ", ".join(k for k in own.split(";") if k)
+        )
     names = sorted(set(t.get("filament_settings_id") or []))
     notes.append(
-        f"filament presets kept as they were ({', '.join(names)}); if Bambu Studio offers the "
-        f"{t['printer_model']}'s versions of them, take them"
+        f"filament presets kept as they were ({', '.join(names)}), as Bambu Studio's own printer switch keeps "
+        f"them: check them in Bambu Studio, which has {t['printer_model']} versions of most"
     )
     if "wipe_tower_x" in after.edits or "wipe_tower_y" in after.edits:
         notes.append(f"prime tower moved inside the {t['printer_model']}'s bed")
