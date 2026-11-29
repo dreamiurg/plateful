@@ -36,7 +36,7 @@ def _compact(s: str) -> str:
 
 
 def printers() -> list[dict]:
-    """Every printer a project can move to, in Bambu Studio's order: {"name": "Bambu Lab A1 mini", "id": "a1m",
+    """Every printer a project can move to, by name: {"name": "Bambu Lab A1 mini", "id": "a1m",
     "bed": [180.0, 180.0], "height": 180.0, "nozzles": 1}."""
     return [{"name": name, "id": p["id"], "bed": p["bed"], "height": p["height"], "nozzles": p["nozzles"]}
             for name, p in _data()["printers"].items()]  # fmt: skip
@@ -92,6 +92,7 @@ def retarget(project: Project, printer: str) -> Project:
     for key, (_, plate, bounds, name, top) in enumerate(project._items):
         if plate is None:
             continue
+        # shortcut: one height for the printer; an H2D's nozzles reach different heights (extruder_printable_height)
         if top > t["height"] + 1e-6:
             raise ValueError(f"{name!r} is {top:g} mm tall, and {model} prints up to {t['height']:g} mm")
         ox, oy = plate_origin(plate, n, w0, d0)
@@ -128,6 +129,8 @@ def _process(s: dict, t: dict, model: str) -> dict:
 def _variants(s: dict, proc: dict, key: str) -> list:
     """A per-nozzle-variant process value the project changed, for the target's variants: the project's value for
     the same variant (same extruder if it has it), else the target preset's own."""
+    if not isinstance(s[key], list) or "print_extruder_variant" not in s:  # saved before per-variant values
+        return [s[key] if isinstance(s[key], str) else s[key][0]] * len(proc[key])
     src = list(zip(s["print_extruder_id"], s["print_extruder_variant"], s[key]))
     out = []
     for ext, var, own in zip(proc["print_extruder_id"], proc["print_extruder_variant"], proc[key]):

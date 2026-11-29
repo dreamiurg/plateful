@@ -16,7 +16,7 @@ from plateful.threemf import load
 
 
 def printers() -> list[dict]:
-    """The printer picker's choices, in Bambu Studio's order: [{"name": "Bambu Lab A1 mini", "id": "a1m",
+    """The printer picker's choices, by name: [{"name": "Bambu Lab A1 mini", "id": "a1m",
     "plate": "180 × 180 mm", "nozzles": 1}, ..]. Pass `name` or `id` to pack(printer=...)."""
     return [{"name": p["name"], "id": p["id"], "plate": f"{p['bed'][0]:g} × {p['bed'][1]:g} mm", "nozzles": p["nozzles"]}
             for p in retarget.printers()]  # fmt: skip
