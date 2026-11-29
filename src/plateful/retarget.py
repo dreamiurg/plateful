@@ -82,7 +82,7 @@ def retarget(project: Project, printer: str) -> Project:
         for k, size in (("flush_multiplier", 1), ("flush_multiplier_fast", 1), ("flush_volumes_matrix", block)):
             if s.get(k):
                 edits[k] = s[k][:size] * t["nozzles"]
-    edits |= _towers(s | edits, t["bed"])
+    edits |= _towers(s | edits, t["bed"], project.plate_size)
 
     # what stays where it is must fit: items on locked plates or that do not print, and every item's height
     w, d = t["bed"]
@@ -137,17 +137,21 @@ def _variants(s: dict, proc: dict, key: str) -> list:
     return out
 
 
-def _towers(s: dict, bed: list[float]) -> dict:
-    """Prime tower positions that would lie off the target bed, moved onto it (with the margin Plateful packs
-    around a tower); the others stay."""
+def _towers(s: dict, bed: list[float], before: tuple[float, float]) -> dict:
+    """Prime tower positions on a smaller bed: a tower that would reach past the new bed's far edge keeps its
+    distance from that edge instead. The others stay."""
     if not s.get("wipe_tower_x"):
         return {}
     width, m = float(s.get("prime_tower_width") or 0), PRIME_TOWER_MARGIN
 
-    def fit(values, size):  # shortcut: the tower's depth taken as its width, as prime_tower_keep_out does
-        return [v if 0 <= float(v) <= size - width else f"{min(max(float(v), m), size - width - m):g}" for v in values]
+    def fit(values, size, before):
+        # shortcut: the tower's depth taken as its width (as prime_tower_keep_out does), though it is often less
+        return [
+            v if float(v) + width <= size or size >= before else f"{max(m, min(float(v) - (before - size), size - width)):g}"
+            for v in values
+        ]
 
-    return {"wipe_tower_x": fit(s["wipe_tower_x"], bed[0]), "wipe_tower_y": fit(s["wipe_tower_y"], bed[1])}
+    return {"wipe_tower_x": fit(s["wipe_tower_x"], bed[0], before[0]), "wipe_tower_y": fit(s["wipe_tower_y"], bed[1], before[1])}
 
 
 def by_layer(project: Project) -> Project:

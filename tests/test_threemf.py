@@ -1,3 +1,4 @@
+import json
 import re
 import shutil
 import zipfile
@@ -9,7 +10,7 @@ from shapely.geometry import box
 
 from plateful.model import Placement, placed
 from plateful.printer import BAMBU_MAC, bambu_binary, bambu_check
-from plateful.threemf import MODEL, MODEL_SETTINGS, load, plate_origin, save
+from plateful.threemf import MODEL, MODEL_SETTINGS, PROJECT_SETTINGS, load, plate_origin, save
 
 X1C = Path(__file__).parent / "fixtures" / "x1c.3mf"
 
@@ -83,7 +84,11 @@ def test_moves_land_where_predicted(layouts):
             assert got[name].footprint.symmetric_difference(footprint).area < 1e-3, name
         out = dict(entries(path))
         assert list(out) == list(original)
-        assert {k for k in out if out[k] != original[k]} == {MODEL, MODEL_SETTINGS}
+        assert {k for k in out if out[k] != original[k]} == {MODEL, MODEL_SETTINGS} | ({PROJECT_SETTINGS} if n > 1 else set())
+        # every plate added gets the first plate's prime tower spot, the one Plateful packed around
+        before, after = json.loads(original[PROJECT_SETTINGS]), json.loads(out[PROJECT_SETTINGS])
+        towers = {k: before[k] * n for k in ("wipe_tower_x", "wipe_tower_y")} if n > 1 else {}
+        assert after == before | towers
         assert re.findall(r'plater_id" value="(\d+)"', out[MODEL_SETTINGS].decode()) == [str(i) for i in range(1, n + 1)]
 
 
