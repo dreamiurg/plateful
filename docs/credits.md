@@ -9,9 +9,14 @@ The pictures show other people's models. Titles and designers are as recorded in
 - **Dummy 13** by Lucky 13 Toys. The README uses the 200% print profile by The Holy Priest.
 - **H2D / H2S / H2C Toolbox** by Maxx Design. Four trays from this project appear in [More examples](examples.md). [MakerWorld model](https://makerworld.com/en/models/1393014-h2d-h2s-h2c-toolbox)
 
-## Catan board
+## README table
 
-The archived screenshot comparison shows six blue base pieces from *The Settlers of Catan 3D Board (Improved)* by ReinusWeinus, based on Dakanzla’s *catan-style boardgame 2.0*. The project credits both designs under CC BY-NC-SA. The figure combines cropped Bambu Studio screenshots of the two layouts. [MakerWorld remix](https://makerworld.com/en/models/573919-the-settlers-of-catan-3d-board-improved) · [Thingiverse original](https://www.thingiverse.com/thing:2525047) · [Image sources](images/SOURCES.md)
+- **Harry Potter Chess Set - COMPLETE SET** by LittlePrint. [MakerWorld model](https://makerworld.com/en/models/1520942-harry-potter-chess-set-complete-set)
+- **Card Shuffler** by Josh-3D. [MakerWorld model](https://makerworld.com/en/models/497170-card-shuffler)
+- **Japanese 17 Step Puzzlebox - Himitsu Bako** by 2222pzzls. [MakerWorld model](https://makerworld.com/en/models/1631953-japanese-17-step-puzzlebox-himitsu-bako)
+- **BentoBox V2.0 Activated Carbon Filter** by thrutheframe
+- **Dummy 13** by Lucky 13 Toys, 200% print profile by The Holy Priest
+- Bathroom drawer inserts: a private project; the file records no designer.
 
 ## More models
 
