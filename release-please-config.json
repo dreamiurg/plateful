@@ -8,7 +8,6 @@
     ".": {
       "package-name": "plateful",
       "changelog-path": "CHANGELOG.md",
-      "release-as": "1.1.2",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true,
       "extra-files": [
