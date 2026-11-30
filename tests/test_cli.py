@@ -41,6 +41,23 @@ def test_packed_output_slices_in_bambu(spread):
     run(spread, "--verify")
 
 
+def test_a_plate_with_supports_is_left_as_it_is(spread, tmp_path, capsys):
+    def supports_on(cfg):  # bar.stl, alone on plate 2, prints with supports
+        j = cfg.index("/>", cfg.index('<metadata key="name" value="bar.stl"/>')) + 2
+        on = '<metadata key="enable_support" value="1"/><metadata key="support_type" value="tree(auto)"/>'
+        return cfg[:j] + on + cfg[j:]
+
+    src = rewrite(spread, tmp_path / "supports.3mf", settings=supports_on)
+    before = {x.name: x for x in load(src).parts}
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
+    after = {x.name: x for x in load(tmp_path / "out.3mf").parts}
+    bar = after.pop("bar.stl")
+    assert bar.plate == 1 and bar.footprint.symmetric_difference(before["bar.stl"].footprint).area < 1e-3
+    assert {x.plate for x in after.values()} == {0}  # the rest packs onto plate 1, not onto the plate left alone
+    captured = capsys.readouterr()
+    assert "left as it is" in captured.out + captured.err
+
+
 def test_filament_groups_never_share_a_plate(tmp_path):
     def two_filaments(cfg):  # bar.stl and disc.stl print with filament 2
         for name in ("bar.stl", "disc.stl"):

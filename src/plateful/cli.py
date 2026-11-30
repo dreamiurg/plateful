@@ -85,8 +85,12 @@ def pack_project(
         )
     group_key = group_key or (lambda p: p.filaments)
     groups: dict[Hashable, list[Part]] = {}
+    stay: dict[int, list[Part]] = {}  # plates left as they are (Project.supported), each with its parts
     for part in project.parts:
-        groups.setdefault(group_key(part), []).append(part)
+        if part.plate in project.supported:
+            stay.setdefault(part.plate, []).append(part)
+        else:
+            groups.setdefault(group_key(part), []).append(part)
     filaments = {k: frozenset().union(*(p.filaments for p in v)) for k, v in groups.items()}
     # Each plate has its own tower position and `save` gives a new plate the first one (a short wipe_tower_x
     # repeats it), so a multi-filament group keeps clear of all of them, wherever it lands.
@@ -94,8 +98,21 @@ def pack_project(
     towers = [prime_tower_keep_out(project.settings, k) for k in range(known)]
     tower = shapely.union_all(towers) if all(t is not None for t in towers) else None
     free = (k for k in itertools.count() if k not in project.fixed)
-    total = len(project.parts)
+    total = sum(map(len, groups.values()))
     placements, out, notes = [], [], []
+    for k, parts in sorted(stay.items()):
+        label = "+".join(map(str, sorted(frozenset().union(*(p.filaments for p in parts)))))
+        notes.append(f"plate {k + 1}: filament {label}, {_n(len(parts), 'part')}, left as it is")
+        placements += [Placement(p.key, k, 0.0, 0.0, 0.0) for p in parts]
+        out.append(Group(("stay", k), label, parts, plate_for(nozzle, None), [k], nozzle))
+    if stay:
+        notes.append(
+            f"plate{'s' * (len(stay) > 1)} {', '.join(str(k + 1) for k in sorted(stay))} "
+            f"{'are' if len(stay) > 1 else 'is'} left as "
+            f"{'they are' if len(stay) > 1 else 'it is'}: parts there print with supports, which reach past a "
+            "part's outline, so only the layout the project came with is known to keep them clear. Turn supports "
+            "off for the parts that do not need them and Plateful can pack those plates"
+        )
     for key in sorted(groups, key=lambda k: (sorted(filaments[k]), str(k))):
         parts = groups[key]
         label = "+".join(map(str, sorted(filaments[key])))

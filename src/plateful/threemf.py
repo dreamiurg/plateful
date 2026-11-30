@@ -43,6 +43,7 @@ OBJECT_TAG = re.compile(rb'<object id="(\d+)"')
 VERTEX = re.compile(rb'<vertex x="([^"]*)" y="([^"]*)" z="([^"]*)"')
 TRIANGLE = re.compile(rb'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"')
 PAINT = re.compile(rb'paint_color="([0-9A-Fa-f]+)"')
+PAINT_SUPPORTS = b'paint_supports="'  # supports painted on by hand (enforcers and blockers)
 
 
 @dataclass
@@ -51,7 +52,8 @@ class Project:
     parts: list[Part]  # printable items on unlocked plates; footprint in that plate's local frame
     plate_count: int
     locked: set[int]  # 0-based indices of locked plates
-    fixed: set[int]  # plates holding items that must stay: locked plates and plates with unprintable items
+    # plates Plateful puts nothing on: locked plates, plates with unprintable items, and `supported` plates
+    fixed: set[int]
     settings: dict  # parsed Metadata/project_settings.config, with `edits` applied
     plate_size: tuple[float, float]  # width, depth: bounding box of printable_area (the target's, after edits)
     plate_settings: list[dict[str, str]]  # each <plate> block's metadata
@@ -62,6 +64,9 @@ class Project:
     _plate_blocks: int  # <plate> blocks in model_settings.config
     _bed: tuple[float, float]  # width, depth of the file's own bed: where `_items` sit now (plate_size may differ)
     edits: dict = field(default_factory=dict)  # project_settings.config key -> value `save` writes; None removes it
+    # Plates holding a part that prints with supports. Supports reach past the part's outline (16 mm seen for tree
+    # supports), so only the layout the project came with is known to keep them clear: these plates stay as they are.
+    supported: set[int] = field(default_factory=set)
     plate_edits: dict[int, dict[str, str]] = field(default_factory=dict)  # plate index -> metadata key -> new value
 
 
@@ -116,14 +121,15 @@ def _paint_states(code: str) -> set[int]:
     return states
 
 
-def _mesh(segment: bytes) -> tuple[np.ndarray, np.ndarray, set[int]]:
-    """Vertices, faces and the extruders painted on the faces (0, not painted, left out)."""
+def _mesh(segment: bytes) -> tuple[np.ndarray, np.ndarray, set[int], bool]:
+    """Vertices, faces, the extruders painted on the faces (0, not painted, left out), and whether supports are
+    painted on."""
     v = VERTEX.findall(segment)
     f = TRIANGLE.findall(segment)
     if len(v) != segment.count(b"<vertex") or len(f) != segment.count(b"<triangle "):
         raise ValueError("unexpected <vertex>/<triangle> attribute layout; only Bambu-style meshes are supported")
     painted = set().union(*(_paint_states(c.decode()) for c in set(PAINT.findall(segment)))) - {0}
-    return np.array(v).astype(float), np.array(f).astype(np.int64), painted
+    return np.array(v).astype(float), np.array(f).astype(np.int64), painted, PAINT_SUPPORTS in segment
 
 
 class _Meshes:
@@ -132,9 +138,9 @@ class _Meshes:
     def __init__(self, zf: zipfile.ZipFile):
         self.zf = zf
         self.index: dict[str, tuple[bytes, dict[str, tuple[int, int]]]] = {}
-        self.cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, set[int]]] = {}
+        self.cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, set[int], bool]] = {}
 
-    def get(self, entry: str, object_id: str) -> tuple[np.ndarray, np.ndarray, set[int]]:
+    def get(self, entry: str, object_id: str) -> tuple[np.ndarray, np.ndarray, set[int], bool]:
         if (entry, object_id) not in self.cache:
             if entry not in self.index:
                 data = self.zf.read(entry)
@@ -152,12 +158,12 @@ class _Meshes:
 def load(
     path: str | Path,
     progress: Callable[[int, int], None] | None = None,
-    traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float, Solid]] | None = None,
+    traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float, Solid, bool]] | None = None,
 ) -> Project:
     """Read a Bambu Studio project and trace each item's outline. `progress(done, total)`, if given, is called on
     this thread after each build item is traced. `traced`, if given, holds outlines already traced from this same
-    file, by build item: (outline, filaments painted on it, top Z, Solid). Items in it are not read again; items
-    traced are added."""
+    file, by build item: (outline, filaments painted on it, top Z, Solid, supports painted on it). Items in it
+    are not read again; items traced are added."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
@@ -185,12 +191,14 @@ def load(
                     for c in comps.iter(f"{CORE}component")
                 ]
 
-        meta = {}  # id -> (name, normal-part flags in component order, filaments, object metadata)
+        # id -> (name, normal-part flags in component order, filaments, object metadata, has a support enforcer volume)
+        meta = {}
         for obj in config.iter("object"):
             kv = {m.get("key"): m.get("value") for m in obj.findall("metadata")}
             extruder = int(kv.get("extruder") or 1)
-            normal, filaments = [], set()
+            normal, filaments, enforcer = [], set(), False
             for part in obj.findall("part"):
+                enforcer |= part.get("subtype") == "support_enforcer"
                 pkv = {m.get("key"): m.get("value") for m in part.findall("metadata")}
                 normal.append(part.get("subtype", "normal_part") == "normal_part")
                 if normal[-1]:
@@ -200,6 +208,7 @@ def load(
                 normal,
                 (filaments or {extruder}) | _support_filaments(kv, settings),
                 kv,
+                enforcer,
             )
 
         plates = config.findall("plate")
@@ -209,7 +218,7 @@ def load(
         w, d = bed_size(settings)
         plate_boxes = [box(*plate_origin(k, n, w, d), *(plate_origin(k, n, w, d) + (w, d))) for k in range(n)]
 
-        items, parts, fixed, object_settings = [], [], set(locked), {}
+        items, parts, fixed, object_settings, supported = [], [], set(locked), {}, set()
         build = root.find(f"{CORE}build")
         build_items = list(build.iter(f"{CORE}item")) if build is not None else []
         for key, item in enumerate(build_items):
@@ -217,7 +226,7 @@ def load(
             world = _matrix(item.get("transform"))
             if oid not in objects:
                 raise ValueError(f"build item {key + 1} points at object {oid}, which the project does not define")
-            name, normal, filaments, kv = meta.get(oid, (None, [], {1}, {}))
+            name, normal, filaments, kv, enforced = meta.get(oid, (None, [], {1}, {}, False))
             name = name or item.get("name") or f"object {oid}"
             volumes = objects[oid]
             if normal and len(normal) != len(volumes):
@@ -225,13 +234,14 @@ def load(
                 raise ValueError(f"object {oid}: {len(normal)} parts in {MODEL_SETTINGS}, {len(volumes)} components")
             # one silhouette for all normal volumes, so hole and sliver cleanup sees the whole object
             if traced is not None and key in traced:
-                footprint, painted, top, solid = traced[key]
+                footprint, painted, top, solid, by_hand = traced[key]
             else:
-                vs, fs, offset, painted = [], [], 0, set()
+                vs, fs, offset, painted, by_hand = [], [], 0, set(), False
                 for i, (entry, vid, m) in enumerate(volumes):
                     if not normal or normal[i]:
-                        v, f, p = meshes.get(entry, vid)
+                        v, f, p, e = meshes.get(entry, vid)
                         painted |= p
+                        by_hand |= e
                         vs.append(v @ m[:3, :3].T + m[:3, 3])
                         fs.append(f + offset)
                         offset += len(v)
@@ -239,7 +249,7 @@ def load(
                 top = max((float((v @ world[2, :3]).max()) + world[2, 3] for v in vs), default=0.0)
                 solid = _solid(vs, fs, world)
                 if traced is not None:
-                    traced[key] = (footprint, painted, top, solid)
+                    traced[key] = (footprint, painted, top, solid, by_hand)
             filaments = filaments | painted
             plate = None
             if not footprint.is_empty:
@@ -251,6 +261,8 @@ def load(
             if plate is None or plate in locked or item.get("printable", "1") == "0":
                 fixed.update({plate} - {None})
                 continue
+            if _prints_supports(kv, settings, enforced or by_hand):
+                supported.add(plate)
             ox, oy = plate_origin(plate, n, w, d)
             object_settings[key] = kv
             parts.append(
@@ -264,7 +276,19 @@ def load(
                 )
             )
     return Project(
-        path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates), (w, d)
+        path,
+        parts,
+        n,
+        locked,
+        fixed | supported,
+        settings,
+        (w, d),
+        plate_settings,
+        object_settings,
+        items,
+        len(plates),
+        (w, d),
+        supported=supported,
     )
 
 
@@ -283,6 +307,18 @@ def _solid(vs: list[np.ndarray], fs: list[np.ndarray], world: np.ndarray) -> Sol
         volume += abs(float(np.einsum("ij,ij->", a, np.cross(b, c)))) / 6
         side += float(np.hypot(n[:, 0], n[:, 1]).sum()) / 2
     return Solid(volume, side, height)
+
+
+def _prints_supports(obj: dict, settings: dict, by_hand: bool) -> bool:
+    """Whether this object prints with supports: they are on for it (its own setting, else the project's), and the
+    support type is an automatic one or supports were put on it by hand (painted, or an enforcer volume).
+    shortcut: with an automatic type every such object counts, also one with no overhang to support; upgrade by
+    finding overhangs in the mesh, which lets Plateful pack the plates this leaves alone for nothing."""
+
+    def get(k):
+        return obj.get(k, settings.get(k))
+
+    return str(get("enable_support")) in ("1", "true") and (by_hand or "manual" not in str(get("support_type")))
 
 
 def _support_filaments(obj: dict, settings: dict) -> set[int]:

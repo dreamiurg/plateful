@@ -37,10 +37,13 @@ def load_project(src: str, progress=None):
     a fresh worker after a Cancel, so it need not trace again), and leave this load's outlines there."""
     cache = Path(src + ".traced")
     rows = json.loads(cache.read_text()) if cache.exists() else []
-    traced = {key: (shapely.from_wkb(wkb), set(painted), top, Solid(*solid)) for key, wkb, painted, top, solid in rows}
+    traced = {
+        key: (shapely.from_wkb(wkb), set(painted), top, Solid(*solid), by_hand)
+        for key, wkb, painted, top, solid, by_hand in rows
+    }
     project = load(src, progress=progress, traced=traced)
     cache.write_text(
-        json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top, s] for k, (g, p, top, s) in traced.items()])
+        json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top, s, e] for k, (g, p, top, s, e) in traced.items()])
     )
     return project
 
