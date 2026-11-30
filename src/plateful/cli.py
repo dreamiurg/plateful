@@ -19,7 +19,7 @@ from shapely.errors import GEOSException
 from plateful import algos
 from plateful.estimate import model_seconds, totals
 from plateful.model import Part, Placement, PlateSpec, placed
-from plateful.pack import pack, utilization
+from plateful.pack import pack, utilization, validate
 from plateful.printer import (
     bambu_binary,
     bambu_check,
@@ -68,11 +68,13 @@ def pack_project(
     nozzle: str = "both",
     config: str | Path | None = None,
     group_key: Callable[[Part], Hashable] | None = None,
+    keep: set[int] | None = None,
 ) -> Packing:
     """Pack every movable part, each group (by default: parts with the same filaments) on plates of its own, the
     groups on consecutive plates that are neither locked nor holding unprintable items. `time_budget` is shared by
     the groups in proportion to their part counts. With nozzle="both", a group that does not fit where both nozzles
-    reach is packed on the left nozzle's area, else the right's."""
+    reach is packed on the left nozzle's area, else the right's. Plates in `keep` (by default the project's
+    `supported` plates) keep their parts where they are."""
 
     def plate_for(nz: str, tower) -> PlateSpec:
         p = plate_from_toml(config, nz) if config else plate_from_settings(project.settings, nz)
@@ -97,7 +99,7 @@ def pack_project(
     groups: dict[Hashable, list[Part]] = {}
     stay: dict[int, list[Part]] = {}  # plates left as they are (Project.supported), each with its parts
     for part in project.parts:
-        if part.plate in project.supported:
+        if part.plate in (project.supported if keep is None else keep):
             stay.setdefault(part.plate, []).append(part)
         else:
             groups.setdefault(group_key(part), []).append(part)
@@ -115,7 +117,7 @@ def pack_project(
         notes.append(f"plate {k + 1}: filament {label}, {_n(len(parts), 'part')}, left as it is")
         placements += [Placement(p.key, k, 0.0, 0.0, 0.0) for p in parts]
         out.append(Group(("stay", k), label, parts, plate_for(nozzle, None), [k], nozzle))
-    if stay:
+    if stay and keep is None:
         notes.append(
             f"plate{'s' * (len(stay) > 1)} {', '.join(str(k + 1) for k in sorted(stay))} "
             f"{'are' if len(stay) > 1 else 'is'} left as "
@@ -320,6 +322,28 @@ def pack_and_save(
         nozzle=nozzle,
         config=config,
     )
+    # Packing can take more plates than the project has: each filament set gets plates of its own, and so does
+    # each layer height. At the default gap and on the same printer that is a result worse than the input, so the
+    # project's own layout is kept, as long as that layout is a sound one (parts on the bed, none overlapping).
+    had, took = len({p.plate for p in project.parts}), len({p.plate for p in packing.placements})
+    as_is = [Placement(p.key, p.plate, 0.0, 0.0, 0.0) for p in project.parts]
+    here = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
+    if took > had and not printer and clearance == DEFAULT_CLEARANCE and not validate(project.parts, as_is, here, 0):
+        packing = pack_project(
+            project,
+            clearance=clearance,
+            rotation_step=rotation_step,
+            time_budget=0,
+            algo=algo,
+            seed=seed,
+            nozzle=nozzle,
+            config=config,
+            keep={p.plate for p in project.parts},
+        )
+        packing.notes.append(
+            f"packing would take {_n(took, 'plate')}, more than the {had} the project has (each filament, and each "
+            "layer height, gets plates of its own), so every plate is left as it is"
+        )
     plates = save(project, packing.placements, out)
     summary = f"{_n(len(project.parts), 'part')}: {_n(project.plate_count, 'plate')} -> {_n(plates, 'plate')}"
     notes += packing.notes
