@@ -145,7 +145,13 @@ def hero(d: dict, title: str, footer: str) -> str:
         body += text(60, y, f"{COLUMNS[k]}: {plural(len(cols[k]))}", 34, 700, PART if k == 2 else INK)
         for i, (p, grp) in enumerate(cols[k]):
             body += plate(d, p, 60 + i * (tw + gap), y + 24, tw, fills, grp)
-    return frame(body, top + 2 * (th + 120) + 30, title, "One filament per plate, 2 mm between parts, same parts in both rows", footer)
+    return frame(
+        body,
+        top + 2 * (th + 120) + 30,
+        title,
+        "One filament per plate, 2 mm between parts, same parts in both rows",
+        footer,
+    )
 
 
 def gallery(figs: list[tuple[str, dict, str]]) -> str:
@@ -165,11 +171,19 @@ def gallery(figs: list[tuple[str, dict, str]]) -> str:
         body += text(x0, y, title + (f", both at Bambu's {max(gaps):.0f} mm gap" if gaps else ""), 26, 700)
         for k, (name, c) in enumerate(zip((first, "Bambu Studio", "plateful"), cols)):
             cx = x0 + k * (cw + 24)
-            body += text(cx, y + 36, name, 18, 600, MUTED) + text(cx, y + 74, plural(len(c)), 32, 700, PART if k == 2 else INK)
+            body += text(cx, y + 36, name, 18, 600, MUTED) + text(
+                cx, y + 74, plural(len(c)), 32, 700, PART if k == 2 else INK
+            )
             for j, (p, grp) in enumerate(c):
                 body += plate(d, p, cx + (j % per_row) * (tw + 8), y + 90 + (j // per_row) * (th + 8), tw, fills, grp)
         y_next[col] = y + 90 + math.ceil(n / per_row) * (th + 8) + gap
-    return frame(body, max(y_next) + 40, "Same parts, fewer plates", "Original layout, Bambu Studio's auto-arrange, and plateful", "Plates drawn to scale; red: keep-out zones")
+    return frame(
+        body,
+        max(y_next) + 40,
+        "Same parts, fewer plates",
+        "Original layout, Bambu Studio's auto-arrange, and plateful",
+        "Plates drawn to scale; red: keep-out zones",
+    )
 
 
 def png(svg_path: Path) -> Path:
@@ -178,7 +192,9 @@ def png(svg_path: Path) -> Path:
     out = svg_path.with_suffix(".png")
     with tempfile.TemporaryDirectory() as d:
         page = Path(d) / "f.html"
-        page.write_text(f'<html><body style="margin:0;background:{BG}"><img src="{svg_path.resolve().as_uri()}"></body></html>')
+        page.write_text(
+            f'<html><body style="margin:0;background:{BG}"><img src="{svg_path.resolve().as_uri()}"></body></html>'
+        )
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--screenshot={out}",
                         f"--window-size={W},{m.group(1)}", f"--user-data-dir={d}/u", page.as_uri()],
                        capture_output=True, timeout=120, check=True)  # fmt: skip
@@ -191,7 +207,11 @@ DESK = "real/RecommendedConfig_ModularRotatingDeskOrg-683170"
 FIGURES = [  # (file stem, case, title)
     ("desk-pooled", DESK + "-pooled", "Desk organizer, every part on one filament"),
     ("bathroom-drawers", "real/Master_Bathroom_Drawers-15887e-pooled", "Bathroom drawer inserts"),
-    ("dummy13", "real/Dummy_13_200_MALE_FEMALE_weapons_stand_b-50553a-pooled", "Dummy 13 figure kit at 200%, 105 parts"),
+    (
+        "dummy13",
+        "real/Dummy_13_200_MALE_FEMALE_weapons_stand_b-50553a-pooled",
+        "Dummy 13 figure kit at 200%, 105 parts",
+    ),
     ("spartan", "real/Spartan_Master_Chief-6665e8-pooled", "Spartan articulated figure, 65 parts"),
     ("boxes-h1", "real/Boxes_H1-3eba20-pooled", "Gridfinity boxes, 24 parts"),
     ("all-bins", "real/All_Bins-577b63-pooled", "Large storage bins on an H2D"),

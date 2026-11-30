@@ -8,9 +8,9 @@ import sys
 import tempfile
 import time
 import zipfile
-from importlib.metadata import version
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, replace
+from importlib.metadata import version
 from pathlib import Path
 
 import shapely
@@ -19,7 +19,14 @@ from shapely.errors import GEOSException
 from plateful import algos
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import pack, utilization
-from plateful.printer import bambu_binary, bambu_check, plate_from_settings, plate_from_toml, prime_tower_keep_out, project_from_stls
+from plateful.printer import (
+    bambu_binary,
+    bambu_check,
+    plate_from_settings,
+    plate_from_toml,
+    prime_tower_keep_out,
+    project_from_stls,
+)
 from plateful.report import write_report
 from plateful.retarget import by_layer as to_by_layer
 from plateful.retarget import find, retarget
@@ -77,8 +84,8 @@ def pack_project(
         )
     group_key = group_key or (lambda p: p.filaments)
     groups: dict[Hashable, list[Part]] = {}
-    for p in project.parts:
-        groups.setdefault(group_key(p), []).append(p)
+    for part in project.parts:
+        groups.setdefault(group_key(part), []).append(part)
     filaments = {k: frozenset().union(*(p.filaments for p in v)) for k, v in groups.items()}
     # Each plate has its own tower position and `save` gives a new plate the first one (a short wipe_tower_x
     # repeats it), so a multi-filament group keeps clear of all of them, wherever it lands.
@@ -96,11 +103,11 @@ def pack_project(
 
         def run(plate):
             return pack(
-                parts,
+                parts,  # noqa: B023 - run() is only called within this iteration
                 plate,
                 clearance=clearance,
                 rotation_step=rotation_step,
-                time_budget=0 if single else time_budget * len(parts) / total,
+                time_budget=0 if single else time_budget * len(parts) / total,  # noqa: B023 - same
                 algo=algo,
                 seed=seed,
             )
@@ -158,12 +165,23 @@ def _parser() -> argparse.ArgumentParser:
         "  plateful stls/ --printer x1c         build a project from a folder of STL files first",
     )
     ap.add_argument("input", type=Path, help="Bambu Studio project (.3mf) or a folder of .stl files")
-    ap.add_argument("-o", "--output", type=Path, metavar="OUT", help="output .3mf (default: <input>.packed.3mf beside the input)")
+    ap.add_argument(
+        "-o", "--output", type=Path, metavar="OUT", help="output .3mf (default: <input>.packed.3mf beside the input)"
+    )
     ap.add_argument("--time", type=float, default=20, metavar="SECONDS", help="seconds for the whole run (default 20)")
     ap.add_argument(
-        "--clearance", type=float, metavar="MM", help=f"mm between parts; parts sit half of it from the plate edge (default {DEFAULT_CLEARANCE:g})"
+        "--clearance",
+        type=float,
+        metavar="MM",
+        help=f"mm between parts; parts sit half of it from the plate edge (default {DEFAULT_CLEARANCE:g})",
     )
-    ap.add_argument("--rotation-step", type=float, default=15.0, metavar="DEGREES", help="degrees between tried rotations (default 15)")
+    ap.add_argument(
+        "--rotation-step",
+        type=float,
+        default=15.0,
+        metavar="DEGREES",
+        help="degrees between tried rotations (default 15)",
+    )
     ap.add_argument(
         "--algo",
         choices=["auto", *algos.names()],
@@ -172,15 +190,24 @@ def _parser() -> argparse.ArgumentParser:
         help="packing algorithm: auto (default) picks one; "
         + "; ".join(f"{n}: {algos.describe(n).rstrip('.')}" for n in algos.names()).replace("%", "%%"),
     )
-    ap.add_argument("--nozzle", choices=["both", "left", "right"], default="both", help="H2D: area the parts must lie in")
-    ap.add_argument("--config", type=Path, metavar="FILE", help="printer TOML with keep-out zones and nozzle reach (same plate size)")
+    ap.add_argument(
+        "--nozzle", choices=["both", "left", "right"], default="both", help="H2D: area the parts must lie in"
+    )
+    ap.add_argument(
+        "--config",
+        type=Path,
+        metavar="FILE",
+        help="printer TOML with keep-out zones and nozzle reach (same plate size)",
+    )
     ap.add_argument(
         "--printer",
         metavar="NAME",
         help="for a .3mf: write the packed copy for this Bambu Lab printer instead of the file's own (a name or id "
         "such as x1c, p1s, a1, a1m or 'A1 mini', h2d); for a folder of STL files: x1c, h2d or a printer TOML path",
     )
-    ap.add_argument("--by-layer", action="store_true", help="switch a project that prints by object to by layer in the packed copy")
+    ap.add_argument(
+        "--by-layer", action="store_true", help="switch a project that prints by object to by layer in the packed copy"
+    )
     ap.add_argument("--seed", type=int, default=0, help="random seed for rr (default 0)")
     ap.add_argument("--verify", action="store_true", help="slice the output with Bambu Studio and check every plate")
     ap.add_argument("--open", action="store_true", help="open the output in Bambu Studio")
@@ -246,7 +273,8 @@ def pack_and_save(
         )
         if clearance is None:
             raise ValueError(
-                msg + ". Switch it to by layer in Bambu Studio, pass --by-layer to have Plateful switch the packed copy, "
+                msg
+                + ". Switch it to by layer in Bambu Studio, pass --by-layer to have Plateful switch the packed copy, "
                 "or pass --clearance to pack anyway"
             )
         print(f"Warning: {msg}; packing with the --clearance you gave")
@@ -300,7 +328,9 @@ def pack_and_save(
     # the plates as they are, on the project's own printer
     base = plate_from_toml(config, nozzle) if config and not printer else plate_from_settings(original.settings, nozzle)
     colours = project.settings.get("filament_colour") or []
-    write_report(out.with_suffix(".html"), title, summary, notes, plates_before(original, base), plates_after(packing), colours)
+    write_report(
+        out.with_suffix(".html"), title, summary, notes, plates_before(original, base), plates_after(packing), colours
+    )
     return packing, plates, summary, notes
 
 
@@ -404,7 +434,9 @@ def _run(args, project: Project, out: Path, start: float) -> int:
             failed = out.with_name(out.stem + ".failed.3mf")
             os.replace(out, failed)
             print(
-                "plateful: Bambu Studio rejected the layout:\n  " + "\n  ".join(problems) + f"\nThe output was moved to "
+                "plateful: Bambu Studio rejected the layout:\n  "
+                + "\n  ".join(problems)
+                + f"\nThe output was moved to "
                 f"{failed}, so nothing Bambu Studio rejected sits at {out}",
                 file=sys.stderr,
             )
@@ -419,6 +451,6 @@ def _open(path: Path) -> None:
     if sys.platform == "darwin":
         subprocess.run(["open", "-a", "BambuStudio", str(path)], check=False)
     elif sys.platform == "win32":  # untested: the file's default app, Bambu Studio once it owns .3mf
-        os.startfile(path)  # noqa: S606
+        os.startfile(path)
     else:  # untested: Linux desktop opener
         subprocess.run(["xdg-open", str(path)], check=False)

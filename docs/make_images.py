@@ -73,7 +73,9 @@ def renders(src: Path, d: Path) -> list[Path]:
 
 
 def alpha(png: Path) -> np.ndarray:
-    raw = subprocess.run(["magick", str(png), "-alpha", "extract", "-depth", "8", "gray:-"], capture_output=True, check=True).stdout
+    raw = subprocess.run(
+        ["magick", str(png), "-alpha", "extract", "-depth", "8", "gray:-"], capture_output=True, check=True
+    ).stdout
     n = math.isqrt(len(raw))
     return np.frombuffer(raw, np.uint8).reshape(n, n) > 20
 
@@ -102,14 +104,22 @@ def plate_svg(k: float, plate, ox: float, oy: float, dashed=False) -> str:
     path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
     if dashed:
         cx, cy = top.centroid.x, top.centroid.y
-        return (f'<path d="{path}" fill="none" stroke="{PLATE_EDGE}" stroke-width="2" stroke-dasharray="8 7"/>'
-                f'<text x="{cx:.1f}" y="{cy:.1f}" text-anchor="middle" dominant-baseline="middle" fill="{MUTED}" '
-                f'font-family="{FONT}" font-size="{28 * k / 0.6:.0f}">not needed</text>')
+        return (
+            f'<path d="{path}" fill="none" stroke="{PLATE_EDGE}" stroke-width="2" stroke-dasharray="8 7"/>'
+            f'<text x="{cx:.1f}" y="{cy:.1f}" text-anchor="middle" dominant-baseline="middle" fill="{MUTED}" '
+            f'font-family="{FONT}" font-size="{28 * k / 0.6:.0f}">not needed</text>'
+        )
     t = 7 * k / 0.6  # plate thickness, px
     lo = max(pts, key=lambda p: p[1])
     i = pts.index(lo)
     side = [pts[i - 1], lo, pts[(i + 1) % len(pts)]]
-    edge = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in side) + " " + " L".join(f"{x:.1f},{y + t:.1f}" for x, y in reversed(side)) + " Z"
+    edge = (
+        "M"
+        + " L".join(f"{x:.1f},{y:.1f}" for x, y in side)
+        + " "
+        + " L".join(f"{x:.1f},{y + t:.1f}" for x, y in reversed(side))
+        + " Z"
+    )
     return f'<path d="{edge}" fill="{PLATE_SIDE}"/><path d="{path}" fill="{PLATE}" stroke="{PLATE_EDGE}" stroke-width="1.5"/>'
 
 
@@ -126,7 +136,9 @@ def scene(slots, k: float, top: float, plate) -> tuple[str, float, float]:
         if slot:
             png, s, tx, ty = slot
             r = k / s
-            imgs.append(f'<img src="{png.as_uri()}" style="position:absolute;left:{ox - tx * r:.1f}px;top:{oy - ty * r:.1f}px;width:{512 * r:.1f}px">')
+            imgs.append(
+                f'<img src="{png.as_uri()}" style="position:absolute;left:{ox - tx * r:.1f}px;top:{oy - ty * r:.1f}px;width:{512 * r:.1f}px">'
+            )
     width, height = len(slots) * w + (len(slots) - 1) * gap, top + h + 12 * k / 0.6
     html = (f'<div style="position:relative;width:{width:.0f}px;height:{height:.0f}px">'
             f'<svg width="{width:.0f}" height="{height:.0f}" style="position:absolute;left:0;top:0">{"".join(svg)}</svg>'
@@ -153,7 +165,9 @@ def shoot(html: str, out: Path, width: int) -> None:
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--screenshot={out}",
                         f"--window-size={width},3000", f"--user-data-dir={d}/u", f.as_uri()],
                        capture_output=True, timeout=120, check=True)  # fmt: skip
-    h = subprocess.run(["magick", str(out), "-trim", "-format", "%h", "info:"], capture_output=True, text=True, check=True).stdout
+    h = subprocess.run(
+        ["magick", str(out), "-trim", "-format", "%h", "info:"], capture_output=True, text=True, check=True
+    ).stdout
     subprocess.run(["magick", str(out), "-trim", "+repage", "-background", BG, "-gravity", "center",
                     "-extent", f"{width}x{int(h) + 96}", str(out)], check=True)  # fmt: skip
 
@@ -161,8 +175,10 @@ def shoot(html: str, out: Path, width: int) -> None:
 def nests(parts) -> list[tuple]:
     """(frame, [parts inside it]) on one plate, most guests first: a part counts as inside when it lies within the
     frame's outline with the holes filled."""
+
     def filled(g):
         return shapely.union_all([shapely.Polygon(q.exterior) for q in getattr(g, "geoms", [g])])
+
     out = [(a, [b for b in parts if b is not a and filled(a.footprint).contains(b.footprint)]) for a in parts]
     return sorted([x for x in out if x[1]], key=lambda x: -len(x[1]))
 
@@ -211,10 +227,15 @@ def draw(original: Path, packed: Path, report: Path, tmp: Path) -> None:
     out = threemf.load(packed)
     for k, png in enumerate(renders(packed, tmp / "after")):
         mine = [q for q in out.parts if q.plate == k]
-        after.setdefault(next(iter({q.filaments for q in mine})), []).append((png, *fit(png, [q.footprint for q in mine])))
+        after.setdefault(next(iter({q.filaments for q in mine})), []).append(
+            (png, *fit(png, [q.footprint for q in mine]))
+        )
 
     nb, na = sum(map(len, before.values())), sum(map(len, after.values()))
-    print(f"before {nb} plates, after {na} plates", {"+".join(map(str, sorted(f))): (len(before[f]), len(after.get(f, []))) for f in before})
+    print(
+        f"before {nb} plates, after {na} plates",
+        {"+".join(map(str, sorted(f))): (len(before[f]), len(after.get(f, []))) for f in before},
+    )
 
     def above(png, s, ty):
         """How far a render reaches above its plate's back corner, in render px."""
@@ -255,7 +276,9 @@ def draw(original: Path, packed: Path, report: Path, tmp: Path) -> None:
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
                         f"--screenshot={shot}", "--window-size=1000,2000", f"--user-data-dir={d}/u", report.resolve().as_uri()],
                        capture_output=True, timeout=120, check=True)  # fmt: skip
-    subprocess.run(["magick", str(shot), "-trim", "+repage", "-bordercolor", "white", "-border", "40", str(shot)], check=True)
+    subprocess.run(
+        ["magick", str(shot), "-trim", "+repage", "-bordercolor", "white", "-border", "40", str(shot)], check=True
+    )
     print("wrote", shot)
 
 

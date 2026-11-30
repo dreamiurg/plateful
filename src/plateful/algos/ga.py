@@ -31,7 +31,9 @@ def run(engine, *, time_budget, rng):
     seed, shortlist = _seed(engine, best)
     token = f"{os.getpid()}-{time.time()}"
     # pickled here, unpickled in our own decoder processes only
-    payload = pickle.dumps((engine.parts, engine.plate, engine.clearance, engine.angles, shortlist, time.time() + time_budget))
+    payload = pickle.dumps(  # nosemgrep: python.lang.security.deserialization.pickle.avoid-pickle
+        (engine.parts, engine.plate, engine.clearance, engine.angles, shortlist, time.time() + time_budget)
+    )
 
     brood = 2 * PROCS  # chromosomes decoded per generation: a whole number of waves over the processes
     elites = max(1, round(brood * ELITE / (1 - ELITE)))
@@ -42,7 +44,7 @@ def run(engine, *, time_budget, rng):
         results, slowest = _evaluate(pool, (token, payload), pop, deadline - reserve)
         reserve = max(reserve, 1.5 * slowest)
         run.stats["evaluations"] += len(results)
-        scored = sorted(scored + results, key=lambda r: r[0])[:elites + brood]
+        scored = sorted(scored + results, key=lambda r: r[0])[: elites + brood]
         if len(results) < len(pop):
             break
         run.stats["generations"] += 1
@@ -124,6 +126,7 @@ def _evaluate(pool, payload, pop, stop):
 def _remote(token, payload, c):
     """In a decoder process: (score of chromosome c, seconds it took), or None past the run's deadline."""
     if _worker.get("token") != token:
+        # nosemgrep: python.lang.security.deserialization.pickle.avoid-pickle
         parts, plate, clearance, angles, shortlist, end = pickle.loads(payload)
         engine = Engine(parts, plate, clearance, 360)
         engine.angles = angles

@@ -109,15 +109,25 @@ def data(src: Path, filaments: frozenset[int], budget: float) -> dict:
     gaps["Plateful"] = min(g for g in map(run.min_gap, run.by_plate(laid["Plateful"])) if g is not None)
     usable = plate_from_settings(proj.settings).usable
     for n, v in laid.items():  # the picture's header claims one spacing for all three
-        assert all(usable.buffer(0.01).contains(fp) for _, fp in v), f"{n} places a part outside the plate's usable area"
-        assert gaps[n] > clearance - 0.01 and (n == "Plateful" or gaps[n] < clearance + run.GAP_SLACK), f"{n}'s gap is {gaps[n]:.2f} mm"
+        assert all(usable.buffer(0.01).contains(fp) for _, fp in v), (
+            f"{n} places a part outside the plate's usable area"
+        )
+        assert gaps[n] > clearance - 0.01 and (n == "Plateful" or gaps[n] < clearance + run.GAP_SLACK), (
+            f"{n}'s gap is {gaps[n]:.2f} mm"
+        )
     saved = sorted({p.plate for p in parts})
     W, D = proj.plate_size
     out = []
     for p in sorted(parts, key=lambda p: -p.footprint.area):
         shape, c = centred(p.footprint.simplify(0.1))
-        out.append({"d": svg_path(shape), "up": svg_path(shape, up=True), "s": [saved.index(p.plate), *c, 0],
-                    "r": [rows[n][p.key] for n in rows]})
+        out.append(
+            {
+                "d": svg_path(shape),
+                "up": svg_path(shape, up=True),
+                "s": [saved.index(p.plate), *c, 0],
+                "r": [rows[n][p.key] for n in rows],
+            }
+        )
     print(f"{src.name}: {len(parts)} parts on {len(saved)} plates; " + ", ".join(
         f"{n} {1 + max(v[0] for v in rows[n].values())}" for n in rows) +
         "; smallest gaps " + ", ".join(f"{n} {g:.2f}" for n, g in gaps.items()) + f" mm; Plateful at {clearance:g} mm in {seconds}s")  # fmt: skip
@@ -181,7 +191,11 @@ def render(d: dict, out: Path, caption: str) -> None:
     h = math.ceil(18 + 34 + 10 + 3 * d["d"] * k + 2 * GY + 10 + CAP)
     work = Path(tempfile.mkdtemp())
     page = work / "f.html"
-    page.write_text(PAGE.replace("__DATA__", json.dumps(d, separators=(",", ":"))).replace("__W__", str(WIDTH)).replace("__PAD__", str(PAD)))
+    page.write_text(
+        PAGE.replace("__DATA__", json.dumps(d, separators=(",", ":")))
+        .replace("__W__", str(WIDTH))
+        .replace("__PAD__", str(PAD))
+    )
     frames = []
     for i in range(STEPS + 1):
         f = work / f"f{i:03d}.png"
@@ -200,6 +214,7 @@ def render(d: dict, out: Path, caption: str) -> None:
 def scene(d: dict, caption: str) -> dict:
     """The page's scene format (web/plateful_web.py's docstring): each part's outline (y up) and, per layout, a pose
     per part and the plates it uses, as [plate, parts on it, % used (unknown here: 0), keep-out path]."""
+
     def layout(name, poses, n):
         return {"name": name, "poses": poses,
                 "plates": [[k, sum(1 for p in poses if p[0] == k), 0, d["keep_up"]] for k in range(n)]}  # fmt: skip
@@ -214,7 +229,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", type=Path)
     ap.add_argument("--filament", default="1", help="the group's filaments, comma separated (default 1)")
-    ap.add_argument("--caption", required=True, help='line under the picture, e.g. "Dummy 13 at 200%%: 55 parts in one filament"')
+    ap.add_argument(
+        "--caption", required=True, help='line under the picture, e.g. "Dummy 13 at 200%%: 55 parts in one filament"'
+    )
     ap.add_argument("--time", type=float, default=20, help="Plateful's time budget in seconds (default 20)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "images" / "demo-three-way")
     ap.add_argument("--json", action="store_true", help="write OUT.json for the site instead of the GIF")

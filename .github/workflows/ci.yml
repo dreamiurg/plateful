@@ -2,22 +2,113 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: true
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: true
+      - run: uv run --frozen mypy
+
   test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.11", "3.14"]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write  # Codecov upload by OIDC, no token secret
     steps:
-      - uses: actions/checkout@v6
-      # setup-uv publishes no floating major tag (only v10.x.y), so this pins the latest v10 release
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
-      # Bambu Studio is not installed on the runners: the tests that need it skip themselves
-      - run: uv run --frozen pytest -q
+      # Bambu Studio is not installed on the runners: the tests that need it skip themselves.
+      # The coverage floor is fail_under in pyproject.toml.
+      - run: uv run --frozen pytest -q --cov --cov-report=xml --cov-report=term
+      - name: Upload coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        with:
+          files: coverage.xml
+          use_oidc: true
+          # Dependabot and fork PRs cannot get an OIDC token; a failed upload must not block them
+          fail_ci_if_error: false
+
+  sast:
+    name: SAST
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - run: uvx semgrep==1.186.0 scan --config auto --error .
+
+  complexity:
+    name: Complexity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      # Prints every function over CCN 15, 60 lines or 5 parameters. shortcut: -i passes while there are
+      # at most 14 offenders (today's count), so it only fails on new ones; lower it as functions get split.
+      - run: uvx lizard==1.26.0 -l python -C 15 -L 60 -a 5 -w -i 14 src/plateful
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - run: uv build
+
+  # The same build and Pyodide check as pages.yml, so a PR that breaks the web page fails before it deploys
+  web:
+    name: Web page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - run: web/build.sh
+      - name: Check under Pyodide
+        working-directory: web
+        run: npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtures/x1c.3mf 2
+
+  # Sentinel: the only CI check branch protection requires
+  required-checks:
+    name: Required Checks
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, test, sast, complexity, build, web]
+    if: always()
+    steps:
+      - name: Check results
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

@@ -53,7 +53,7 @@ def table(rows, hand=True):
 
     body = []
     for r in sorted(ok, key=lambda r: (r["plateful"] - r["bambu"], name(r["case"]))):
-        gap = "" if r["bambu_gap"] is None else f'{r["bambu_gap"]:.0f} mm'
+        gap = "" if r["bambu_gap"] is None else f"{r['bambu_gap']:.0f} mm"
         flag = f' <span class="muted">({escape("; ".join(r["nozzle_flags"]))})</span>' if r["nozzle_flags"] else ""
         body.append(f'<tr><td>{escape(name(r["case"]))}{flag}</td>{num(r["parts"])}' + (num(r["saved"]) if hand else "")
                     + num(r["bambu"]) + num(r["plateful"]) + f"<td>{mark(r)}</td>" + num(r["plateful_2mm"]) + num(gap) + "</tr>")  # fmt: skip
@@ -64,7 +64,10 @@ def table(rows, hand=True):
             + "<th>Bambu Studio</th><th>plateful, same gap</th><th></th><th>plateful, 2 mm</th><th>Bambu's gap</th></tr>")  # fmt: skip
     out = f'<div class="scroll"><table><thead>{head}</thead><tbody>{"".join(body)}{total}</tbody></table></div>'
     if rest := [r for r in rows if r["status"] != "ok"]:
-        items = "".join(f"<li><strong>{escape(name(r['case']))}</strong>: {r['status']}, {escape(r['reason'][:200])}</li>" for r in rest)
+        items = "".join(
+            f"<li><strong>{escape(name(r['case']))}</strong>: {r['status']}, {escape(r['reason'][:200])}</li>"
+            for r in rest
+        )
         out += f"<p>Not in the table:</p><ul>{items}</ul>"
     return out, ok
 
@@ -133,8 +136,14 @@ def strips(s, loss_title, loss_text) -> str:
             ties.append(r)
             projects.add(r["project"])
     for r in differ + ties:
-        tag = "same plates" if r["bambu"] == r["plateful"] else "fewer plates" if r["plateful"] < r["bambu"] else "more plates"
-        out.append(strip(r["case"], f'{name(r["case"])}, {mode[r["mode"]]}', f'{r["parts"]} parts. plateful: {tag}.'))
+        tag = (
+            "same plates"
+            if r["bambu"] == r["plateful"]
+            else "fewer plates"
+            if r["plateful"] < r["bambu"]
+            else "more plates"
+        )
+        out.append(strip(r["case"], f"{name(r['case'])}, {mode[r['mode']]}", f"{r['parts']} parts. plateful: {tag}."))
     syn = [r for r in ok if r["suite"] == "synthetic"]
     for fam, want_win in (("jigsaw", True), ("nested", True), ("rects", False)):
         hits = [r for r in syn if r["family"] == fam and r["plateful"] == 1 and (r["bambu"] > 1 or not want_win)]
@@ -148,12 +157,14 @@ def strips(s, loss_title, loss_text) -> str:
 def page(notes: dict) -> str:
     s = json.loads((R / "summary.json").read_text())
     real = [r for r in s["cases"] if r["suite"] == "real"]
-    pf_table, pf = table([r for r in real if r["mode"] == "per-filament"])
+    pf_table, _pf = table([r for r in real if r["mode"] == "per-filament"])
     po_table, _ = table([r for r in real if r["mode"] == "pooled"], hand=False)
     syn_table, syn_n = synthetic(s["synthetic"])
     t = s["real_totals"]["per-filament"]
     budget = next((r["budget"] for r in s["cases"] if r.get("budget")), None)
-    STAMP, NOTES, LOSS_TITLE, LOSS_TEXT, LIMITS = (notes[k] for k in ("STAMP", "NOTES", "LOSS_TITLE", "LOSS_TEXT", "LIMITS"))
+    STAMP, NOTES, LOSS_TITLE, LOSS_TEXT, LIMITS = (
+        notes[k] for k in ("STAMP", "NOTES", "LOSS_TITLE", "LOSS_TEXT", "LIMITS")
+    )
     css = (BENCH / "page.css").read_text()
     return f"""<title>Plateful Results</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -200,5 +211,6 @@ def page(notes: dict) -> str:
 
 if __name__ == "__main__":
     notes: dict = {}
-    exec(Path(sys.argv[1]).read_text(), notes)  # hand-written notes file, trusted like any script you run
+    # hand-written notes file, trusted like any script you run
+    exec(Path(sys.argv[1]).read_text(), notes)  # nosemgrep: python.lang.security.audit.exec-detected.exec-detected
     Path(sys.argv[2]).write_text(page(notes))
