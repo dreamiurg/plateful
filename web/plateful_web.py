@@ -17,6 +17,8 @@ from shapely.geometry import box
 
 from plateful import retarget
 from plateful.cli import DEFAULT_CLEARANCE, by_object, pack_and_save, plates_after, plates_before
+from plateful.estimate import model_seconds
+from plateful.model import Solid
 from plateful.pack import utilization
 from plateful.printer import plate_from_settings
 from plateful.report import _colour, _path  # the report's own path and colour helpers, so page and report agree
@@ -35,10 +37,10 @@ def load_project(src: str, progress=None):
     a fresh worker after a Cancel, so it need not trace again), and leave this load's outlines there."""
     cache = Path(src + ".traced")
     rows = json.loads(cache.read_text()) if cache.exists() else []
-    traced = {key: (shapely.from_wkb(wkb), set(painted), top) for key, wkb, painted, top in rows}
+    traced = {key: (shapely.from_wkb(wkb), set(painted), top, Solid(*solid)) for key, wkb, painted, top, solid in rows}
     project = load(src, progress=progress, traced=traced)
     cache.write_text(
-        json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top] for k, (g, p, top) in traced.items()])
+        json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top, s] for k, (g, p, top, s) in traced.items()])
     )
     return project
 
@@ -46,7 +48,9 @@ def load_project(src: str, progress=None):
 def describe(project) -> dict:
     """What the page shows before packing: the printer (its name, and its picker id, or None for a printer not in
     the list), the counts, each plate as it is now, drawn as the report draws its Before column, and where the
-    project prints by object ("by_object": [] none, [0] the whole project, else the 1-based plates that do)."""
+    project prints by object ("by_object": [] none, [0] the whole project, else the 1-based plates that do), and
+    "model_s": a ballpark of the seconds the printer spends on the parts, the same before and after packing (add each
+    printed plate's start-up, printers()' "prepare_s"), or None when plateful.estimate gives none."""
     s = project.settings
     w, d = project.plate_size
     colours = s.get("filament_colour") or []
@@ -67,6 +71,7 @@ def describe(project) -> dict:
         "parts": len(project.parts),
         "plates": project.plate_count,
         "by_object": by_object(project),
+        "model_s": None if (m := model_seconds(project)) is None else round(m),
         "scene": {"w": w, "d": d, "parts": outlines, "before": before},
     }
 

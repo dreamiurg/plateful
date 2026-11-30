@@ -21,10 +21,12 @@ py.globals.set("on_traced", (done, total) => (traced = `${done} of ${total}`)); 
 py.runPython("project = load_project('/tmp/in.3mf', progress=on_traced)");
 console.log(`outlines traced: ${traced}`);
 lap("load project", t0);
+py.runPython("model_s = describe(project)['model_s']");
 t0 = performance.now();
 py.runPython("project = load_project('/tmp/in.3mf')"); // again, from the outlines the first load kept
 lap("load again from kept outlines", t0);
-console.log(py.runPython("d = describe(project); f\"{d['printer']}, {d['plate']}: {d['parts']} parts, {len(d['scene']['parts'])} outlines\""));
+console.log(py.runPython("d = describe(project); f\"{d['printer']}, {d['plate']}: {d['parts']} parts, {len(d['scene']['parts'])} outlines, model time {d['model_s']} s\""));
+py.runPython("assert d['model_s'] == model_s, f\"model time {d['model_s']} s from kept outlines, {model_s} s traced\"");
 for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).map((b) => ["auto", Number(b)])]) {
   t0 = performance.now();
   const summary = py.runPython(`r = pack(project, '/tmp/in.packed.3mf', '${algo}', ${s}); r['summary']`);

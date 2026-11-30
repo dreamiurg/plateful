@@ -17,6 +17,7 @@ import shapely
 from shapely.errors import GEOSException
 
 from plateful import algos
+from plateful.estimate import model_seconds, totals
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import pack, utilization
 from plateful.printer import (
@@ -29,7 +30,7 @@ from plateful.printer import (
 )
 from plateful.report import write_report
 from plateful.retarget import by_layer as to_by_layer
-from plateful.retarget import find, retarget
+from plateful.retarget import find, printers, retarget
 from plateful.threemf import Project, load, save
 
 DEFAULT_CLEARANCE = 2.0
@@ -413,6 +414,8 @@ def _run(args, project: Project, out: Path, start: float) -> int:
     print(f"Printer: {find(args.printer)[0] if moved else project.settings.get('printer_model')}"
           + (f" (the file's is the {project.settings.get('printer_model')})" if moved else ""))  # fmt: skip
     print(summary)
+    if not moved and (line := _time_line(project, len({p.plate for p in packing.placements}))):
+        print(line)  # shortcut: no line after a move to another printer, whose times were not checked
     print("\n".join(f"  {line}" for line in notes))
     print(f"Wrote {out}\nReport: {out.with_suffix('.html')}")
 
@@ -445,6 +448,24 @@ def _run(args, project: Project, out: Path, start: float) -> int:
     if args.open:
         _open(out)
     return 0
+
+
+def _time_line(project: Project, plates: int) -> str | None:
+    """The line "Print time: about 14 h 30 min -> about 14 h 10 min (estimate)" for `plates` plates after packing,
+    or None when plateful.estimate has no estimate or the printer's start-up time is not known."""
+    prepare = {p["name"]: p["prepare_s"] for p in printers()}.get(project.settings.get("printer_model"))
+    if prepare is None or (model := model_seconds(project)) is None:
+        return None
+    before, after = totals(model, len({p.plate for p in project.parts}), plates, prepare)
+    return f"Print time: about {_duration(before)} -> about {_duration(after)} (estimate)"
+
+
+def _duration(seconds: float) -> str:
+    """'14 h 30 min', to the nearest 10 minutes past two hours, else to the minute."""
+    m = round(seconds / 60)
+    if m > 120:
+        m = round(m / 10) * 10
+    return f"{m // 60} h {m % 60} min" if m >= 60 else f"{m} min"
 
 
 def _open(path: Path) -> None:
