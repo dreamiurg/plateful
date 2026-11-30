@@ -96,6 +96,21 @@ def test_moves_land_where_predicted(layouts):
         ]
 
 
+def test_a_plate_that_gains_several_filaments_gets_its_parts_prime_tower_spot(tmp_path):
+    # Plate 1 printed two filaments, so its tower spot is proven. Plate 2's stored spot was never used: a real tower
+    # at y 241 runs off a 256 mm bed, and Bambu Studio's command line then refuses to slice the plate.
+    p = load(X1C)
+    two = p.parts[0]
+    p = replace(
+        p,
+        parts=[replace(q, filaments=frozenset({1, 2})) if q is two else q for q in p.parts],
+        settings=p.settings | {"wipe_tower_x": ["15", "165"], "wipe_tower_y": ["200", "241"]},
+    )
+    save(p, [Placement(two.key, 1, 0, 0, 0)], tmp_path / "out.3mf")
+    after = json.loads(dict(entries(tmp_path / "out.3mf"))[PROJECT_SETTINGS])
+    assert (after["wipe_tower_x"], after["wipe_tower_y"]) == (["15", "15"], ["200", "200"])
+
+
 def test_drops_stale_gcode(tmp_path):
     sliced = tmp_path / "sliced.3mf"
     with zipfile.ZipFile(X1C) as zin, zipfile.ZipFile(sliced, "w") as zout:

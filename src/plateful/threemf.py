@@ -34,6 +34,7 @@ from plateful.model import Part, Placement, Solid
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
 PROJECT_SETTINGS = "Metadata/project_settings.config"
+TOWER_KEYS = ("wipe_tower_x", "wipe_tower_y")
 CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
 P_PATH = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
 GCODE_ENTRY = re.compile(r"Metadata/plate_\d+\.gcode(\.md5)?")
@@ -401,11 +402,24 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     w, d = project.plate_size  # the bed the parts go on; with another printer's edits, not the file's
     w0, d0 = project._bed
     edits = dict(project.edits)
-    for k in ("wipe_tower_x", "wipe_tower_y"):
-        # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which
-        # is where Plateful kept clear of (on an A1 mini the default lies off the bed): write it out
-        if (v := project.settings.get(k)) and len(v) < n_new:
-            edits[k] = v + v[:1] * (n_new - len(v))
+    # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which is
+    # where Plateful kept clear of (on an A1 mini the default lies off the bed): write it out
+    xs, ys = ((v + v[:1] * (n_new - len(v)) if v else []) for v in map(project.settings.get, TOWER_KEYS))
+    if xs and ys:
+        # A plate that now prints several filaments gets a prime tower, and the spot stored for it may be one where
+        # a real tower runs off the bed (Bambu Studio never drew one there). Give it the spot of the plate its parts
+        # came from, where these filaments already printed with a tower. The packer kept clear of every stored spot.
+        used: dict[int, frozenset[int]] = {}
+        for part in project.parts:
+            used[part.plate] = used.get(part.plate, frozenset()) | part.filaments
+        stored = [list(xs), list(ys)]
+        for k in range(n_new):
+            here = [parts[q.key] for q in placements if q.plate == k]
+            if len(frozenset().union(*(part.filaments for part in here))) > 1:
+                src = max((part.plate for part in here), key=lambda j: (len(used[j]), -j))
+                # a plate past the end of the lists reads the first plate's spot, as prime_tower_keep_out does
+                xs[k], ys[k] = (v[src] if src < len(v) else v[0] for v in stored)
+        edits |= {k: v for k, v in zip(TOWER_KEYS, (xs, ys)) if v != project.settings[k]}
     boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
     for _, plate, bounds, name, _ in project._items:
         moved = n_new != n_old or (w, d) != (w0, d0)

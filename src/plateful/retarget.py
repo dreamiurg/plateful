@@ -159,7 +159,8 @@ def _towers(s: dict, bed: list[float], before: tuple[float, float]) -> dict:
     width, m = float(s.get("prime_tower_width") or 0), PRIME_TOWER_MARGIN
 
     def fit(values, size, before):
-        # shortcut: the tower's depth taken as its width (as prime_tower_keep_out does), though it is often less
+        # shortcut: the tower's depth taken as its width (as prime_tower_keep_out does); a real tower can be deeper
+        # (27 mm seen for a 20 mm wide one). Upgrade when a moved tower is seen to run off the smaller bed.
         return [
             v
             if float(v) + width <= size or size >= before
