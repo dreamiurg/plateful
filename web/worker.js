@@ -1,5 +1,5 @@
 // Runs plateful under Pyodide, off the page's thread.
-// In: {cmd: "open", name, bytes, quiet?, traced?} | {cmd: "pack", seconds, gap}, handled one at a time in order.
+// In: {cmd: "open", name, bytes, quiet?, traced?} | {cmd: "pack", seconds, gap, printer?, byLayer?}, one at a time.
 // `traced` is the outlines text an earlier "opened" sent back for the same file: with it, nothing is traced again.
 // Out: {type: "status" (a new step) | "progress" (done of total in this step) | "opened" | "result" | "error", ...}.
 // The page cancels by terminating this worker and starting a new one.
@@ -33,6 +33,7 @@ const lastLine = (e) =>
 
 const toJs = (r) => r.toJs({ dict_converter: Object.fromEntries });
 let stem, src, out; // the open project; `save` re-reads its file, so it stays on the FS until the next open
+let printers; // the picker's choices, sent with the first "opened"
 
 // throttled, so a project of many small parts does not flood the page; the last one always goes
 let lastPost = 0;
@@ -60,14 +61,15 @@ function open(py, name, bytes, quiet, traced) {
   py.runPython("project = load_project(src, progress=on_traced)");
   console.log(`load: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
   const outlines = traced ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
-  post("opened", { name, quiet, traced: outlines, ...toJs(py.runPython("describe(project)")) });
+  const list = printers ? undefined : (printers = toJs(py.runPython("printers()")));
+  post("opened", { name, quiet, traced: outlines, printers: list, ...toJs(py.runPython("describe(project)")) });
 }
 
-function pack(py, seconds, gap) {
+function pack(py, seconds, gap, printer, byLayer) {
   for (const [phase, algo, s] of [["first", "greedy", 0], ["final", "auto", seconds]]) {
     step(phase === "first" ? "Packing: first pass" : "Searching for a tighter packing", s);
     const t0 = performance.now();
-    const r = toJs(py.globals.get("pack")(py.globals.get("project"), out, algo, s, gap));
+    const r = toJs(py.globals.get("pack")(py.globals.get("project"), out, algo, s, gap, printer ?? null, !!byLayer));
     console.log(`pack ${algo} ${s} s: ${((performance.now() - t0) / 1000).toFixed(2)} s, ${r.summary}`);
     const file = py.FS.readFile(out);
     post("result", { phase, ...r, file, filename: `${stem}.packed.3mf` }, [file.buffer]);
@@ -84,7 +86,7 @@ onmessage = async ({ data: m }) => {
   }
   try {
     if (m.cmd === "open") open(py, m.name, m.bytes, m.quiet, m.traced);
-    else pack(py, m.seconds, m.gap);
+    else pack(py, m.seconds, m.gap, m.printer, m.byLayer);
   } catch (e) {
     post("error", { msg: lastLine(e), cmd: m.cmd, quiet: m.quiet });
   }
