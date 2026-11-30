@@ -82,19 +82,25 @@ def retarget(project: Project, printer: str) -> Project:
         for k, size in (("flush_multiplier", 1), ("flush_multiplier_fast", 1), ("flush_volumes_matrix", block)):
             if s.get(k):
                 edits[k] = s[k][:size] * t["nozzles"]
-    edits |= _towers(s | edits, t["bed"], project.plate_size)
+    edits |= _towers(s | edits, t["bed"], project._bed)
 
     # what stays where it is must fit: items on locked plates or that do not print, and every item's height
     w, d = t["bed"]
     n = project.plate_count
-    w0, d0 = project.plate_size
+    w0, d0 = project._bed
     movable = {p.key for p in project.parts}
+    # on two nozzles of different reach (H2D: 320 and 325 mm) the lower one, since the packer does not choose which
+    # nozzle prints a part
+    heights = [float(h) for h in t["machine"].get("extruder_printable_height") or []] or [t["height"]]
+    limit = min(heights)
     for key, (_, plate, bounds, name, top) in enumerate(project._items):
         if plate is None:
             continue
-        # shortcut: one height for the printer; an H2D's nozzles reach different heights (extruder_printable_height)
-        if top > t["height"] + 1e-6:
-            raise ValueError(f"{name!r} is {top:g} mm tall, and {model} prints up to {t['height']:g} mm")
+        if top > limit + 1e-6:
+            raise ValueError(f"{name!r} is {top:g} mm tall, and {model} prints up to {limit:g} mm" + (
+                f" with every nozzle (its nozzles reach {' and '.join(f'{h:g}' for h in heights)} mm, and Plateful "
+                "cannot tell which one Bambu Studio will print the part with)" if len(set(heights)) > 1 else ""
+            ))  # fmt: skip
         ox, oy = plate_origin(plate, n, w0, d0)
         x0, y0, x1, y1 = bounds[0] - ox, bounds[1] - oy, bounds[2] - ox, bounds[3] - oy
         if key not in movable and not (x0 >= -1e-6 and y0 >= -1e-6 and x1 <= w + 1e-6 and y1 <= d + 1e-6):
@@ -131,13 +137,14 @@ def _variants(s: dict, proc: dict, key: str) -> list:
     the same variant (same extruder if it has it), else the target preset's own."""
     if not isinstance(s[key], list) or "print_extruder_variant" not in s:  # saved before per-variant values
         return [s[key] if isinstance(s[key], str) else s[key][0]] * len(proc[key])
-    src = list(zip(s["print_extruder_id"], s["print_extruder_variant"], s[key]))
-    out = []
-    for ext, var, own in zip(proc["print_extruder_id"], proc["print_extruder_variant"], proc[key]):
-        same = [v for e, va, v in src if va == var]
-        exact = [v for e, va, v in src if va == var and e == ext]
-        out.append((exact or same or [own])[0])
-    return out
+    exact, same = {}, {}  # (variant, extruder) -> value, variant -> value; the first one wins, as in a list scan
+    for ext, var, v in zip(s["print_extruder_id"], s["print_extruder_variant"], s[key]):
+        exact.setdefault((var, ext), v)
+        same.setdefault(var, v)
+    return [
+        exact.get((var, ext), same.get(var, own))
+        for ext, var, own in zip(proc["print_extruder_id"], proc["print_extruder_variant"], proc[key])
+    ]
 
 
 def _towers(s: dict, bed: list[float], before: tuple[float, float]) -> dict:

@@ -14,6 +14,9 @@ from plateful.model import PlateSpec
 
 BAMBU_MAC = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
 BAMBU_WINDOWS = r"C:\Program Files\Bambu Studio\bambu-studio.exe"  # untested: default installer path
+# TODO: two printer catalogs: these TOML presets (x1c, h2d) for STL folders and --config, and printers/bambu.json
+# (every Bambu Lab printer, for --printer on a .3mf). Build STL projects from bambu.json and keep the TOMLs for
+# --config only.
 PRESETS = Path(__file__).parent / "printers"
 TIMEOUT = 600  # seconds; a Bambu CLI run has been seen to hang
 PRIME_TOWER_MARGIN = 3.0

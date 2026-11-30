@@ -21,6 +21,7 @@ import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 import numpy as np
 import shapely
@@ -58,6 +59,7 @@ class Project:
     # top Z of its printable volumes
     _items: list[tuple[np.ndarray, int | None, tuple | None, str, float]]
     _plate_blocks: int  # <plate> blocks in model_settings.config
+    _bed: tuple[float, float]  # width, depth of the file's own bed: where `_items` sit now (plate_size may differ)
     edits: dict = field(default_factory=dict)  # project_settings.config key -> value `save` writes; None removes it
     plate_edits: dict[int, dict[str, str]] = field(default_factory=dict)  # plate index -> metadata key -> new value
 
@@ -252,7 +254,7 @@ def load(
                     plate=plate,
                 )
             )
-    return Project(path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates))
+    return Project(path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates), (w, d))
 
 
 def _support_filaments(obj: dict, settings: dict) -> set[int]:
@@ -290,30 +292,38 @@ def _edit_settings(text: str, edits: dict) -> str:
     file lacks: added in sorted order, as Bambu Studio writes them). Other lines stay byte for byte."""
     nl = "\r\n" if "\r\n" in text else "\n"
     expected = json.loads(text)
-    for key, value in edits.items():
-        keys = [(m.group(1), m.start(), m.end()) for m in re.finditer(r'^    "((?:[^"\\]|\\.)*)": ', text, re.M)]
-        at = next((k for k in keys if k[0] == key), None)
-        if at is None and value is None:
-            continue
-        if at is None:  # insert before the first key that sorts after it, else after the last one
-            after = next((k for k in keys if k[0] > key), None)
-            line = f'    {json.dumps(key)}: {_json_value(value, nl)}'
-            if after:
-                text = text[: after[1]] + line + "," + nl + text[after[1] :]
-            else:
-                end = json.JSONDecoder().raw_decode(text, keys[-1][2])[1]
-                text = text[:end] + "," + nl + line + text[end:]
-        else:
-            end = json.JSONDecoder().raw_decode(text, at[2])[1]
+    decode = json.JSONDecoder().raw_decode
+    # one scan: each top-level key's line start, value start and value end
+    spans = {}
+    for m in re.finditer(r'^    "((?:[^"\\]|\\.)*)": ', text, re.M):
+        spans[json.loads(f'"{m.group(1)}"')] = (m.start(), m.end(), decode(text, m.end())[1])
+    names = sorted(spans, key=lambda k: spans[k][0])
+    ops = []  # (start, end, replacement) on the original text, applied front to back
+    for key, value in sorted(edits.items()):  # sorted: keys inserted at one spot land in order
+        if key in spans:
+            line, start, end = spans[key]
             if value is not None:
-                text = text[: at[2]] + _json_value(value, nl) + text[end:]
-            else:  # drop the line and its comma: the one after it, or before it for the last key
-                comma = re.match(r",[ \t]*\r?\n", text[end:])
-                text = text[: at[1]] + text[end + comma.end() :] if comma else text[: at[1]].rstrip().rstrip(",") + text[end:]
+                ops.append((start, end, _json_value(value, nl)))
+            elif comma := re.match(r",[ \t]*\r?\n", text[end:]):  # drop the line and the comma after it
+                ops.append((line, end + comma.end(), ""))
+            else:  # the last key: drop the comma before it instead
+                prev = spans[names[names.index(key) - 1]][2]
+                ops.append((prev, end, ""))
+        elif value is not None:  # insert before the first key that sorts after it, else after the last one
+            entry = f"    {json.dumps(key)}: {_json_value(value, nl)}"
+            after = next((k for k in names if k > key), None)
+            last = spans[names[-1]][2]
+            ops.append((spans[after][0], spans[after][0], entry + "," + nl) if after else (last, last, "," + nl + entry))
         if value is None:
             expected.pop(key, None)
         else:
             expected[key] = value
+    out, cursor = [], 0
+    for start, end, new in sorted(ops, key=lambda op: (op[0], op[1])):  # stable: same-spot inserts keep key order
+        assert start >= cursor, "overlapping edits"
+        out += [text[cursor:start], new]
+        cursor = end
+    text = "".join(out) + text[cursor:]
     if json.loads(text) != expected:  # the text edits must mean exactly the intended settings
         raise RuntimeError("internal error: editing project_settings.config went wrong; nothing was written")
     return text
@@ -331,7 +341,10 @@ def _edit_plates(text: str, plate_edits: dict[int, dict[str, str]]) -> str:
         s, e = spans[k]
         block = text[s:e]
         for key, value in plate_edits[k].items():
-            block, n = re.subn(rf'(<metadata key="{re.escape(key)}" value=")[^"]*"', rf'\g<1>{value}"', block)
+            new = xml_escape(value, {'"': "&quot;"})
+            block, n = re.subn(
+                rf'(<metadata key="{re.escape(key)}" value=")[^"]*"', lambda m, new=new: f'{m.group(1)}{new}"', block
+            )
             assert n == 1, f"plate {k + 1} has no {key} metadata"
         text = text[:s] + block + text[e:]
     return text
@@ -354,8 +367,7 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     while n_new > 1 and n_new - 1 not in final and n_new - 1 not in project.locked:
         n_new -= 1
     w, d = project.plate_size  # the bed the parts go on; with another printer's edits, not the file's
-    with zipfile.ZipFile(project.path) as zin:
-        w0, d0 = bed_size(json.loads(zin.read(PROJECT_SETTINGS))) if "printable_area" in project.edits else (w, d)
+    w0, d0 = project._bed
     edits = dict(project.edits)
     for k in ("wipe_tower_x", "wipe_tower_y"):
         # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which
