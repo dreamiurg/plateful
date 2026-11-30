@@ -11,6 +11,7 @@ How good are Plateful's layouts? Each case lays out the same parts three ways an
     uv run python bench/run.py --suite synthetic --seeds 5 --printer h2d
     uv run python bench/page.py NOTES.py OUT.html      # results page from bench/results
     uv run python bench/figures.py                     # docs/images/*.svg, *.png and CREDITS.md
+    uv run python bench/print_time.py                  # refit plateful.estimate's constants to Bambu's times
 
 ## Running it
 

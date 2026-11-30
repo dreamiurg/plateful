@@ -335,7 +335,7 @@
       <div id="result" class="field" style="gap:14px" hidden>
         <p class="count" id="count"></p>
         <p id="gain"></p>
-        <div id="saved" class="saved" hidden><p id="saved-time"></p><p id="saved-how" class="hint"></p></div>
+        <div id="saved" class="saved" hidden><p id="saved-time"></p><p id="saved-how" class="hint"></p><p id="saved-total" class="hint" hidden></p></div>
         <div class="dl">
           <a id="download" class="btn primary big wide">Download result</a>
           <p id="download-name" class="hint"></p>
@@ -490,8 +490,15 @@
     if (diff > 0 && prep) {
       const min = Math.max(1, Math.round((diff * prep) / 60));
       const time = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
-      $("saved-time").textContent = `About ${time} less waiting and ${diff} fewer plate swap${diff > 1 ? "s" : ""}`;
-      $("saved-how").textContent = `Each plate starts with about ${Math.round(prep / 60)} min of heating, levelling and purging on the ${on} (Bambu Studio's estimate). The parts themselves print in about the same time.`;
+      $("saved-time").textContent = `At least ${time} less waiting and ${diff} fewer plate swap${diff > 1 ? "s" : ""}`;
+      $("saved-how").textContent = `Each plate starts with about ${Math.round(prep / 60)} min or more of heating, levelling and purging on the ${on} (Bambu Studio's estimate). The parts themselves print in about the same time.`;
+      // the whole print, as a rough figure: the parts' time from their geometry (plateful.estimate, within about
+      // 15% of Bambu Studio where it gives a number) plus each plate's start-up. Not after a move to another printer.
+      const hm = (sec) => { const m = Math.round(sec / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
+      const before = proj.scene.before.plates.filter((q) => q[1] > 0).length;
+      $("saved-total").hidden = !(proj.model_s && !res.printer);
+      if (proj.model_s && !res.printer)
+        $("saved-total").textContent = `Whole print, roughly: about ${hm(proj.model_s + before * prep)} before, about ${hm(proj.model_s + res.plates * prep)} after.`;
     }
     $("download").parentElement.hidden = !useful;
     $("download-name").textContent = res.filename;
