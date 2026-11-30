@@ -9,7 +9,7 @@ On multi-plate projects where parts can fit together, expect to save about one p
 
 ![The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts.](docs/images/demo-three-way.gif)
 
-Dummy 13 at 200%. The same 55 parts in one filament, arranged by Orca Slicer, Bambu Studio and Plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
+A real project: [Dummy 13](https://makerworld.com/en/models/638587-dummy-13-version-1-0), the printable action figure by Lucky 13 Toys. Its 55 parts of one colour, arranged by Orca Slicer, Bambu Studio and Plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
 
 ## Try it
 
@@ -31,7 +31,7 @@ In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72
 
 | Project | Bambu Studio | Plateful |
 | --- | ---: | ---: |
-| Dummy 13 at 200% | 3 | 2 |
+| Dummy 13 action figure | 3 | 2 |
 | Bathroom drawer inserts | 3 | 2 |
 | Harry Potter Chess Set | 4 | 2 |
 | BentoBox V2 | 4 | 3 |
