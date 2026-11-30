@@ -1,7 +1,7 @@
 """The README's three-way animation: one filament group of a project as downloaded, then as OrcaSlicer's auto-arrange,
 Bambu Studio's auto-arrange and plateful place it, one row each, every plate at the same scale.
 
-    uv run python docs/make_three_way.py PROJECT.3mf --filament 1 --caption "Dummy 13 at 200%: 55 parts in one filament"
+    uv run python docs/make_three_way.py PROJECT.3mf --filament 1 --caption "An example of packing: 55 parts that print in one colour"
 
 Both slicers run their command-line auto-arrange with rotations on (bench/run.py's bambu_arrange: the project's other
 build items are set unprintable, so only this group is arranged). plateful packs the same parts with the command's
@@ -115,6 +115,7 @@ def data(src: Path, filaments: frozenset[int], budget: float) -> dict:
         assert gaps[n] > clearance - 0.01 and (n == "Plateful" or gaps[n] < clearance + run.GAP_SLACK), (
             f"{n}'s gap is {gaps[n]:.2f} mm"
         )
+    rows = {"Plateful": rows["Plateful"], **rows}  # Plateful's row leads, the slicers' follow
     saved = sorted({p.plate for p in parts})
     W, D = proj.plate_size
     out = []
@@ -230,7 +231,9 @@ def main() -> None:
     ap.add_argument("project", type=Path)
     ap.add_argument("--filament", default="1", help="the group's filaments, comma separated (default 1)")
     ap.add_argument(
-        "--caption", required=True, help='line under the picture, e.g. "Dummy 13 at 200%%: 55 parts in one filament"'
+        "--caption",
+        required=True,
+        help='line under the picture, e.g. "An example of packing: 55 parts that print in one colour"',
     )
     ap.add_argument("--time", type=float, default=20, help="Plateful's time budget in seconds (default 20)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "images" / "demo-three-way")
