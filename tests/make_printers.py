@@ -1,7 +1,8 @@
 """Regenerate src/plateful/printers/bambu.json, the printers `--printer` can move a project to, from the installed
 Bambu Studio's own profiles.
 
-    uv run python tests/make_printers.py
+    uv run python tests/make_printers.py            # everything; takes a few minutes
+    uv run python tests/make_printers.py --prepare  # only each printer's start-up time (`prepare_s`)
 
 For each Bambu Lab printer with a 0.4 mm nozzle preset it has Bambu Studio's CLI build a small project once per
 process preset, and keeps the printer settings and the process settings exactly as Bambu Studio wrote them in
@@ -75,6 +76,45 @@ def project_settings(machine: dict, process: Path, filament: Path, stl: Path, d:
           "--outputdir", str(d), "--export-3mf", "p.3mf", str(stl)], d)  # fmt: skip
     with zipfile.ZipFile(d / "p.3mf") as z:
         return json.loads(z.read("Metadata/project_settings.config"))
+
+
+def prepare_seconds(model: str, d: Path) -> int | None:
+    """Bambu Studio's own estimate of what one plate costs on this printer before the first part starts (heating,
+    bed levelling, purge): total estimated time minus model printing time in the G-code of a small sliced project.
+    None when the project does not slice."""
+    from plateful.cli import pack_and_save
+    from plateful.threemf import load
+
+    out, sliced = d / "prepare.packed.3mf", d / "prepare-sliced"
+    sliced.mkdir(exist_ok=True)
+    try:
+        pack_and_save(load(Path(__file__).parent / "fixtures" / "x1c.3mf"), out, title="prepare", time_budget=0,
+                      algo="greedy", printer=model)  # fmt: skip
+        subprocess.run([bambu_binary(), "--slice", "0", "--outputdir", str(sliced), "--export-3mf", "o.3mf", str(out)],
+                       capture_output=True, timeout=300, check=True)  # fmt: skip
+        with zipfile.ZipFile(sliced / "o.3mf") as z:
+            head = z.read("Metadata/plate_1.gcode")[:4000].decode(errors="replace")
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"model printing time: ([^;]+); total estimated time: ([^\n]+)", head)
+    if not m:
+        return None
+
+    def seconds(text: str) -> int:
+        unit = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+        return sum(int(n) * unit[u] for n, u in re.findall(r"(\d+)([dhms])", text))
+
+    return seconds(m.group(2)) - seconds(m.group(1))
+
+
+def add_prepare_times() -> None:
+    """Measure `prepare_s` for every printer in the data file and write it back; `--prepare` runs only this."""
+    data = json.loads(DATA.read_text())
+    with tempfile.TemporaryDirectory() as d:
+        for model, p in data["printers"].items():
+            p["prepare_s"] = prepare_seconds(model, Path(d))
+            print(f"{model}: prepare {p['prepare_s']} s", file=sys.stderr)
+    DATA.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
 def main() -> None:
@@ -151,7 +191,8 @@ def main() -> None:
         p["id"] = code if codes.count(code.upper()) == 1 or short.startswith(code) else short
     DATA.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
     print(f"wrote {DATA}: {len(out['printers'])} printers", file=sys.stderr)
+    add_prepare_times()  # needs the data file written: it moves a fixture to each printer and slices it
 
 
 if __name__ == "__main__":
-    main()
+    add_prepare_times() if "--prepare" in sys.argv else main()

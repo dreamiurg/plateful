@@ -38,7 +38,7 @@ def _compact(s: str) -> str:
 def printers() -> list[dict]:
     """Every printer a project can move to, by name: {"name": "Bambu Lab A1 mini", "id": "a1m",
     "bed": [180.0, 180.0], "height": 180.0, "nozzles": 1}."""
-    return [{"name": name, "id": p["id"], "bed": p["bed"], "height": p["height"], "nozzles": p["nozzles"]}
+    return [{"name": name, "id": p["id"], "bed": p["bed"], "height": p["height"], "nozzles": p["nozzles"], "prepare_s": p.get("prepare_s")}
             for name, p in _data()["printers"].items()]  # fmt: skip
 
 
