@@ -43,7 +43,8 @@
 
   /* header: name, the open file, where you are; no actions */
   header { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .brand { font: 600 21px/1 var(--display); letter-spacing: .01em; color: var(--strong); }
+  .brand { font: 600 21px/1 var(--display); letter-spacing: .01em; color: var(--strong); text-decoration: none; }
+  .brand:hover { color: var(--accent); }
   #filename { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the wizard's steps, passive: done (a check, quieter) › current (highlighted) › to come (muted) */
   .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 15px; }
@@ -56,7 +57,7 @@
   #step-short { display: none; margin: 0 auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
   #step-short b { color: var(--fg); }
   .icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
-  .icon svg { width: 16px; height: 16px; fill: currentColor; }
+  .icon svg, .gh svg { width: 16px; height: 16px; fill: currentColor; }
   @media (max-width: 720px) {
     header { flex-wrap: wrap; gap: 8px 10px; }
     #theme { margin-left: auto; }
@@ -126,8 +127,9 @@
   .ways dt { color: var(--strong); font-weight: 600; }
   .ways dd { margin: 2px 0 0; color: var(--muted); }
   @media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } }
-  .cmd { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
-  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
+  .cmd code { flex: 1; min-width: 0; padding: 5px 0; overflow-wrap: anywhere; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; } /* wraps: no scrolling to read it */
+  .cmd code span { display: inline-block; max-width: 100%; }
   .cmd .btn { min-height: 32px; padding: 0 12px; font-size: 14px; }
 
   /* notices */
@@ -227,7 +229,7 @@
 </head>
 <body>
 <header>
-  <span class="brand">Plateful</span>
+  <a class="brand" href="./" aria-label="Plateful, home">Plateful</a>
   <button id="open-header" class="btn small another" type="button">Open .3mf</button>
   <span id="filename" hidden></span>
   <ol class="steps" aria-label="Steps">
@@ -240,9 +242,7 @@
   <button id="theme" class="icon" type="button" aria-label="Switch to light theme">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
   </button>
-  <a class="icon" href="https://github.com/dreamiurg/plateful" aria-label="Plateful on GitHub">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-  </a>
+  <a class="btn small gh" href="https://github.com/dreamiurg/plateful"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
 </header>
 
 <main id="main">
@@ -401,7 +401,8 @@
   };
   paintThemeButton();
 
-  $("uvx").textContent = UVX;
+  // one inline block per word, so the command wraps between words and a word breaks only if it alone is too wide
+  $("uvx").replaceChildren(...UVX.split(" ").flatMap((w, i) => [i ? " " : "", Object.assign(document.createElement("span"), { textContent: w })]));
   $("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(UVX); $("copy").textContent = "Copied"; }
     catch { getSelection().selectAllChildren($("uvx")); $("copy").textContent = /Mac/.test(navigator.platform) ? "Press ⌘C" : "Press Ctrl+C"; }
@@ -438,6 +439,7 @@
     $("open-header").textContent = page === "welcome" ? "Open .3mf" : "Open another file";
     $("filename").textContent = file?.name ?? "";
     if (work) { paintPanel(); paintViewer(); }
+    paintCancel();
     if (page !== "welcome") $("open-error").hidden = true;
     if (!["review", "result"].includes(page)) $("pack-error").hidden = true;
     focus?.focus();
@@ -477,6 +479,7 @@
       : diff < 0 ? `${plural(-diff, "more plate")}${changed ? `, ${changed}` : ""}: the parts need more room.`
       : changed ? `The same number of plates, ${changed}.`
       : "This project is already packed tightly. A longer search sometimes finds a tighter layout.";
+    if (res.phase === "first") $("gain").textContent += " You stopped the search early; packing again may save more.";
     $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: sentence(n) })));
     $("details").hidden = !res.notes.length;
     // what the saved plates are worth: each plate starts with heating, bed levelling and purging, which Bambu Studio
@@ -858,7 +861,7 @@
         view = "after";
         go("result");
         (!$("download").parentElement.hidden ? $("download") : $("longer").hidden ? $("pack") : $("longer")).focus();
-      } else paintViewer();
+      } else { paintViewer(); paintCancel(); }
     },
   };
 
@@ -912,9 +915,12 @@
     worker = null;
     boot();
     if (page === "opening") { file = traced = proj = null; go("welcome", $("choose")); }
+    else if (res) { view = "after"; go("result", $("download")); } // stopped with a layout in hand: that is the result
     else go("review", $("pack"));
   }
   $("cancel").onclick = cancel;
+  // Cancel throws work away; once a first layout is on screen the same button only stops the search and keeps it
+  function paintCancel() { $("cancel").textContent = page === "packing" && res ? "Good enough, stop here" : "Cancel"; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (page === "opening" || page === "packing")) { e.preventDefault(); cancel(); } });
 
   $("longer").onclick = () => { document.querySelector('input[name="search"][value="90"]').checked = true; $("pack").click(); };
