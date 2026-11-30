@@ -58,6 +58,14 @@ def _hull_clear(g, exclusion) -> bool:
     return exclusion.is_empty or not _boxes_meet(g.bounds, exclusion.bounds) or not g.convex_hull.intersects(exclusion)
 
 
+class DoesNotFit(ValueError):
+    """A part that fits on no empty plate at any rotation, with the gap and plate asked for."""
+
+    def __init__(self, part: Part):
+        super().__init__(f"part {part.name!r} does not fit on an empty plate at any rotation")
+        self.part = part
+
+
 def validate(parts: list[Part], placements: list[Placement], plate: PlateSpec, clearance: float) -> list[str]:
     by_key = {p.key: p for p in parts}
     errors = []
@@ -326,7 +334,7 @@ class Engine:
             order = sorted(range(len(self.parts)), key=lambda i: -self.parts[i].footprint.area)
         for i in order:
             if not any(self.insert_on(layout, k, i) for k in range(len(layout) + 1)):
-                raise ValueError(f"part {self.parts[i].name!r} does not fit on an empty plate at any rotation")
+                raise DoesNotFit(self.parts[i])
         return layout
 
     def insert(self, layout, i):
@@ -336,7 +344,7 @@ class Engine:
         else:
             p = self._new_plate()
             if (cand := self._best(p, i)) is None:
-                raise ValueError(f"part {self.parts[i].name!r} does not fit on an empty plate at any rotation")
+                raise DoesNotFit(self.parts[i])
             layout.append(p)
         self._put(p, i, cand)
 

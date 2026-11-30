@@ -130,6 +130,29 @@ def test_a_project_with_variable_layer_height_keeps_its_layout(spread, tmp_path,
     assert "variable layer height" in capsys.readouterr().out
 
 
+def test_a_part_that_only_just_fits_stays_where_it_is(tmp_path, capsys):
+    # 0.5 mm from the plate edge, nearer than half the gap: the packer can put it nowhere, but it prints where it is
+    p = load(X1C)
+    block = next(x for x in p.parts if x.name == "block.stl")
+    usable = plate_from_settings(p.settings).usable
+    x0, y0, x1, y1 = usable.bounds
+    bx0, by0, bx1, by1 = block.footprint.bounds
+    sx, sy = 200 / (bx1 - bx0), (y1 - y0 - 1) / (by1 - by0)  # 200 mm wide, the bed's depth less 1 mm deep
+
+    def at(tx, ty):
+        t = f"{sx} 0 0 0 {sy} 0 0 0 1 {tx} {ty} 0"
+        return rewrite(X1C, tmp_path / "tight.3mf", model=lambda m: set_item_transform(m, block.key, t))
+
+    big = next(x for x in load(at(0, 0)).parts if x.name == "block.stl").footprint.bounds
+    src = at((x0 + x1 - big[0] - big[2]) / 2, (y0 + y1 - big[1] - big[3]) / 2)
+    before = next(x for x in load(src).parts if x.name == "block.stl")
+    assert usable.contains(before.footprint)
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
+    after = next(x for x in load(tmp_path / "out.3mf").parts if x.name == "block.stl")
+    assert after.plate == before.plate and after.footprint.symmetric_difference(before.footprint).area < 1e-3
+    assert "stays where it is" in capsys.readouterr().out
+
+
 def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
     p = load(H2D)
     block = next(x.key for x in p.parts if x.name == "block.stl")
