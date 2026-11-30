@@ -1,7 +1,9 @@
+from dataclasses import replace
+
 import pytest
 from test_threemf import STEP1, X1C, _have_bambu, rewrite, set_item_transform
 
-from plateful.cli import main
+from plateful.cli import main, pack_project
 from plateful.model import Placement
 from plateful.pack import validate
 from plateful.printer import plate_from_settings
@@ -72,6 +74,20 @@ def test_filament_groups_never_share_a_plate(tmp_path):
         plates.setdefault(x.filaments, set()).add(x.plate)
     assert set(plates) == {frozenset({1}), frozenset({2})}
     assert not plates[frozenset({1})] & plates[frozenset({2})]
+
+
+def test_parts_with_another_layer_height_keep_off_a_prime_tower_plate():
+    # Bambu Studio refuses a plate with a prime tower whose objects have different layer heights
+    p = load(X1C)
+    own = p.parts[0].key
+    p = replace(
+        p,
+        settings=p.settings | {"enable_prime_tower": "1"},
+        object_settings=p.object_settings | {own: p.object_settings[own] | {"layer_height": "0.12"}},
+    )
+    packing = pack_project(p, clearance=2.0, rotation_step=15.0, time_budget=1, algo="greedy", seed=0)
+    plate = {q.key: q.plate for q in packing.placements}
+    assert all((plate[k] == plate[own]) == (k == own) for k in plate)
 
 
 def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
