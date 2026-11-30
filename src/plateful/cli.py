@@ -83,7 +83,17 @@ def pack_project(
             f"{config} is for a {p.width:g} x {p.depth:g} mm plate, the project's is "
             f"{project.plate_size[0]:g} x {project.plate_size[1]:g} mm: --config only sets keep-outs and nozzle reach"
         )
-    group_key = group_key or (lambda p: p.filaments)
+
+    def tower_settings(part: Part) -> tuple[float, ...]:
+        """What Bambu Studio wants equal for every object on a plate with a prime tower ("The prime tower requires
+        that all objects have the same layer heights", "...the same number of raft layers")."""
+        own = project.object_settings.get(part.key, {})
+        return tuple(float(own.get(k, project.settings.get(k)) or 0) for k in ("layer_height", "raft_layers"))
+
+    # With the prime tower on, Bambu Studio applies that rule to every plate, also one that prints a single filament
+    # (seen with Bambu Studio 2.9), so parts share a plate only with parts of the same settings.
+    tower_on = str(project.settings.get("enable_prime_tower")) in ("1", "true")
+    group_key = group_key or (lambda p: (p.filaments, tower_settings(p)) if tower_on else p.filaments)
     groups: dict[Hashable, list[Part]] = {}
     for part in project.parts:
         groups.setdefault(group_key(part), []).append(part)
@@ -99,6 +109,8 @@ def pack_project(
     for key in sorted(groups, key=lambda k: (sorted(filaments[k]), str(k))):
         parts = groups[key]
         label = "+".join(map(str, sorted(filaments[key])))
+        if isinstance(key, tuple) and sum(filaments[k] == filaments[key] for k in groups) > 1:
+            label += f" at {key[1][0]:g} mm layers"  # same filaments, other settings: plates of their own
         multi = len(filaments[key]) > 1
         single = len(parts) == 1
 
