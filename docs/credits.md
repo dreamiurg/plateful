@@ -31,6 +31,10 @@ On the [Examples](examples.md) page:
 
 Full list with print profiles: [images/CREDITS.md](images/CREDITS.md). The puzzle pictures show generated shapes, not anyone's model.
 
+## Typeface
+
+The site is set in Barlow and Barlow Semi Condensed by Jeremy Tribby, under the SIL Open Font License 1.1 ([license](../web/fonts/OFL.txt)).
+
 ## License
 
 Plateful is MIT licensed, see [LICENSE](../LICENSE).

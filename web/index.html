@@ -8,46 +8,58 @@
 <link rel="icon" href="data:,">
 <script>try { const t = localStorage.getItem("plateful-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
+  /* Barlow, self-hosted: text in the regular width, counts and headings in the semi-condensed one */
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("fonts/barlow-500-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-600-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("fonts/barlow-semi-condensed-600-latin.woff2") format("woff2"); }
   :root, :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #16171a; --grid: #ffffff08; --panel: #1f2024; --raised: #27282d; --line: #34363c; --fg: #e7e7ea; --muted: #9b9da5;
-    --accent: #6aa5ec; --primary: #2f6fc4; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
-    --warn: #e9c46a; --warn-bg: #352f1f; --plate: #2b2c30; --edge: #6f717a; --no: #4f3438;
+    --bg: #15171b; --grid: #ffffff07; --panel: #1c1f24; --raised: #262a31; --line: #343943; --fg: #d9dce3; --strong: #f3f4f7; --muted: #a0a5b0;
+    --accent: #76adf0; --primary: #2f6fc4; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
+    --warn: #e9c46a; --warn-bg: #352f1f; --plate: #282b31; --edge: #6f7480; --no: #4f3438; --part: #f0a35a;
   }
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #f3f3f1; --grid: #0000000a; --panel: #fff; --raised: #ebebe8; --line: #d6d6d1; --fg: #1d1d1f; --muted: #66676d;
+    --bg: #f2f3f1; --grid: #0000000a; --panel: #fff; --raised: #e9eae7; --line: #d3d5d0; --fg: #2a2c31; --strong: #131417; --muted: #62656c;
     --accent: #1d5fb3; --primary: #2466bd; --on-primary: #fff; --bad: #a8261c; --bad-bg: #fbe9e7;
-    --warn: #7a5a00; --warn-bg: #fbf3dc; --plate: #ecece6; --edge: #8a8a8a; --no: #ebc2c2;
+    --warn: #7a5a00; --warn-bg: #fbf3dc; --plate: #ecece6; --edge: #8a8a8a; --no: #ebc2c2; --part: #cf7a1f;
   }
+  :root { --font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif; --display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+          --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--fg);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  a { color: var(--accent); }
+         font: 16px/1.45 var(--font); letter-spacing: .005em; font-variant-numeric: tabular-nums; caret-color: var(--accent);
+         scrollbar-color: var(--line) transparent; }
+  a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: 1px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--primary) 55%, transparent); color: var(--strong); }
   [hidden] { display: none !important; }
   h1, h2, p { margin: 0; }
+  h1, h2 { color: var(--strong); text-wrap: balance; }
+  p { text-wrap: pretty; }
   .muted { color: var(--muted); }
 
   /* header: name, the open file, where you are; no actions */
-  header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .brand { font-weight: 650; font-size: 15px; }
+  header { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font: 600 21px/1 var(--display); letter-spacing: .01em; color: var(--strong); }
   #filename { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the wizard's steps, passive: done (a check, quieter) › current (highlighted) › to come (muted) */
-  .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 13px; }
+  .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 15px; }
   .steps li { display: flex; align-items: center; white-space: nowrap; color: var(--muted); }
   .steps li + li::before { content: ""; width: 6px; height: 6px; margin: 0 10px 0 6px; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .7; }
   .steps .pill { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; }
-  .steps li.done .pill::before { content: "✓"; color: var(--accent); font-weight: 700; }
+  .steps li.done .pill::before { content: ""; width: 13px; height: 13px; background: var(--accent); -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
   .steps li[aria-current="step"] { color: var(--fg); font-weight: 600; }
   .steps li[aria-current="step"] .pill { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
-  #step-short { display: none; margin: 0 auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #step-short { display: none; margin: 0 auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
   #step-short b { color: var(--fg); }
-  .icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
+  .icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
   .icon svg { width: 16px; height: 16px; fill: currentColor; }
   @media (max-width: 720px) {
     header { flex-wrap: wrap; gap: 8px 10px; }
+    #theme { margin-left: auto; }
     .steps { order: 5; width: 100%; justify-content: center; margin: 0; }
   }
   @media (max-width: 480px) { /* the full row does not fit: "Step 3 of 4 · Pack" */
@@ -58,14 +70,16 @@
 
   /* buttons */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line);
-         border-radius: 8px; background: var(--raised); color: var(--fg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+         border-radius: 8px; background: var(--raised); color: var(--strong); font: inherit; font-weight: 500; letter-spacing: .01em; text-decoration: none; cursor: pointer;
+         transition: border-color .12s, background-color .12s, transform .06s; }
   .btn:hover { border-color: var(--muted); }
-  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .btn.primary:hover { filter: brightness(1.08); }
-  .btn.big { min-height: 48px; padding: 0 20px; font-size: 16px; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
+  .btn.primary:hover { background: color-mix(in srgb, var(--primary) 86%, #000); border-color: transparent; }
+  .btn.big { min-height: 52px; padding: 0 24px; font-size: 18px; }
   .btn.wide { width: 100%; }
   .btn:disabled { background: transparent; border-style: dashed; color: var(--muted); cursor: not-allowed; filter: none; }
-  .btn.small { min-height: 32px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+  .btn.small { min-height: 36px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
   .dl { display: grid; gap: 6px; min-width: 0; }
   .dl #download-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
   .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
@@ -73,37 +87,47 @@
   main { position: relative; flex: 1; overflow: auto; min-height: 0;
          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
          background-size: 32px 32px; }
+  main:has(> #welcome:not([hidden])) { background-image: none; } /* the grid belongs to the plates' workspace */
 
-  /* Welcome and Opening */
-  .welcome { max-width: 760px; margin: 0 auto; padding: 28px 16px 48px; text-align: center; }
-  .welcome h1 { font-size: 26px; line-height: 1.2; }
-  .lede { max-width: 600px; margin: 8px auto 0 !important; color: var(--muted); font-size: 15px; }
-  .hero { margin: 20px auto 0; }
-  .hero img { display: block; max-width: 100%; height: auto; max-height: min(58vh, 560px); width: auto; margin: 0 auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
-  .hero figcaption { max-width: 640px; margin: 8px auto 0; color: var(--muted); font-size: 13px; }
+  /* Welcome and Opening: what to do on the left, the demonstration on the right; one column when narrow */
+  .welcome { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 5vh, 56px) 24px 56px; }
+  .first { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+  .pitch { display: grid; gap: 20px; justify-items: start; }
+  .welcome h1 { font: 600 clamp(40px, 4.6vw, 68px)/.98 var(--display); letter-spacing: -.005em; }
+  .lede { max-width: 36ch; font-size: 19px; line-height: 1.4; }
+  #drop-slot { display: grid; gap: 12px; width: 100%; max-width: 440px; margin-top: 4px; }
+  .dropcard { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .dropcard p { color: var(--muted); font-size: 15px; }
+  .privacy { max-width: 40ch; color: var(--muted); font-size: 14px; }
+  .hero { margin: 0; min-width: 0; }
+  .hero img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .hero figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; }
   /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
-  .hero-live { max-width: min(720px, 75vh); margin: 0 auto; padding: 16px 18px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; }
-  .hero-live .head { margin-bottom: 8px; font-size: 16px; font-weight: 700; }
-  .hero-live .head small { color: var(--muted); font-weight: 500; }
-  .hero-live .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 6px; }
-  .hero-live .who { font-weight: 600; color: var(--muted); }
-  .hero-live .who b { display: block; color: var(--fg); font-size: 20px; transition: opacity .6s; }
+  .hero-live { padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: min(100%, 78vh); margin-left: auto; }
+  .hero-live .head { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: var(--strong); }
+  .hero-live .head small { color: var(--muted); font-size: inherit; font-weight: 400; }
+  .hero-live .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; padding: 4px 8px; margin: 0 -8px 2px; border-radius: 8px; }
+  .hero-live .who { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .hero-live .who b { display: block; margin-top: 2px; color: var(--strong); font: 600 28px/1 var(--display); }
+  .hero-live .mine { background: color-mix(in srgb, var(--primary) 13%, transparent); }
   .hero-live .mine .who, .hero-live .mine .who b { color: var(--accent); }
-  .hero-live .scene .part { fill: var(--accent); stroke: none; }
-  @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 15px; margin-left: 6px; } }
-  #drop-slot { max-width: 520px; margin: 24px auto 0; }
-  .dropcard { padding: 24px 20px; border: 2px dashed var(--line); border-radius: 14px; background: var(--panel); }
-  .dropcard p { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
-  .dropcard p.muted { margin: 10px 0 0; font-size: 13px; font-weight: 400; }
-  .privacy { max-width: 520px; margin: 14px auto 0 !important; color: var(--muted); font-size: 13px; }
-  .ways { max-width: 620px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--line); text-align: left; }
-  .ways h2 { font-size: 15px; margin-bottom: 10px; }
-  .ways ol { margin: 0; padding-left: 20px; color: var(--muted); }
-  .ways li { margin-bottom: 12px; }
-  .ways li strong { color: var(--fg); }
-  .cmd { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 6px 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .cmd .btn { min-height: 28px; padding: 0 10px; font-size: 13px; }
+  .hero-live .scene .part { fill: var(--part); stroke: none; }
+  @media (max-width: 860px) {
+    .first { grid-template-columns: minmax(0, 1fr); }
+    .hero-live { max-width: none; }
+  }
+  @media (max-width: 560px) { #drop-slot { max-width: none; } #choose { width: 100%; } }
+  @media (pointer: coarse) { .dropcard p { display: none; } } /* nothing to drag on a touch screen */
+  @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 20px; margin-left: 8px; } }
+  .ways { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 12px clamp(28px, 4vw, 64px); margin-top: clamp(40px, 8vh, 88px); padding-top: 28px; border-top: 1px solid var(--line); }
+  .ways h2 { font: 600 26px/1.1 var(--display); }
+  .ways dl { display: grid; gap: 18px; margin: 0; }
+  .ways dt { color: var(--strong); font-weight: 600; }
+  .ways dd { margin: 2px 0 0; color: var(--muted); }
+  @media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } }
+  .cmd { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
+  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; }
+  .cmd .btn { min-height: 32px; padding: 0 12px; font-size: 14px; }
 
   /* notices */
   .notice { padding: 12px 14px; border-radius: 10px; text-align: left; overflow-wrap: anywhere; }
@@ -138,8 +162,8 @@
     .panel { position: static; }
   }
   .field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-  .label { font-weight: 600; }
-  .hint { color: var(--muted); font-size: 13px; }
+  .label { font-weight: 600; color: var(--strong); }
+  .hint { color: var(--muted); font-size: 14px; line-height: 1.4; }
   .select-like { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 0 12px;
                  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
   .select-like::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); opacity: .6; }
@@ -153,7 +177,7 @@
   .combo li small { color: var(--muted); white-space: nowrap; }
   .combo li[aria-selected="true"] { background: var(--raised); outline: 1px solid var(--accent); outline-offset: -1px; }
   .combo li.chosen { font-weight: 600; }
-  .combo li.chosen::before { content: "✓"; margin-right: -4px; color: var(--accent); }
+  .combo li.chosen::before { content: ""; flex: none; align-self: center; width: 13px; height: 13px; margin-right: -4px; background: var(--accent); -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
   .combo li.none { color: var(--muted); cursor: default; }
   .unit { display: flex; align-items: center; gap: 8px; color: var(--muted); }
   .unit input { width: 90px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
@@ -161,15 +185,15 @@
   .seg label { flex: 1; position: relative; }
   .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .seg span { display: block; padding: 6px 4px; border-radius: 7px; text-align: center; color: var(--muted); font-weight: 600; line-height: 1.25; }
-  .seg span small { display: block; font-weight: 400; font-size: 12px; }
+  .seg span small { display: block; font-weight: 400; font-size: 13px; }
   .seg input:checked + span { background: var(--raised); color: var(--fg); }
   .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
   .seg button { flex: 1; min-height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--raised); color: var(--fg); }
   .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
   .kept { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-  .count { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  #notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .count { font: 600 52px/1 var(--display); color: var(--strong); }
+  #notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.4; }
   #download { white-space: nowrap; }
 
   /* plate viewer */
@@ -185,8 +209,8 @@
   .scene .slot.gone .plate { fill-opacity: 0; stroke-dasharray: 6 5; }
   .scene .no { fill: var(--no); }
   .scene .part { stroke: var(--fg); stroke-width: 1px; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
-  .scene text { fill: var(--muted); text-anchor: middle; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .legend { color: var(--muted); font-size: 12px; text-align: center; }
+  .scene text { fill: var(--muted); text-anchor: middle; font-family: var(--font); }
+  .legend { color: var(--muted); font-size: 13px; text-align: center; }
   .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; background: var(--no); }
 
   #dropzone { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 82%, transparent);
@@ -196,6 +220,7 @@
 <body>
 <header>
   <span class="brand">Plateful</span>
+  <button id="open-header" class="btn small another" type="button">Open .3mf</button>
   <span id="filename" hidden></span>
   <ol class="steps" aria-label="Steps">
     <li data-step="open" aria-current="step"><span class="pill">Open</span></li>
@@ -204,7 +229,6 @@
     <li data-step="download"><span class="pill">Download</span></li>
   </ol>
   <p id="step-short"></p>
-  <button id="open-header" class="btn small another" type="button" hidden>Open another file</button>
   <button id="theme" class="icon" type="button" aria-label="Switch to light theme">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
   </button>
@@ -216,35 +240,36 @@
 <main id="main">
   <!-- Welcome, and Opening (the progress card takes the drop zone's place) -->
   <section id="welcome" class="welcome" aria-labelledby="title">
-    <h1 id="title">Fit more parts on each plate</h1>
-    <p class="lede">Bambu Studio's auto-arrange can't put parts inside each other. Plateful slides and turns them into
-      those spaces and saves a new project with the same colours and settings.</p>
-    <figure class="hero">
-      <div id="hero"></div>
-      <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
-      <noscript><img src="demo-three-way.gif" width="900" height="782" alt="The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts."></noscript>
-      <figcaption>Dummy 13 at 200%: the same 55 parts arranged by Orca Slicer, Bambu Studio and Plateful, 2 mm apart:
-        2, 2 and 1 plates. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Model credits</a></figcaption>
-    </figure>
-    <div id="drop-slot">
-      <div id="dropcard" class="dropcard">
-        <p>Try it: drop your Bambu Studio project (.3mf) here</p>
-        <button id="choose" class="btn primary big" type="button">Choose a .3mf file</button>
-        <p class="muted">or drop it anywhere on this page</p>
+    <div class="first">
+      <div class="pitch">
+        <h1 id="title">The same parts on fewer plates</h1>
+        <p class="lede">Plateful slides parts into the gaps that auto&#8209;arrange leaves empty, then saves a new Bambu Studio project.</p>
+        <div id="drop-slot">
+          <div id="dropcard" class="dropcard">
+            <button id="choose" class="btn primary big" type="button">Choose a .3mf project</button>
+            <p>or drop it anywhere</p>
+          </div>
+          <div id="open-error" class="notice error" role="alert" hidden></div>
+        </div>
+        <p class="privacy">Your file stays in this tab. Nothing is uploaded, and the original is never changed.</p>
       </div>
-      <div id="open-error" class="notice error" role="alert" hidden></div>
+      <figure class="hero">
+        <div id="hero"></div>
+        <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
+        <noscript><img src="demo-three-way.gif" width="900" height="782" alt="The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts."></noscript>
+        <figcaption>Dummy 13 at 200%: 55 parts in one filament, 2 mm apart.
+          <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Model credits</a></figcaption>
+      </figure>
     </div>
-    <p class="privacy">Nothing is uploaded: the file is read and packed inside this tab and never leaves your computer.
-      The first file loads Python for the browser, about 24 MB.</p>
     <section class="ways" aria-labelledby="ways-title">
       <h2 id="ways-title">Other ways to run Plateful</h2>
-      <ol>
-        <li><strong>This site.</strong> Nothing to install; the file stays in your browser.</li>
-        <li><strong>On your computer, with uv.</strong> It is faster and has more options.
-          <div class="cmd"><code id="uvx"></code><button id="copy" class="btn" type="button">Copy</button></div>
-          Needs uv: <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a>.</li>
-        <li><strong>From source.</strong> <a href="https://github.com/dreamiurg/plateful">github.com/dreamiurg/plateful</a></li>
-      </ol>
+      <dl>
+        <div><dt>On your computer</dt>
+          <dd>Faster, with more options. One command once <a href="https://docs.astral.sh/uv/getting-started/installation/">uv is installed</a>.
+            <div class="cmd"><code id="uvx"></code><button id="copy" class="btn" type="button">Copy</button></div></dd></div>
+        <div><dt>From source</dt>
+          <dd><a href="https://github.com/dreamiurg/plateful">github.com/dreamiurg/plateful</a>, MIT license.</dd></div>
+      </dl>
     </section>
   </section>
 
@@ -393,7 +418,8 @@
     });
     $("step-short").replaceChildren(Object.assign(document.createElement("b"), { textContent: steps[at].textContent }), ` · step ${at + 1} of ${steps.length}`);
     $("filename").hidden = !file;
-    $("open-header").hidden = !["review", "result"].includes(page); // while a project is open and nothing runs
+    $("open-header").hidden = ["opening", "packing"].includes(page); // not while a file is being read or packed
+    $("open-header").textContent = page === "welcome" ? "Open .3mf" : "Open another file";
     $("filename").textContent = file?.name ?? "";
     if (work) { paintPanel(); paintViewer(); }
     if (page !== "welcome") $("open-error").hidden = true;
@@ -584,9 +610,9 @@
     });
     host.replaceChildren(box);
     const phase = (done) => {
-      head.innerHTML = done ? `Arranged <small>· the same parts, ${data.clearance} mm apart, rotations on</small>`
+      head.innerHTML = done ? `Arranged <small>· by each tool's auto-arrange</small>`
         : `As downloaded <small>· ${plural(slotsOf(downloaded), "plate")}</small>`;
-      rows.forEach((r) => (r.count.style.opacity = done ? 1 : 0));
+      rows.forEach((r) => (r.count.textContent = plural(slotsOf(done ? r.L : downloaded), "plate")));
     };
     if (still.matches) { phase(true); return rows.forEach((r) => r.scene.show(r.L, slots, false)); }
     rows.forEach((r) => r.scene.show(downloaded, slots, false));
