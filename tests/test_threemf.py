@@ -246,8 +246,8 @@ def test_load_from_traced_outlines_matches_a_traced_load(monkeypatch):
     assert sorted(traced) == list(range(len(first._items)))
     monkeypatch.setattr("plateful.threemf.silhouette", lambda *a: pytest.fail("traced again"))
     again = load(X1C, traced=traced)
-    assert [(p.key, p.name, p.plate, p.filaments) for p in again.parts] == [
-        (p.key, p.name, p.plate, p.filaments) for p in first.parts
+    assert [(p.key, p.name, p.plate, p.filaments, p.solid) for p in again.parts] == [
+        (p.key, p.name, p.plate, p.filaments, p.solid) for p in first.parts
     ]
     assert all(a.footprint.equals_exact(b.footprint, 0) for a, b in zip(again.parts, first.parts))
     assert [i[1:] for i in again._items] == [i[1:] for i in first._items]

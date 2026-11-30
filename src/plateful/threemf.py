@@ -29,7 +29,7 @@ from shapely import affinity
 from shapely.geometry import MultiPolygon, Polygon, box
 
 from plateful.footprint import silhouette
-from plateful.model import Part, Placement
+from plateful.model import Part, Placement, Solid
 
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
@@ -151,11 +151,12 @@ class _Meshes:
 def load(
     path: str | Path,
     progress: Callable[[int, int], None] | None = None,
-    traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float]] | None = None,
+    traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float, Solid]] | None = None,
 ) -> Project:
     """Read a Bambu Studio project and trace each item's outline. `progress(done, total)`, if given, is called on
     this thread after each build item is traced. `traced`, if given, holds outlines already traced from this same
-    file, by build item: (outline, filaments painted on it, top Z). Items in it are not read again; items traced are added."""
+    file, by build item: (outline, filaments painted on it, top Z, Solid). Items in it are not read again; items
+    traced are added."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
@@ -223,7 +224,7 @@ def load(
                 raise ValueError(f"object {oid}: {len(normal)} parts in {MODEL_SETTINGS}, {len(volumes)} components")
             # one silhouette for all normal volumes, so hole and sliver cleanup sees the whole object
             if traced is not None and key in traced:
-                footprint, painted, top = traced[key]
+                footprint, painted, top, solid = traced[key]
             else:
                 vs, fs, offset, painted = [], [], 0, set()
                 for i, (entry, vid, m) in enumerate(volumes):
@@ -235,8 +236,9 @@ def load(
                         offset += len(v)
                 footprint = silhouette(np.concatenate(vs), np.concatenate(fs), world) if vs else Polygon()
                 top = max((float((v @ world[2, :3]).max()) + world[2, 3] for v in vs), default=0.0)
+                solid = _solid(vs, fs, world)
                 if traced is not None:
-                    traced[key] = (footprint, painted, top)
+                    traced[key] = (footprint, painted, top, solid)
             filaments = filaments | painted
             plate = None
             if not footprint.is_empty:
@@ -257,11 +259,29 @@ def load(
                     footprint=affinity.translate(footprint, -ox, -oy),
                     filaments=frozenset(filaments),
                     plate=plate,
+                    solid=solid,
                 )
             )
     return Project(
         path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates), (w, d)
     )
+
+
+def _solid(vs: list[np.ndarray], fs: list[np.ndarray], world: np.ndarray) -> Solid:
+    """Volume, wall area and height of an item's volumes (in their object's frame, `fs` indexing their
+    concatenation) once `world` places them."""
+    if not vs:
+        return Solid()
+    v = np.concatenate(vs) @ world[:3, :3].T + world[:3, 3]
+    height = float(v[:, 2].max() - v[:, 2].min())
+    v -= v.mean(axis=0)  # volume from a nearby origin: a mesh with a small gap then gives a small error
+    volume = side = 0.0
+    for f in fs:  # each volume on its own: a mirrored or inside-out one still adds its volume
+        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        n = np.cross(b - a, c - a)  # twice the facet's area, along its normal
+        volume += abs(float(np.einsum("ij,ij->", a, np.cross(b, c)))) / 6
+        side += float(np.hypot(n[:, 0], n[:, 1]).sum()) / 2
+    return Solid(volume, side, height)
 
 
 def _support_filaments(obj: dict, settings: dict) -> set[int]:
