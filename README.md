@@ -1,21 +1,22 @@
 # Plateful
 
-[![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Packs the parts of a Bambu Studio project onto fewer build plates, in your browser or on your computer.
 
-**The same 3D prints on fewer build plates.** Plateful is an open-source plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
+[![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml)
 
-**[Try it in your browser](https://dreamiurg.net/plateful/)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
+**[Try it in your browser](https://dreamiurg.net/plateful/?utm_source=plateful&utm_medium=readme)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
 
 ![An example of packing: 55 parts of one colour, as downloaded on 3 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts.](docs/images/demo-three-way.gif)
 
 An example of packing: the 55 one-colour parts of a [printable action figure](https://makerworld.com/en/models/638587-dummy-13-version-1-0), arranged by Plateful, Orca Slicer and Bambu Studio with 2 mm between parts and rotations on: 1, 2 and 2 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
 
-What to expect: on multi-plate projects where parts can fit together, about one plate in four is saved. About half the projects we tried were already packed tightly and kept the same plate count.
+Plateful is a plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
+
+What to expect: on multi-plate projects where parts can fit together, about one plate in four is saved. About half the projects I tried were already packed tightly and kept the same plate count.
 
 ## Run it on your computer
 
-The [browser version](https://dreamiurg.net/plateful/) needs no setup. The command line is faster and has more options; [install uv](https://docs.astral.sh/uv/getting-started/installation/) once, then:
+The [browser version](https://dreamiurg.net/plateful/?utm_source=plateful&utm_medium=readme) needs no setup. The command line is faster and has more options; [install uv](https://docs.astral.sh/uv/getting-started/installation/) once, then:
 
 1. Save your project as a `.3mf` file in Bambu Studio.
 2. Open a terminal in the project folder. Run this command with your file name in place of `your-project.3mf`.
@@ -29,7 +30,7 @@ The [browser version](https://dreamiurg.net/plateful/) needs no setup. The comma
 These are whole projects. Each filament has its own plates, and both tools use the same spacing between parts.
 
 <!-- BENCHMARK RESULTS: night run of 28 Nov 2026, default algorithm, 20 s, Bambu's own measured gap. Update after the next full run. -->
-In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
+In my last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
 
 | Project | Bambu Studio | Plateful |
 | --- | ---: | ---: |
@@ -43,3 +44,9 @@ In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72
 <!-- END BENCHMARK RESULTS -->
 
 [More examples](docs/examples.md) · [Benchmark method](docs/benchmark.md) · [How it works](docs/how-it-works.md) · [Options](docs/options.md) · [FAQ](docs/faq.md) · [Credits](docs/credits.md)
+
+---
+
+**Try also:** [Porthole](https://porthole.dreamiurg.net/?utm_source=plateful&utm_medium=readme), games and a printable case for a round ESP32 screen.
+
+Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://ko-fi.com/dreamiurg)
