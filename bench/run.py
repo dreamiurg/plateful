@@ -15,6 +15,7 @@ import math
 import os
 import random
 import re
+import resource
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,7 @@ from shapely import affinity
 from shapely.geometry import Polygon, box
 
 from plateful import threemf
-from plateful.cli import DEFAULT_CLEARANCE, _parser, pack_project
+from plateful.cli import DEFAULT_CLEARANCE, _parser, pack_and_save, pack_project
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import validate
 from plateful.printer import bambu_binary, plate_from_settings, plate_from_toml, project_from_stls
@@ -46,6 +47,7 @@ RESULTS = BENCH / "results"
 CLI = _parser()  # plateful runs with the command's own defaults
 GAP_SLACK = 0.2  # Bambu's gap counts as "wider than ours" beyond DEFAULT_CLEARANCE + this
 BAMBU_TIMEOUT = 300
+SLICE_TIMEOUT = 900
 FAMILIES = ("rects", "jigsaw", "nested")
 FILLS = (50, 60, 70, 80, 90, 100)
 
@@ -157,6 +159,19 @@ def bambu_layout(src, parts, usable_area):
     return layout("Bambu auto-arrange", by_plate((p.plate, p.footprint) for p in arr.parts), usable_area, errors)
 
 
+def bambu_slice(path: Path) -> dict:
+    """Bambu Studio's verdict on slicing every plate of `path`: "ok", "exit N" with its error text, or "timeout"."""
+    with tempfile.TemporaryDirectory() as d:
+        cmd = [bambu_binary(), "--slice", "0", "--outputdir", d, "--export-3mf", "sliced.3mf", str(path)]
+        try:
+            r = subprocess.run(cmd, capture_output=True, timeout=SLICE_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return {"verdict": "timeout", "detail": f"no result in {SLICE_TIMEOUT} s"}
+        res = json.loads(f.read_text()) if (f := Path(d) / "result.json").exists() else {}
+        return {"verdict": "ok" if r.returncode == 0 else f"exit {r.returncode}",
+                "detail": res.get("error_string", "").strip()[:200], "plates": len(res.get("sliced_plates", []))}  # fmt: skip
+
+
 # ---------- one case: every group of a project, four layouts each ----------
 
 
@@ -168,22 +183,32 @@ def by_object(project) -> bool:
     ]
 
 
-def compare(project, src, budget, saved=None, saved_label="As saved"):
+def compare(project, src, budget, saved=None, saved_label="As saved", out_file=None):
     """Per group (plateful's own grouping): the saved layout, Bambu's, plateful's at 2 mm, and plateful's at Bambu's
-    gap when that is wider. `saved` overrides the project's own placement (synthetic: the known answer)."""
+    gap when that is wider. `saved` overrides the project's own placement (synthetic: the known answer). With
+    `out_file` the 2 mm layout is the command's whole run (`pack_and_save`), written there for the slicer. A plate
+    plateful leaves as it is has no Bambu run: it counts the same on both sides."""
     base = plate_from_settings(project.settings)
     usable = base.usable.area
-    packing, seconds = plateful(project, DEFAULT_CLEARANCE, budget)
+    info = {}
+    if out_file:
+        t = time.monotonic()
+        packing, plates, _, notes = pack_and_save(project, out_file, title=src.stem, time_budget=budget)
+        seconds = round(time.monotonic() - t, 1)
+        info = {"packed": str(out_file), "packed_plates": plates, "notes": notes}
+    else:
+        packing, seconds = plateful(project, DEFAULT_CLEARANCE, budget)
     groups = []
     for g in packing.groups:
-        bambu = bambu_layout(src, g.parts, usable)
-        mine = layout(f"plateful, {DEFAULT_CLEARANCE:g} mm gap [{seconds:.0f}s]", group_plates(packing, g), usable)
-        out = {"name": f"filament {g.label}", "parts": len(g.parts), "nozzle": g.nozzle,
-               "area_bound": math.ceil(sum(p.footprint.area for p in g.parts) / usable - 1e-9),
-               "bambu_gap": bambu["min_gap"], "layouts": []}  # fmt: skip
+        left = isinstance(g.key, tuple) and g.key[0] == "stay"
         fps = saved if saved is not None else by_plate((p.plate, p.footprint) for p in g.parts)
+        bambu = layout("Bambu auto-arrange [not run]", fps, usable) if left else bambu_layout(src, g.parts, usable)
+        mine = layout(f"plateful, {DEFAULT_CLEARANCE:g} mm gap [{seconds:.0f}s]", group_plates(packing, g), usable)
+        out = {"name": f"filament {g.label}", "parts": len(g.parts), "nozzle": g.nozzle, "left": left,
+               "area_bound": math.ceil(sum(p.footprint.area for p in g.parts) / usable - 1e-9),
+               "bambu_gap": None if left else bambu["min_gap"], "layouts": []}  # fmt: skip
         out["layouts"] = [layout(saved_label, fps, usable), bambu, mine]
-        gap = bambu["min_gap"]
+        gap = out["bambu_gap"]
         if gap is not None and gap > DEFAULT_CLEARANCE + GAP_SLACK:
             gap = math.floor(gap * 100) / 100
             share = budget * len(g.parts) / len(project.parts)  # the group's share of the budget, as pack_project gives
@@ -198,7 +223,7 @@ def compare(project, src, budget, saved=None, saved_label="As saved"):
                     layout(f"plateful, {gap:g} mm gap [failed]", [], usable, [f"{type(e).__name__}: {e}"])
                 )
         groups.append(out)
-    return {**page_frame(base), "plateful_seconds": seconds, "groups": groups}
+    return {**page_frame(base), **info, "plateful_seconds": seconds, "groups": groups}
 
 
 def page_frame(plate: PlateSpec) -> dict:
@@ -207,7 +232,8 @@ def page_frame(plate: PlateSpec) -> dict:
             "keepout": _path(box(0, 0, plate.width, plate.depth).difference(plate.usable))}  # fmt: skip
 
 
-def real_case(path: str, mode: str, budget: float) -> dict:
+def real_case(path: str, mode: str, budget: float, out_file: Path) -> dict:
+    """Per filament, the project goes through the command's whole run and its file is kept at `out_file`."""
     src = Path(path).expanduser()
     with tempfile.TemporaryDirectory() as d:
         if mode == "pooled":
@@ -217,7 +243,7 @@ def real_case(path: str, mode: str, budget: float) -> dict:
                 "saved_plates_total": len({p.plate for p in project.parts})}  # fmt: skip
         if by_object(project):
             return info | {"skipped": "prints by object"}
-        return info | compare(project, src, budget)
+        return info | compare(project, src, budget, out_file=out_file if mode == "per-filament" else None)
 
 
 # ---------- synthetic puzzles ----------
@@ -372,7 +398,7 @@ def run_case(case: dict, budget: float) -> tuple[str, str]:
     t = time.monotonic()
     try:
         if case["suite"] == "real":
-            res = real_case(case["path"], case["mode"], budget)
+            res = real_case(case["path"], case["mode"], budget, out.with_suffix(".3mf"))
         else:
             res = synthetic_case(case["printer"], case["family"], case["fill"], case["seed"], budget)
     except Exception as e:  # recorded as a failed row, never hidden; a rerun retries it
@@ -446,6 +472,7 @@ def case_row(r) -> dict:
         if nozzle != "both":
             flags.append(f"{g['name']}: {nozzle} nozzle area")
         groups.append({"name": g["name"], "parts": g["parts"], "saved": saved["plates_used"], "bambu": bambu["plates_used"],
+                       "left": g.get("left", False),
                        "plateful": ll["plates_used"], "plateful_2mm": ours["plates_used"], "area_bound": g["area_bound"],
                        "bambu_gap": g["bambu_gap"], "nozzle": nozzle,
                        "least_filled_bbox": [_least_filled_bbox(bambu), _least_filled_bbox(ll)]})  # fmt: skip
@@ -457,6 +484,9 @@ def case_row(r) -> dict:
             "load_avg": r["load_avg"], "bambu_gap": max((g["bambu_gap"] for g in groups if g["bambu_gap"] is not None), default=None)}  # fmt: skip
     for k in ("bambu", "plateful", "plateful_2mm", "area_bound"):
         row[k] = sum(g[k] for g in groups)
+    # left: plateful moved nothing, so there is nothing to compare. sliced: Bambu's verdict on the packed file
+    row |= {"left": all(g["left"] for g in groups), "packed_plates": r.get("packed_plates"),
+            "sliced": r.get("sliced", {}).get("verdict"), "original_sliced": r.get("original_sliced", {}).get("verdict")}  # fmt: skip
     if c["suite"] == "synthetic":
         row["footprint_fill"] = r["footprint_fill"]
     return row
@@ -469,13 +499,15 @@ def summarize() -> dict:
     totals = {}
     for mode in ("per-filament", "pooled"):
         ok = [r for r in real if r["mode"] == mode and r["status"] == "ok"]
+        packed = [r for r in ok if not r["left"]]
         totals[mode] = {
             "projects": len(ok), "of": sum(r["mode"] == mode for r in real),
             "failed": sum(r["mode"] == mode and r["status"] == "failed" for r in real),
             "skipped": sum(r["mode"] == mode and r["status"] == "skipped" for r in real),
             **{k: sum(r[k] for r in ok) for k in ("parts", "saved", "bambu", "plateful", "plateful_2mm", "area_bound")},
-            "wins": sum(r["plateful"] < r["bambu"] for r in ok), "ties": sum(r["plateful"] == r["bambu"] for r in ok),
-            "losses": sum(r["plateful"] > r["bambu"] for r in ok),
+            "wins": sum(r["plateful"] < r["bambu"] for r in packed), "ties": sum(r["plateful"] == r["bambu"] for r in packed),
+            "losses": sum(r["plateful"] > r["bambu"] for r in packed), "left": len(ok) - len(packed),
+            "sliced_ok": sum(r["sliced"] == "ok" for r in ok), "sliced_failed": sum(r["sliced"] not in (None, "ok") for r in ok),
         }  # fmt: skip
     synth = defaultdict(list)
     for r in rows:
@@ -496,25 +528,55 @@ def summarize() -> dict:
     return summary
 
 
+def sliced(r) -> str:
+    """The slicer's verdict on a row's packed file, with the original's own verdict beside a failure."""
+    if r["sliced"] in (None, "ok"):
+        return r["sliced"] or ""
+    return f"{r['sliced']} (original: {r['original_sliced']})"
+
+
+def slice_packed():
+    """Slice every packed file that has no verdict yet, one at a time and after all packing, so the slicer never
+    shortens a timed search. A file that fails gets its original sliced too: some projects fail on their own."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    # Bambu opens many files on a many-plate project
+    resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, 4096), hard))
+    for f in sorted((RESULTS / "real").glob("*.json")):
+        r = json.loads(f.read_text())
+        if "packed" not in r or "sliced" in r:
+            continue
+        r["sliced"] = bambu_slice(Path(r["packed"]))
+        if r["sliced"]["verdict"] != "ok":
+            r["original_sliced"] = bambu_slice(Path(r["project"]).expanduser())
+        f.write_text(json.dumps(r))
+        print(f"sliced {f.stem}: {sliced(case_row(r))}", flush=True)
+
+
 def print_tables(s):
     print("\n## Real projects (plates; plateful = like for like, at Bambu's gap where it is wider than 2 mm)\n")
-    print("| project | mode | parts | saved | Bambu | plateful | plateful 2 mm | area bound | Bambu gap | notes |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print(
+        "| project | mode | parts | saved | Bambu | plateful | plateful 2 mm | area bound | Bambu gap | sliced | notes |"
+    )
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for r in s["cases"]:
         if r["suite"] != "real":
             continue
         if r["status"] != "ok":
             print(
-                f"| {r['project'][:40]} | {r['mode']} | {r.get('parts') or ''} | | | | | | | {r['status']}: {r['reason'][:150]} |"
+                f"| {r['project'][:40]} | {r['mode']} | {r.get('parts') or ''} | | | | | | | | {r['status']}: {r['reason'][:150]} |"
             )
             continue
         print(f"| {r['project'][:40]} | {r['mode']} | {r['parts']} | {r['saved']} | {r['bambu']} | {r['plateful']} | "
-              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else format(r['bambu_gap'], '.1f')} | {'; '.join(r['nozzle_flags'])} |")  # fmt: skip
-    print("\n| mode | projects | saved | Bambu | plateful | plateful 2 mm | wins / ties / losses | failed | skipped |")
-    print("|---|---|---|---|---|---|---|---|---|")
+              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else format(r['bambu_gap'], '.1f')} | "
+              f"{sliced(r)} | {'; '.join(r['nozzle_flags'] + ['left as it is'] * r['left'])} |")  # fmt: skip
+    print(
+        "\n| mode | projects | saved | Bambu | plateful | plateful 2 mm | wins / ties / losses | left as they are | sliced ok / failed | failed | skipped |"
+    )
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for mode, t in s["real_totals"].items():
         print(f"| {mode} | {t['projects']} of {t['of']} | {t['saved']} | {t['bambu']} | {t['plateful']} | "
-              f"{t['plateful_2mm']} | {t['wins']} / {t['ties']} / {t['losses']} | {t['failed']} | {t['skipped']} |")  # fmt: skip
+              f"{t['plateful_2mm']} | {t['wins']} / {t['ties']} / {t['losses']} | {t['left']} | "
+              f"{t['sliced_ok']} / {t['sliced_failed']} | {t['failed']} | {t['skipped']} |")  # fmt: skip
     print("\n## Synthetic: share of instances on one plate (known best: 1 plate)\n")
     print("| family fill% | n | failed | footprint fill | Bambu | plateful |\n|---|---|---|---|---|---|")
     for k, v in sorted(s["synthetic"].items(), key=lambda kv: (kv[1]["family"], kv[1]["fill"])):
@@ -545,6 +607,8 @@ def main():
         for k, f in enumerate(as_completed(futs), 1):
             cid, status = f.result()
             print(f"[{k}/{len(todo)}] {cid}: {status}", flush=True)
+    if args.suite != "synthetic":
+        slice_packed()
     print_tables(summarize())
 
 
