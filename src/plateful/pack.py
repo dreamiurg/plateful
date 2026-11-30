@@ -53,6 +53,11 @@ def utilization(footprints, plate: PlateSpec) -> float:
     return sum(f.area for f in footprints) / plate.usable.area
 
 
+def _hull_clear(g, exclusion) -> bool:
+    """A part's convex hull stays clear of the bed's exclusion zones (see PlateSpec.exclusion)."""
+    return exclusion.is_empty or not _boxes_meet(g.bounds, exclusion.bounds) or not g.convex_hull.intersects(exclusion)
+
+
 def validate(parts: list[Part], placements: list[Placement], plate: PlateSpec, clearance: float) -> list[str]:
     by_key = {p.key: p for p in parts}
     errors = []
@@ -62,6 +67,8 @@ def validate(parts: list[Part], placements: list[Placement], plate: PlateSpec, c
     for _, name, g in shapes:
         if not plate.usable.contains(g) or g.distance(plate.usable.boundary) < clearance / 2 - TOL:
             errors.append(f"{name} is closer than {clearance / 2:g} mm to the plate edge or a keep-out zone")
+        elif not _hull_clear(g, plate.exclusion):
+            errors.append(f"{name} reaches around an exclusion zone: its convex hull has to stay clear of it")
     # shortcut: O(n^2) pair checks, fine for tens of parts per call; use an STRtree if calls reach hundreds.
     for i, (pa, na, a) in enumerate(shapes):
         for pb, nb, b in shapes[i + 1 :]:
@@ -140,6 +147,7 @@ class Engine:
         shapely.prepare(plate.usable)
         self.edge = plate.usable.boundary
         shapely.prepare(self.edge)
+        shapely.prepare(plate.exclusion)
         self.weight = 4 * (plate.width + plate.depth)
         self.rotated, self.masks = {}, {}
         self._spectra_of, self._spectra = None, {}
@@ -226,6 +234,8 @@ class Engine:
     def _fits(self, plate, g):
         """The exact rule validate applies, for footprint g against this plate's usable area and parts."""
         if not self.plate.usable.contains(g) or shapely.dwithin(self.edge, g, max(self.clearance / 2 - TOL, 0)):
+            return False
+        if not _hull_clear(g, self.plate.exclusion):
             return False
         x0, y0, x1, y1 = g.bounds
         c = self.clearance
