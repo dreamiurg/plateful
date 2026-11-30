@@ -366,8 +366,8 @@
 <input id="file" type="file" accept=".3mf" hidden>
 
 <script type="module">
-  // the command-line way, in one place: it becomes `uvx plateful your-project.3mf` once Plateful is on PyPI
-  const UVX = "uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf";
+  // the command-line way, in one place
+  const UVX = "uvx plateful your-project.3mf";
 
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;

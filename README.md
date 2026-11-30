@@ -20,7 +20,7 @@ The [browser version](https://dreamiurg.net/plateful/) needs no setup. The comma
 1. Save your project as a `.3mf` file in Bambu Studio.
 2. Open a terminal in the project folder. Run this command with your file name in place of `your-project.3mf`.
    ```sh
-   uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf
+   uvx plateful your-project.3mf
    ```
 3. Open the new `.packed.3mf` file in Bambu Studio and slice it. Your original file stays as you saved it.
 
