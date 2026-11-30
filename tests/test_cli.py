@@ -60,14 +60,14 @@ def test_a_plate_with_supports_is_left_as_it_is(spread, tmp_path, capsys):
     assert "left as it is" in captured.out + captured.err
 
 
-def test_filament_groups_never_share_a_plate(tmp_path):
+def test_filament_groups_never_share_a_plate(spread, tmp_path):
     def two_filaments(cfg):  # bar.stl and disc.stl print with filament 2
         for name in ("bar.stl", "disc.stl"):
             i = cfg.index(f'<metadata key="name" value="{name}"/>')
             cfg = cfg[:i] + cfg[i:].replace('key="extruder" value="1"', 'key="extruder" value="2"', 1)
         return cfg
 
-    src = rewrite(X1C, tmp_path / "two.3mf", settings=two_filaments)
+    src = rewrite(spread, tmp_path / "two.3mf", settings=two_filaments)
     assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
     plates = {}
     for x in load(tmp_path / "out.3mf").parts:
@@ -88,6 +88,27 @@ def test_parts_with_another_layer_height_keep_off_a_prime_tower_plate():
     packing = pack_project(p, clearance=2.0, rotation_step=15.0, time_budget=1, algo="greedy", seed=0)
     plate = {q.key: q.plate for q in packing.placements}
     assert all((plate[k] == plate[own]) == (k == own) for k in plate)
+
+
+def test_a_result_with_more_plates_keeps_the_projects_own_layout(spread, tmp_path, capsys):
+    def two_filaments(cfg):  # one plate, two filaments: packing gives each filament a plate, one more than before
+        i = cfg.index('<metadata key="name" value="bar.stl"/>')
+        return cfg[:i] + cfg[i:].replace('key="extruder" value="1"', 'key="extruder" value="2"', 1)
+
+    run(spread)  # a sound one-plate layout to start from: the fixture's own has parts off the bed
+    src = rewrite(spread.with_name("out.3mf"), tmp_path / "two.3mf", settings=two_filaments)
+    before = {x.name: x for x in load(src).parts}
+    capsys.readouterr()
+    assert main([str(src), "-o", str(tmp_path / "kept.3mf"), "--algo", "greedy", "--time", "1"]) == 0
+    after = load(tmp_path / "kept.3mf")
+    assert after.plate_count == 1
+    assert all(x.footprint.symmetric_difference(before[x.name].footprint).area < 1e-3 for x in after.parts)
+    assert "left as it is" in capsys.readouterr().out
+    # a wider gap is the user's own choice, so then the extra plate is the answer
+    assert (
+        main([str(src), "-o", str(tmp_path / "wide.3mf"), "--algo", "greedy", "--time", "1", "--clearance", "3"]) == 0
+    )
+    assert load(tmp_path / "wide.3mf").plate_count == 2
 
 
 def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
