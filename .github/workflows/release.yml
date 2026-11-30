@@ -1,36 +1,69 @@
+# Every merge to main is a release. The bump comes from the commits since the last tag (conventional commits):
+# a breaking change ("!:" or "BREAKING CHANGE") → major, any feat → minor, anything else → patch.
+# Tags vX.Y.Z, publishes a GitHub release with notes generated from the merged PRs, then publishes that version to PyPI.
+# No release PR to approve. PyPI trusted publishing is bound to this file name: keep it release.yml
 name: Release
 
-# PyPI trusted publishing is bound to this file name: keep it release.yml
 on:
   push:
     branches: [main]
 
 permissions: {}
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release-please:
+  release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
-      # reads release-please-config.json and .release-please-manifest.json
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
-        id: release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag and release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.1.0)
+          range=$(git rev-parse -q --verify "refs/tags/$last" >/dev/null && echo "$last..HEAD" || echo HEAD)
+          if [ "$(git rev-list --count "$range")" = 0 ]; then echo "Nothing new since $last"; exit 0; fi
+          log=$(git log --format='%s%n%b' "$range")
+          IFS=. read -r major minor patch <<< "${last#v}"
+          if printf '%s' "$log" | grep -qE '^[a-z]+(\(.+\))?!:|BREAKING CHANGE'; then
+            major=$((major + 1)); minor=0; patch=0
+          elif printf '%s' "$log" | grep -qE '^feat(\(.+\))?:'; then
+            minor=$((minor + 1)); patch=0
+          else
+            patch=$((patch + 1))
+          fi
+          next="v$major.$minor.$patch"
+          echo "Releasing $next (previous $last)"
+          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --generate-notes
+          echo "version=${next#v}" >> "$GITHUB_OUTPUT"
 
   publish:
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    needs: release
+    if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       id-token: write  # PyPI OIDC trusted publishing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
-      - run: uv build
+      - name: Build with the released version
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          # main cannot take a version-bump commit (PRs only), so the tag's version is written here, on the runner
+          uv version --frozen "$VERSION"
+          uv build
+          ls "dist/plateful-$VERSION-py3-none-any.whl" "dist/plateful-$VERSION.tar.gz"
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
