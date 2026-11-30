@@ -7,7 +7,7 @@ rm -rf web/_site
 uv build --wheel --out-dir web/_site/wheel
 mv web/_site/wheel/plateful-*.whl web/_site/plateful.whl
 rm -r web/_site/wheel
-cp web/index.html web/worker.js web/plateful_web.py docs/images/demo-three-way.gif web/_site/
+cp web/index.html web/worker.js web/plateful_web.py web/og.png web/favicon.svg web/sitemap.xml docs/images/demo-three-way.gif web/_site/
 cp -R web/fonts web/_site/fonts
 # the Welcome page's live animation; without it the page shows the GIF
 if [ -f docs/images/demo-three-way.json ]; then cp docs/images/demo-three-way.json web/_site/; fi
