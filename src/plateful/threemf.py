@@ -193,7 +193,12 @@ def load(
                 normal.append(part.get("subtype", "normal_part") == "normal_part")
                 if normal[-1]:
                     filaments.add(int(pkv.get("extruder") or 0) or extruder)  # 0 = inherit the object's
-            meta[obj.get("id")] = (kv.get("name"), normal, (filaments or {extruder}) | _support_filaments(kv, settings), kv)
+            meta[obj.get("id")] = (
+                kv.get("name"),
+                normal,
+                (filaments or {extruder}) | _support_filaments(kv, settings),
+                kv,
+            )
 
         plates = config.findall("plate")
         plate_settings = [{m.get("key"): m.get("value") for m in plate.findall("metadata")} for plate in plates]
@@ -254,12 +259,15 @@ def load(
                     plate=plate,
                 )
             )
-    return Project(path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates), (w, d))
+    return Project(
+        path, parts, n, locked, fixed, settings, (w, d), plate_settings, object_settings, items, len(plates), (w, d)
+    )
 
 
 def _support_filaments(obj: dict, settings: dict) -> set[int]:
     """Filaments supports print with, when supports are on for this object (its own setting, else the project's).
     0 means "the part's own filament", which is already counted."""
+
     def get(k):
         return obj.get(k, settings.get(k))
 
@@ -313,7 +321,9 @@ def _edit_settings(text: str, edits: dict) -> str:
             entry = f"    {json.dumps(key)}: {_json_value(value, nl)}"
             after = next((k for k in names if k > key), None)
             last = spans[names[-1]][2]
-            ops.append((spans[after][0], spans[after][0], entry + "," + nl) if after else (last, last, "," + nl + entry))
+            ops.append(
+                (spans[after][0], spans[after][0], entry + "," + nl) if after else (last, last, "," + nl + entry)
+            )
         if value is None:
             expected.pop(key, None)
         else:
@@ -343,7 +353,9 @@ def _edit_plates(text: str, plate_edits: dict[int, dict[str, str]]) -> str:
         for key, value in plate_edits[k].items():
             new = xml_escape(value, {'"': "&quot;"})
             block, n = re.subn(
-                rf'(<metadata key="{re.escape(key)}" value=")[^"]*"', lambda m, new=new: f'{m.group(1)}{new}"', block
+                rf'(<metadata key="{re.escape(key)}" value=")[^"]*"',
+                lambda m, new=new: f'{m.group(1)}{new}"',  # type: ignore[misc]  # mypy cannot infer a defaulted lambda
+                block,
             )
             assert n == 1, f"plate {k + 1} has no {key} metadata"
         text = text[:s] + block + text[e:]

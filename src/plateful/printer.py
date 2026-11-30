@@ -22,7 +22,7 @@ TIMEOUT = 600  # seconds; a Bambu CLI run has been seen to hang
 PRIME_TOWER_MARGIN = 3.0
 
 
-def _points(s: str) -> list[tuple[float, float]]:
+def _points(s: str | list[str]) -> list[tuple[float, ...]]:
     """'0x0,325x0,..' or a list of 'XxY' strings -> [(x, y), ..]."""
     items = s.split(",") if isinstance(s, str) else s
     return [tuple(float(v) for v in p.split("x")) for p in items]
@@ -60,7 +60,9 @@ def _preset(name_or_path: str | Path) -> dict:
         path = PRESETS / f"{name_or_path}.toml"
     if not path.is_file():
         names = ", ".join(sorted(p.stem for p in PRESETS.glob("*.toml")))
-        raise ValueError(f"unknown printer {str(name_or_path)!r}: use one of {names}, or the path to a printer .toml file")
+        raise ValueError(
+            f"unknown printer {str(name_or_path)!r}: use one of {names}, or the path to a printer .toml file"
+        )
     return tomllib.loads(path.read_text())
 
 

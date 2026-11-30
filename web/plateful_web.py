@@ -37,7 +37,9 @@ def load_project(src: str, progress=None):
     rows = json.loads(cache.read_text()) if cache.exists() else []
     traced = {key: (shapely.from_wkb(wkb), set(painted), top) for key, wkb, painted, top in rows}
     project = load(src, progress=progress, traced=traced)
-    cache.write_text(json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top] for k, (g, p, top) in traced.items()]))
+    cache.write_text(
+        json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top] for k, (g, p, top) in traced.items()])
+    )
     return project
 
 
@@ -53,12 +55,20 @@ def describe(project) -> dict:
         [_path(affinity.translate(p.footprint.simplify(0.05), -c.x, -c.y)), _colour(colours, min(p.filaments))]
         for p, c in ((p, p.footprint.centroid) for p in project.parts)
     ]
-    before = {"poses": [[p.plate, *_xy(p.footprint.centroid), 0] for p in project.parts],
-              "plates": _plates(plates_before(project, plate_from_settings(s, "both")))}
+    before = {
+        "poses": [[p.plate, *_xy(p.footprint.centroid), 0] for p in project.parts],
+        "plates": _plates(plates_before(project, plate_from_settings(s, "both"))),
+    }
     ids = {p["name"]: p["id"] for p in retarget.printers()}
-    return {"printer": s.get("printer_model") or "", "printer_id": ids.get(s.get("printer_model")),
-            "plate": f"{w:g} × {d:g} mm", "parts": len(project.parts), "plates": project.plate_count,
-            "by_object": by_object(project), "scene": {"w": w, "d": d, "parts": outlines, "before": before}}
+    return {
+        "printer": s.get("printer_model") or "",
+        "printer_id": ids.get(s.get("printer_model")),
+        "plate": f"{w:g} × {d:g} mm",
+        "parts": len(project.parts),
+        "plates": project.plate_count,
+        "by_object": by_object(project),
+        "scene": {"w": w, "d": d, "parts": outlines, "before": before},
+    }
 
 
 def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEARANCE, printer: str | None = None,
@@ -85,11 +95,21 @@ def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEA
         if pl is None:  # not moved
             poses.append([p.plate, *_xy(c), 0])
         else:  # the centre goes where `placed` takes it: turned about the plate origin, then shifted
-            poses.append([pl.plate, *_xy(affinity.translate(affinity.rotate(c, pl.angle, origin=(0, 0)), pl.dx, pl.dy)), round(pl.angle, 2)])
+            poses.append(
+                [
+                    pl.plate,
+                    *_xy(affinity.translate(affinity.rotate(c, pl.angle, origin=(0, 0)), pl.dx, pl.dy)),
+                    round(pl.angle, 2),
+                ]
+            )
     after = plates_after(packing)
     w, d = (after[0][2].width, after[0][2].depth) if after else project.plate_size  # another printer's bed after a move
-    return {"summary": summary, "notes": [_web(n) for n in notes], "plates": plates,
-            "after": {"w": w, "d": d, "poses": poses, "plates": _plates(after)}}
+    return {
+        "summary": summary,
+        "notes": [_web(n) for n in notes],
+        "plates": plates,
+        "after": {"w": w, "d": d, "poses": poses, "plates": _plates(after)},
+    }
 
 
 def _xy(point) -> list[float]:
@@ -99,7 +119,12 @@ def _xy(point) -> list[float]:
 def _plates(plates) -> list:
     """[plate index, parts on it, % of its usable area used, path of its keep-out zones] for each plate in a layout."""
     return [
-        [n - 1, len(parts), round(100 * utilization([f for f, _ in parts], spec)), _path(box(0, 0, spec.width, spec.depth).difference(spec.usable))]
+        [
+            n - 1,
+            len(parts),
+            round(100 * utilization([f for f, _ in parts], spec)),
+            _path(box(0, 0, spec.width, spec.depth).difference(spec.usable)),
+        ]
         for n, parts, spec in plates
     ]
 

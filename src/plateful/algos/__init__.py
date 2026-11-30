@@ -14,6 +14,8 @@ def names() -> list[str]:
 
 
 def get(name: str):
+    # callers check name against names(), this package's own modules
+    # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
     return importlib.import_module(f"{__name__}.{name}")
 
 

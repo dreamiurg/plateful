@@ -39,7 +39,7 @@ from plateful.printer import bambu_binary, plate_from_settings, plate_from_toml,
 from plateful.report import _path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "tests"))
-from make_fixtures import prism, write_stl  # noqa: E402  (tests/ is not a package)
+from make_fixtures import prism, write_stl
 
 BENCH = Path(__file__).parent
 RESULTS = BENCH / "results"
@@ -162,7 +162,10 @@ def bambu_layout(src, parts, usable_area):
 
 def by_object(project) -> bool:
     """As plateful's CLI decides: the project's or any plate's own print sequence."""
-    return "by object" in [project.settings.get("print_sequence"), *(kv.get("print_sequence") for kv in project.plate_settings)]
+    return "by object" in [
+        project.settings.get("print_sequence"),
+        *(kv.get("print_sequence") for kv in project.plate_settings),
+    ]
 
 
 def compare(project, src, budget, saved=None, saved_label="As saved"):
@@ -186,10 +189,14 @@ def compare(project, src, budget, saved=None, saved_label="As saved"):
             share = budget * len(g.parts) / len(project.parts)  # the group's share of the budget, as pack_project gives
             try:
                 m, s = plateful(replace(project, parts=g.parts), gap, share)
-                out["layouts"].append(layout(f"plateful, {gap:g} mm gap [{s:.0f}s]", group_plates(m, m.groups[0]), usable))
+                out["layouts"].append(
+                    layout(f"plateful, {gap:g} mm gap [{s:.0f}s]", group_plates(m, m.groups[0]), usable)
+                )
                 out["nozzle_matched"] = m.groups[0].nozzle
             except (ValueError, RuntimeError) as e:
-                out["layouts"].append(layout(f"plateful, {gap:g} mm gap [failed]", [], usable, [f"{type(e).__name__}: {e}"]))
+                out["layouts"].append(
+                    layout(f"plateful, {gap:g} mm gap [failed]", [], usable, [f"{type(e).__name__}: {e}"])
+                )
         groups.append(out)
     return {**page_frame(base), "plateful_seconds": seconds, "groups": groups}
 
@@ -222,7 +229,7 @@ def slabs(usable) -> list[Polygon]:
     ys = sorted({y for g in polys for _, y in g.exterior.coords})
     x0, _, x1, _ = usable.bounds
     out = []
-    for a, b in zip(ys, ys[1:]):
+    for a, b in itertools.pairwise(ys):
         s = usable.intersection(box(x0, a, x1, b))
         out += [g for g in getattr(s, "geoms", [s]) if isinstance(g, Polygon) and g.area > 0]
     return out
@@ -236,7 +243,11 @@ def guillotine(r: Polygon, rng, lo, hi) -> list[Polygon]:
     length = max(w, h)
     m = max(0.3 * length, lo / 2)
     t = round(rng.uniform(m, length - m) * 2) / 2
-    a, b = (box(x0, y0, x0 + t, y1), box(x0 + t, y0, x1, y1)) if w >= h else (box(x0, y0, x1, y0 + t), box(x0, y0 + t, x1, y1))
+    a, b = (
+        (box(x0, y0, x0 + t, y1), box(x0 + t, y0, x1, y1))
+        if w >= h
+        else (box(x0, y0, x1, y0 + t), box(x0, y0 + t, x1, y1))
+    )
     return guillotine(a, rng, lo, hi) + guillotine(b, rng, lo, hi)
 
 
@@ -252,7 +263,7 @@ def jigsaw(usable, rng) -> list[Polygon]:
     grid = []
     for axis in (0, 1):
         breaks = sorted({c[axis] for c in coords})
-        grid.append([e for a, b in zip(breaks, breaks[1:]) for e in _edges(a, b, rng)] + [breaks[-1]])
+        grid.append([e for a, b in itertools.pairwise(breaks) for e in _edges(a, b, rng)] + [breaks[-1]])
     xe, ye = grid
     cells = {(i, j): box(xe[i], ye[j], xe[i + 1], ye[j + 1])
              for i in range(len(xe) - 1) for j in range(len(ye) - 1)}  # fmt: skip
@@ -400,7 +411,9 @@ def cases(suite, seeds, printer, jobs):
 def _done(case) -> bool:
     try:
         r = json.loads((RESULTS / f"{case['id']}.json").read_text())
-        failed = any(la["label"].startswith("Bambu auto-arrange [failed]") for g in r.get("groups", []) for la in g["layouts"])
+        failed = any(
+            la["label"].startswith("Bambu auto-arrange [failed]") for g in r.get("groups", []) for la in g["layouts"]
+        )
         return "error" not in r and not failed  # a Bambu run that failed (or hung) is retried too
     except (OSError, ValueError):
         return False
@@ -491,10 +504,12 @@ def print_tables(s):
         if r["suite"] != "real":
             continue
         if r["status"] != "ok":
-            print(f"| {r['project'][:40]} | {r['mode']} | {r.get('parts') or ''} | | | | | | | {r['status']}: {r['reason'][:150]} |")
+            print(
+                f"| {r['project'][:40]} | {r['mode']} | {r.get('parts') or ''} | | | | | | | {r['status']}: {r['reason'][:150]} |"
+            )
             continue
         print(f"| {r['project'][:40]} | {r['mode']} | {r['parts']} | {r['saved']} | {r['bambu']} | {r['plateful']} | "
-              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else f"{r['bambu_gap']:.1f}"} | {'; '.join(r['nozzle_flags'])} |")  # fmt: skip
+              f"{r['plateful_2mm']} | {r['area_bound']} | {'' if r['bambu_gap'] is None else format(r['bambu_gap'], '.1f')} | {'; '.join(r['nozzle_flags'])} |")  # fmt: skip
     print("\n| mode | projects | saved | Bambu | plateful | plateful 2 mm | wins / ties / losses | failed | skipped |")
     print("|---|---|---|---|---|---|---|---|---|")
     for mode, t in s["real_totals"].items():
@@ -504,7 +519,9 @@ def print_tables(s):
     print("| family fill% | n | failed | footprint fill | Bambu | plateful |\n|---|---|---|---|---|---|")
     for k, v in sorted(s["synthetic"].items(), key=lambda kv: (kv[1]["family"], kv[1]["fill"])):
         pct = lambda x: "" if x is None else f"{x:.0%}"  # noqa: E731
-        print(f"| {k} | {v['n']} | {v['failed']} | {pct(v['footprint_fill'])} | {pct(v['bambu_one_plate'])} | {pct(v['plateful_one_plate'])} |")
+        print(
+            f"| {k} | {v['n']} | {v['failed']} | {pct(v['footprint_fill'])} | {pct(v['bambu_one_plate'])} | {pct(v['plateful_one_plate'])} |"
+        )
     bad = [r for r in s["cases"] if r["suite"] == "synthetic" and r["status"] != "ok"]
     for r in bad:
         print(f"- {r['case']}: {r['status']}: {r['reason'][:200]}")

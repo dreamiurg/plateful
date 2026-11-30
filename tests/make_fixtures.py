@@ -6,6 +6,7 @@ Needs Bambu Studio (see plateful.printer). Five parts, so a layout can put one o
 (Bambu refuses to slice a project with an empty plate).
 """
 
+import itertools
 import tempfile
 from pathlib import Path
 
@@ -39,7 +40,7 @@ def prism(poly: Polygon) -> np.ndarray:
         tris.append([[*a, 0], [*c, 0], [*b, 0]])
     for ring in [shapely.geometry.polygon.orient(poly).exterior, *shapely.geometry.polygon.orient(poly).interiors]:
         pts = np.array(ring.coords)  # orient(): exterior CCW, holes CW, so walls face out of the solid
-        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        for (x0, y0), (x1, y1) in itertools.pairwise(pts):
             tris.append([[x0, y0, 0], [x1, y1, 0], [x1, y1, HEIGHT]])
             tris.append([[x0, y0, 0], [x1, y1, HEIGHT], [x0, y0, HEIGHT]])
     return np.array(tris)

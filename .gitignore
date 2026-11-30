@@ -5,3 +5,9 @@ __pycache__/
 *.packed.3mf
 *.packed.html
 *.failed.3mf
+.coverage
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+dist/
+.claude/worktrees/

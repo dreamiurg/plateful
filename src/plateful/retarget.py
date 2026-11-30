@@ -70,7 +70,11 @@ def retarget(project: Project, printer: str) -> Project:
 
     # filaments stay; a two-nozzle map has to collapse onto one nozzle, and only Bambu's automatic map can do that
     if t["nozzles"] == 1 and len(s.get("nozzle_diameter")) > 1:
-        manual = [k + 1 for k, kv in enumerate(project.plate_settings) if not kv.get("filament_map_mode", "Auto").startswith("Auto")]
+        manual = [
+            k + 1
+            for k, kv in enumerate(project.plate_settings)
+            if not kv.get("filament_map_mode", "Auto").startswith("Auto")
+        ]
         if not str(s.get("filament_map_mode", "Auto")).startswith("Auto") or manual:
             where = f"plate{'s' * (len(manual) > 1)} {', '.join(map(str, manual))}" if manual else "the project"
             raise ValueError(f"{where} map filaments to nozzles by hand, which {model} (one nozzle) cannot follow: "
@@ -157,21 +161,32 @@ def _towers(s: dict, bed: list[float], before: tuple[float, float]) -> dict:
     def fit(values, size, before):
         # shortcut: the tower's depth taken as its width (as prime_tower_keep_out does), though it is often less
         return [
-            v if float(v) + width <= size or size >= before else f"{max(m, min(float(v) - (before - size), size - width)):g}"
+            v
+            if float(v) + width <= size or size >= before
+            else f"{max(m, min(float(v) - (before - size), size - width)):g}"
             for v in values
         ]
 
-    return {"wipe_tower_x": fit(s["wipe_tower_x"], bed[0], before[0]), "wipe_tower_y": fit(s["wipe_tower_y"], bed[1], before[1])}
+    return {
+        "wipe_tower_x": fit(s["wipe_tower_x"], bed[0], before[0]),
+        "wipe_tower_y": fit(s["wipe_tower_y"], bed[1], before[1]),
+    }
 
 
 def by_layer(project: Project) -> Project:
     """The project switched to by-layer printing: the project's print_sequence and every plate's own one."""
     edits = {"print_sequence": "by layer"} if project.settings.get("print_sequence") == "by object" else {}
-    plates = {k: {"print_sequence": "by layer"} for k, kv in enumerate(project.plate_settings) if kv.get("print_sequence") == "by object"}
+    plates = {
+        k: {"print_sequence": "by layer"}
+        for k, kv in enumerate(project.plate_settings)
+        if kv.get("print_sequence") == "by object"
+    }
     return replace(
         project,
         settings=project.settings | edits,
         plate_settings=[kv | plates.get(k, {}) for k, kv in enumerate(project.plate_settings)],
         edits=project.edits | edits,
-        plate_edits={k: project.plate_edits.get(k, {}) | plates.get(k, {}) for k in set(project.plate_edits) | set(plates)},
+        plate_edits={
+            k: project.plate_edits.get(k, {}) | plates.get(k, {}) for k in set(project.plate_edits) | set(plates)
+        },
     )

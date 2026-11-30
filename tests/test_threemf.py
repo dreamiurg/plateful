@@ -84,12 +84,16 @@ def test_moves_land_where_predicted(layouts):
             assert got[name].footprint.symmetric_difference(footprint).area < 1e-3, name
         out = dict(entries(path))
         assert list(out) == list(original)
-        assert {k for k in out if out[k] != original[k]} == {MODEL, MODEL_SETTINGS} | ({PROJECT_SETTINGS} if n > 1 else set())
+        assert {k for k in out if out[k] != original[k]} == {MODEL, MODEL_SETTINGS} | (
+            {PROJECT_SETTINGS} if n > 1 else set()
+        )
         # every plate added gets the first plate's prime tower spot, the one Plateful packed around
         before, after = json.loads(original[PROJECT_SETTINGS]), json.loads(out[PROJECT_SETTINGS])
         towers = {k: before[k] * n for k in ("wipe_tower_x", "wipe_tower_y")} if n > 1 else {}
         assert after == before | towers
-        assert re.findall(r'plater_id" value="(\d+)"', out[MODEL_SETTINGS].decode()) == [str(i) for i in range(1, n + 1)]
+        assert re.findall(r'plater_id" value="(\d+)"', out[MODEL_SETTINGS].decode()) == [
+            str(i) for i in range(1, n + 1)
+        ]
 
 
 def test_drops_stale_gcode(tmp_path):
@@ -155,7 +159,10 @@ def test_locked_unprintable_and_off_plate_items_stay(layouts, tmp_path):
                 for tag, new in sorted(
                     [
                         (ring, ring.group().replace('printable="1"', 'printable="0"')),
-                        (block, re.sub(r'transform="[^"]*"', 'transform="1 0 0 0 1 0 0 0 1 -1000 -1000 0"', block.group())),
+                        (
+                            block,
+                            re.sub(r'transform="[^"]*"', 'transform="1 0 0 0 1 0 0 0 1 -1000 -1000 0"', block.group()),
+                        ),
                     ],
                     key=lambda t: -t[0].start(),
                 ):
@@ -205,7 +212,11 @@ def rewrite(src, dst, **edits):
 
 def set_item_transform(model, index, transform):
     tag = list(re.finditer(r"<item\b[^>]*>", model))[index]
-    return model[: tag.start()] + re.sub(r'transform="[^"]*"', f'transform="{transform}"', tag.group()) + model[tag.end() :]
+    return (
+        model[: tag.start()]
+        + re.sub(r'transform="[^"]*"', f'transform="{transform}"', tag.group())
+        + model[tag.end() :]
+    )
 
 
 def test_refuses_when_a_new_plate_opens_under_an_off_plate_item(layouts, tmp_path):
@@ -217,7 +228,7 @@ def test_refuses_when_a_new_plate_opens_under_an_off_plate_item(layouts, tmp_pat
     )  # fmt: skip
     p = load(parked)
     assert "block.stl" not in {x.name for x in p.parts}
-    with pytest.raises(ValueError, match="block.stl"):
+    with pytest.raises(ValueError, match=r"block\.stl"):
         save(p, [Placement(keys["l.stl"], 4, 0, 0, 0)], tmp_path / "o.3mf")
     assert not (tmp_path / "o.3mf").exists()
 

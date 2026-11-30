@@ -44,7 +44,6 @@ def test_volumes_union_fills_holes():
     assert shape.area == pytest.approx(SHAPES["ring"].exterior.convex_hull.area, rel=1e-6)
 
 
-
 def test_union_retries_with_snap_rounding(monkeypatch):
     real, grids = footprint._union, []
 

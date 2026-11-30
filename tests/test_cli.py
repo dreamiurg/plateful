@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 from test_threemf import STEP1, X1C, _have_bambu, rewrite, set_item_transform
 
@@ -63,6 +61,8 @@ def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
     p = load(H2D)
     block = next(x.key for x in p.parts if x.name == "block.stl")
     s = 310 / 12  # a 310 mm block: wider than the 300 mm both nozzles reach, inside the left nozzle's 325
-    src = rewrite(H2D, tmp_path / "wide.3mf", model=lambda m: set_item_transform(m, block, f"{s} 0 0 0 {s} 0 0 0 1 0 0 0"))
+    src = rewrite(
+        H2D, tmp_path / "wide.3mf", model=lambda m: set_item_transform(m, block, f"{s} 0 0 0 {s} 0 0 0 1 0 0 0")
+    )
     assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
     assert "only the left nozzle's area" in capsys.readouterr().out

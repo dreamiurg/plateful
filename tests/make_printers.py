@@ -24,7 +24,17 @@ from shapely.geometry import box
 from plateful.printer import _flat_profile, _profiles, _run, bambu_binary
 from plateful.retarget import DATA, STATE_KEYS
 
-META = {"name", "from", "type", "instantiation", "setting_id", "inherits", "include", "description", "compatible_printers"}
+META = {
+    "name",
+    "from",
+    "type",
+    "instantiation",
+    "setting_id",
+    "inherits",
+    "include",
+    "description",
+    "compatible_printers",
+}
 
 
 def flat(kind: str, name: str) -> dict:
@@ -74,7 +84,9 @@ def main() -> None:
     app = re.search(r"BambuStudio-([\d.]+)", help_text)
     capped = {k.replace("cli_safe_", "machine_max_") for p in json.loads((bbl / "cli_config.json").read_text())["printer"].values()
               for k in p.get("machine_limits", {})}  # fmt: skip
-    presets = [f"{m['name']} 0.4 nozzle" for m in json.loads((bbl.parent / "BBL.json").read_text())["machine_model_list"]]
+    presets = [
+        f"{m['name']} 0.4 nozzle" for m in json.loads((bbl.parent / "BBL.json").read_text())["machine_model_list"]
+    ]
     presets = [p for p in presets if (bbl / "machine" / f"{p}.json").is_file()]
     machines = {p: flat("machine", p) for p in presets}
     machine_keys = set().union(*machines.values()) - META | {"printer_settings_id"}
@@ -109,7 +121,9 @@ def main() -> None:
             procs = {n: {k: v[k] for k in sorted(process_keys) if k in v} for n, v in settings.items()}
             n_variants = len(s["print_extruder_variant"])
             if n_variants > 2:  # long enough that a list of that length is a per-variant value, not a coincidence
-                out["variant_keys"] |= {k for k, v in procs[default].items() if isinstance(v, list) and len(v) == n_variants}
+                out["variant_keys"] |= {
+                    k for k, v in procs[default].items() if isinstance(v, list) and len(v) == n_variants
+                }
             pts = [[float(v) for v in p.split("x")] for p in machine["printable_area"]]
             xs, ys = [p[0] for p in pts], [p[1] for p in pts]
             label = lambda n: n.split(" @")[0]  # noqa: E731
