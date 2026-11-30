@@ -1,6 +1,7 @@
 [project]
 name = "plateful"
-version = "1.1.2"
+# Releases take their version from the git tag (.github/workflows/release.yml); this is what a source checkout reports
+version = "0.0.0"
 description = "Re-pack the parts of a Bambu Studio project onto fewer build plates, by their true outlines"
 readme = "README.md"
 license = "MIT"
