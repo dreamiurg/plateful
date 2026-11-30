@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/dreamiurg/plateful/compare/v1.1.2...v1.2.0) (2026-11-30)
+
+
+### Features
+
+* ballpark print time without a slicer, shown on the result screen ([#14](https://github.com/dreamiurg/plateful/issues/14)) ([65bd753](https://github.com/dreamiurg/plateful/commit/65bd753423882809856ec619ad540e43aa5a2025))
+
+
+### Bug Fixes
+
+* **web:** darker part colour in the light theme so parts read on the plate ([#15](https://github.com/dreamiurg/plateful/issues/15)) ([35b003c](https://github.com/dreamiurg/plateful/commit/35b003c4bdfb09a8fcc7148ee7af514f10eaaa03))
+* **web:** name links home, GitHub is labelled, the command wraps, and Cancel becomes a stop that keeps the layout ([#12](https://github.com/dreamiurg/plateful/issues/12)) ([b73bfaa](https://github.com/dreamiurg/plateful/commit/b73bfaa234d487111692cb79fcc91719241c2354))
+
 ## 1.1.2 (2026-11-30)
 
 
