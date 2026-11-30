@@ -88,7 +88,8 @@ def prime_tower_keep_out(settings: dict, plate_index: int) -> Polygon | None:
     w = float(settings["prime_tower_width"])
     m = PRIME_TOWER_MARGIN
     # shortcut: depth taken as equal to the width; the real depth depends on filament count and purge volume and is
-    # only known after slicing. Upgrade by reading the tower size from a slice (bambu_check) when packing gets tight.
+    # only known after slicing (27 mm seen for a 20 mm wide tower). Upgrade by reading the tower size from a slice
+    # (bambu_check) when packing gets tight.
     return box(x - m, y - m, x + w + m, y + w + m)
 
 
