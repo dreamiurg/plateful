@@ -1,4 +1,5 @@
 import sys
+from dataclasses import replace
 
 import pytest
 from shapely.geometry import Point, Polygon, box
@@ -49,6 +50,17 @@ def test_keepout_respected_and_overflow_spills():
     assert check(parts, plate, result) == {0, 1}
     for p, q in zip(parts, sorted(result, key=lambda q: q.key)):
         assert placed(p, q).distance(keepout) >= 1.0 - 1e-6
+
+
+def test_a_concave_part_does_not_reach_around_a_keep_out():
+    # Bambu Studio tests a part's convex hull against the exclusion zone, so an arch may not stand over a keep-out,
+    # though its outline is 5 mm clear of it
+    keepout = box(40, 0, 60, 20)
+    plate = replace(square_plate(100, keepout), exclusion=keepout)
+    arch = part(0, Polygon([(0, 0), (20, 0), (20, 25), (70, 25), (70, 0), (90, 0), (90, 40), (0, 40)]))
+    assert validate([arch], [Placement(0, 0, 0, 5, 1)], plate, 2.0)
+    (q,) = pack([arch], plate, time_budget=0.5)
+    assert placed(arch, q).convex_hull.disjoint(keepout)
 
 
 def test_validate_rejects_bad_layouts():

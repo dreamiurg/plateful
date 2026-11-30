@@ -31,6 +31,9 @@ class PlateSpec:
     width: float
     depth: float
     usable: Polygon | MultiPolygon  # plate rectangle minus keep-out zones
+    # The printer's bed exclusion zones. Bambu Studio tests a part's convex hull against them, not its outline ("too
+    # close to exclusion area"), so a concave part may not reach around one.
+    exclusion: Polygon | MultiPolygon = Polygon()  # noqa: RUF009 - a geometry is immutable, one shared default is safe
 
 
 @dataclass(frozen=True)

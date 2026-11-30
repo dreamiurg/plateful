@@ -8,6 +8,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from shapely import union_all
 from shapely.geometry import Polygon, box
 
 from plateful.model import PlateSpec
@@ -43,7 +44,7 @@ def _plate(plate: Polygon, keep_out: list[Polygon], reach: list[Polygon], nozzle
     for a in areas:
         usable = usable.intersection(a)
     x0, y0, x1, y1 = plate.bounds
-    return PlateSpec(width=x1 - x0, depth=y1 - y0, usable=usable)
+    return PlateSpec(width=x1 - x0, depth=y1 - y0, usable=usable, exclusion=union_all(keep_out))
 
 
 def plate_from_settings(settings: dict, nozzle: str = "both") -> PlateSpec:

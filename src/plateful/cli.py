@@ -76,7 +76,7 @@ def pack_project(
 
     def plate_for(nz: str, tower) -> PlateSpec:
         p = plate_from_toml(config, nz) if config else plate_from_settings(project.settings, nz)
-        return p if tower is None else PlateSpec(p.width, p.depth, p.usable.difference(tower))
+        return p if tower is None else replace(p, usable=p.usable.difference(tower))
 
     if config and ((p := plate_for(nozzle, None)).width, p.depth) != tuple(project.plate_size):
         raise ValueError(
