@@ -5,7 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plateful: the same 3D prints on fewer build plates</title>
 <meta name="description" content="Open-source plate optimizer for Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.">
-<link rel="icon" href="data:,">
+<link rel="canonical" href="https://dreamiurg.net/plateful/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dreamiurg.net/plateful/">
+<meta property="og:title" content="Plateful: the same 3D prints on fewer build plates">
+<meta property="og:description" content="Open-source plate optimizer for Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.">
+<meta property="og:image" content="https://dreamiurg.net/plateful/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A desk organizer's parts on 6 build plates from Bambu Studio's auto-arrange and on 4 plates from Plateful">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="A desk organizer's parts on 6 build plates from Bambu Studio's auto-arrange and on 4 plates from Plateful">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Plateful",
+ "description": "Open-source plate optimizer for Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.",
+ "url": "https://dreamiurg.net/plateful/", "codeRepository": "https://github.com/dreamiurg/plateful",
+ "programmingLanguage": "Python", "license": "https://opensource.org/licenses/MIT", "image": "https://dreamiurg.net/plateful/og.png",
+ "author": {"@type": "Person", "name": "Dmytro Gaivoronsky", "url": "https://dreamiurg.net/"}}
+</script>
 <script>try { const t = localStorage.getItem("plateful-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
   /* Barlow, self-hosted: text in the regular width, counts and headings in the semi-condensed one */
@@ -127,6 +145,7 @@
   .ways dt { color: var(--strong); font-weight: 600; }
   .ways dd { margin: 2px 0 0; color: var(--muted); }
   @media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } }
+  .home { margin-top: 40px; color: var(--muted); font-size: 14px; }
   .cmd { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
   .cmd code { flex: 1; min-width: 0; padding: 5px 0; overflow-wrap: anywhere; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; } /* wraps: no scrolling to read it */
   .cmd code span { display: inline-block; max-width: 100%; }
@@ -284,6 +303,8 @@
           <dd><a href="https://github.com/dreamiurg/plateful">github.com/dreamiurg/plateful</a>, MIT license.</dd></div>
       </dl>
     </section>
+    <p class="home">Made by <a href="https://dreamiurg.net/projects/?utm_source=plateful&amp;utm_medium=home-link">@dreamiurg</a>
+      · <a href="https://ko-fi.com/dreamiurg">Buy me a coffee</a></p>
   </section>
 
   <!-- Review, Packing, Result -->
