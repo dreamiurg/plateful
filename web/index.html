@@ -36,14 +36,12 @@
   #filename { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the wizard's steps, passive: done (a check, quieter) › current (highlighted) › to come (muted) */
   .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 13px; }
-  .steps li { counter-increment: s; display: flex; align-items: center; white-space: nowrap; color: var(--muted); }
+  .steps li { display: flex; align-items: center; white-space: nowrap; color: var(--muted); }
   .steps li + li::before { content: ""; width: 6px; height: 6px; margin: 0 10px 0 6px; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .7; }
-  .steps .pill { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; }
-  .steps .pill::before { content: counter(s); display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
-  .steps li.done .pill::before { content: "✓"; border-color: transparent; background: var(--raised); color: var(--accent); }
+  .steps .pill { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; }
+  .steps li.done .pill::before { content: "✓"; color: var(--accent); font-weight: 700; }
   .steps li[aria-current="step"] { color: var(--fg); font-weight: 600; }
-  .steps li[aria-current="step"] .pill { background: var(--raised); }
-  .steps li[aria-current="step"] .pill::before { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .steps li[aria-current="step"] .pill { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
   #step-short { display: none; margin: 0 auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
   #step-short b { color: var(--fg); }
   .icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
@@ -67,6 +65,9 @@
   .btn.big { min-height: 48px; padding: 0 20px; font-size: 16px; }
   .btn.wide { width: 100%; }
   .btn:disabled { background: transparent; border-style: dashed; color: var(--muted); cursor: not-allowed; filter: none; }
+  .btn.small { min-height: 32px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+  .dl { display: grid; gap: 6px; min-width: 0; }
+  .dl #download-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
   .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 
   main { position: relative; flex: 1; overflow: auto; min-height: 0;
@@ -169,7 +170,7 @@
   .kept { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
   .count { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
   #notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
-  #download { overflow-wrap: anywhere; text-align: center; padding-top: 8px; padding-bottom: 8px; }
+  #download { white-space: nowrap; }
 
   /* plate viewer */
   /* the Before / After control (or a caption) centred over the plates; its top lines up with the panel's */
@@ -203,6 +204,7 @@
     <li data-step="download"><span class="pill">Download</span></li>
   </ol>
   <p id="step-short"></p>
+  <button id="open-header" class="btn small another" type="button" hidden>Open another file</button>
   <button id="theme" class="icon" type="button" aria-label="Switch to light theme">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
   </button>
@@ -288,19 +290,20 @@
         <div id="kept" class="kept hint" hidden></div>
         <div id="pack-error" class="notice error" role="alert" hidden></div>
         <button id="pack" class="btn primary big wide" type="button">Pack</button>
-        <div class="links"><button class="link another" type="button">Open another file</button></div>
+        <button class="btn wide another" type="button">Open another file</button>
       </div>
       <div id="pack-slot"></div>
       <div id="result" class="field" style="gap:14px" hidden>
         <p class="count" id="count"></p>
         <p id="gain"></p>
         <ul id="notes" hidden></ul>
-        <a id="download" class="btn primary big wide"></a>
-        <button id="longer" class="btn big wide" type="button" hidden>Try a longer search</button>
-        <div class="links">
-          <button id="again" class="link" type="button">Change settings and pack again</button>
-          <button class="link another" type="button">Open another file</button>
+        <div class="dl">
+          <a id="download" class="btn primary big wide">Download result</a>
+          <p id="download-name" class="hint"></p>
         </div>
+        <button id="longer" class="btn wide" type="button" hidden>Try a longer search</button>
+        <button id="again" class="btn wide" type="button">Change settings and pack again</button>
+        <button class="btn wide another" type="button">Open another file</button>
       </div>
     </aside>
     <section id="viewer" aria-label="Plates">
@@ -388,8 +391,9 @@
       if (i === at) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    $("step-short").replaceChildren(`Step ${at + 1} of ${steps.length} · `, Object.assign(document.createElement("b"), { textContent: steps[at].textContent }));
+    $("step-short").replaceChildren(Object.assign(document.createElement("b"), { textContent: steps[at].textContent }), ` · step ${at + 1} of ${steps.length}`);
     $("filename").hidden = !file;
+    $("open-header").hidden = !["review", "result"].includes(page); // while a project is open and nothing runs
     $("filename").textContent = file?.name ?? "";
     if (work) { paintPanel(); paintViewer(); }
     if (page !== "welcome") $("open-error").hidden = true;
@@ -429,8 +433,9 @@
       : "This project is already packed tightly. A longer search sometimes finds a tighter layout.";
     $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: sentence(n) })));
     $("notes").hidden = !res.notes.length;
-    $("download").hidden = !useful;
-    $("download").textContent = `Download ${res.filename}`;
+    $("download").parentElement.hidden = !useful;
+    $("download-name").textContent = res.filename;
+    $("download-name").title = res.filename;
     $("longer").hidden = diff !== 0 || seconds() >= 90;
   }
 
@@ -795,7 +800,7 @@
         stopTimer();
         view = "after";
         go("result");
-        (!$("download").hidden ? $("download") : $("longer").hidden ? $("again") : $("longer")).focus();
+        (!$("download").parentElement.hidden ? $("download") : $("longer").hidden ? $("again") : $("longer")).focus();
       } else paintViewer();
     },
   };
