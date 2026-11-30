@@ -26,12 +26,13 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from run import CLI, FAMILIES, by_object, pooled_copy, puzzle, real_id
+
 from plateful import algos, threemf
 from plateful.cli import DEFAULT_CLEARANCE, pack_project
 from plateful.model import Part
 from plateful.pack import pack
 from plateful.printer import plate_from_toml
-from run import CLI, FAMILIES, by_object, pooled_copy, puzzle, real_id
 
 BENCH = Path(__file__).parent
 FILLS = {"quick": (70, 80, 90), "full": (60, 70, 80, 90, 100)}
@@ -64,13 +65,13 @@ def load_project(inst: dict, cache: Path):
     src = Path(inst["path"]).expanduser()
     f = cache / f"{hashlib.md5(src.read_bytes()).hexdigest()}-{inst['mode']}.pkl"
     if f.exists():  # pickle is safe here: the cache holds only files this script wrote; never point --cache elsewhere
-        return pickle.loads(f.read_bytes())
+        return pickle.loads(f.read_bytes())  # nosemgrep: python.lang.security.deserialization.pickle.avoid-pickle
     with tempfile.TemporaryDirectory() as d:
         project = threemf.load(pooled_copy(src, Path(d) / "pooled.3mf") if inst["mode"] == "pooled" else src)
     project = None if by_object(project) else project
     cache.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_bytes(pickle.dumps(project))
+    tmp.write_bytes(pickle.dumps(project))  # nosemgrep: python.lang.security.deserialization.pickle.avoid-pickle
     os.replace(tmp, f)
     return project
 
@@ -151,7 +152,9 @@ def report(runs: dict[str, dict], insts: list[dict], baseline: str, results: Pat
                      "mean_s": sum(times) / len(times) if times else 0, "wtl": wtl})  # fmt: skip
     rows.sort(key=lambda r: (r["failed"], r["real_plates"], -sum(r["share"].values()), r["least_area"]))
     fills = list(rows[0]["share"]) if rows else []
-    print(f"\n## Ranking (baseline {baseline}; budget {runs[names[0]]['time']:g} s per instance, seed {CLI.get_default('seed')})\n")
+    print(
+        f"\n## Ranking (baseline {baseline}; budget {runs[names[0]]['time']:g} s per instance, seed {CLI.get_default('seed')})\n"
+    )
     print("| rank | algo | real plates | failed | " + " | ".join(f"1 plate @{f}%" for f in fills)
           + " | least-filled area mm2 | mean s | W / T / L vs baseline |")  # fmt: skip
     print("|---|---|---|---|" + "---|" * len(fills) + "---|---|---|")
@@ -182,7 +185,9 @@ def report(runs: dict[str, dict], insts: list[dict], baseline: str, results: Pat
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--algos", required=True, help=f"comma-separated, from: {', '.join(algos.names())}")
-    ap.add_argument("--time", type=float, default=CLI.get_default("time"), help="seconds per instance (default %(default)s)")
+    ap.add_argument(
+        "--time", type=float, default=CLI.get_default("time"), help="seconds per instance (default %(default)s)"
+    )
     ap.add_argument("--seeds", type=int, default=3, help="puzzles per family and fill level (quick uses at most 2)")
     ap.add_argument("--jobs", type=int, default=1, help="instances in parallel (default 1, for fair timing)")
     ap.add_argument("--set", choices=["quick", "full"], default="quick", dest="which")
@@ -202,7 +207,11 @@ def main():
         print(f"{a}: {len(insts)} instances, {args.time:g} s each, {args.jobs} job(s)", flush=True)
         start, load_start = time.monotonic(), os.getloadavg()[0]
         with ProcessPoolExecutor(args.jobs) as ex:
-            out = list(ex.map(run_one, insts, itertools.repeat(a), itertools.repeat(args.time), itertools.repeat(str(args.cache))))
+            out = list(
+                ex.map(
+                    run_one, insts, itertools.repeat(a), itertools.repeat(args.time), itertools.repeat(str(args.cache))
+                )
+            )
         runs[a] = {"algo": a, "set": args.which, "time": args.time, "seeds": args.seeds, "jobs": args.jobs,
                    "load_start": load_start, "load_end": os.getloadavg()[0], "wall": round(time.monotonic() - start),
                    "results": {i["id"]: r for i, r in zip(insts, out)}}  # fmt: skip

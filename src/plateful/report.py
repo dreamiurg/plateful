@@ -60,7 +60,9 @@ def write_report(path, title: str, summary: str, notes: list[str], before, after
     """`before` and `after` are [(plate number, [(footprint, filament)], PlateSpec)]; `colours` are the project's
     filament_colour values, filament 1 first."""
     used = sorted({k for _, parts, _ in [*before, *after] for _, k in parts})
-    legend = "".join(f'<span><i class="sw" style="background:{_colour(colours, k)}"></i>Filament {k}</span>' for k in used)
+    legend = "".join(
+        f'<span><i class="sw" style="background:{_colour(colours, k)}"></i>Filament {k}</span>' for k in used
+    )
     legend += '<span><i class="sw" style="background:var(--no)"></i>No parts here: keep-out zone, prime tower or beyond the nozzle\'s reach</span>'
 
     def column(heading, plates):

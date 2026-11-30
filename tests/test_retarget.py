@@ -34,7 +34,7 @@ def test_move_rewrites_printer_and_process_and_keeps_filaments(tmp_path):
     assert q.plate_size == (180, 180) and {p.name for p in q.parts} == {p.name for p in load(X1C).parts}
     for p in q.parts:  # placed on the A1 mini's bed, not the X1C's
         x0, y0, x1, y1 = p.footprint.bounds
-        assert 0 <= x0 and 0 <= y0 and x1 <= 180 and y1 <= 180, p.name
+        assert x0 >= 0 and y0 >= 0 and x1 <= 180 and y1 <= 180, p.name
 
 
 def test_move_to_two_nozzles_sets_nozzle_state_and_per_nozzle_flushing(tmp_path):
@@ -70,7 +70,7 @@ def test_refuses_a_part_too_big_or_too_tall_for_the_target(tmp_path, capsys):
         # 322 mm: under the H2D's 325 mm, over its left nozzle's 320 mm
         ("nozzle", "h2d", "1 0 0 0 1 0 0 0 80.5 100 100 0", "up to 320 mm with every nozzle"),
     ]:
-        src = rewrite(X1C, tmp_path / f"{name}.3mf", model=lambda m: set_item_transform(m, block, transform))
+        src = rewrite(X1C, tmp_path / f"{name}.3mf", model=lambda m: set_item_transform(m, block, transform))  # noqa: B023 - called now
         assert pack(src, tmp_path / f"{name}.out.3mf", "--printer", printer) == 1
         err = capsys.readouterr().err
         assert "block.stl" in err and why in err
@@ -105,7 +105,10 @@ def test_by_layer_switches_the_project_and_its_plates(tmp_path, capsys):
 def test_settings_edits_keep_other_lines_byte_for_byte():
     text = '{\r\n    "a": "1",\r\n    "c": [\r\n        "x"\r\n    ],\r\n    "e": "5"\r\n}\r\n'
     out = _edit_settings(text, {"c": ["y", "z"], "b": [], "e": None, "f": "6"})
-    assert out == '{\r\n    "a": "1",\r\n    "b": [],\r\n    "c": [\r\n        "y",\r\n        "z"\r\n    ],\r\n    "f": "6"\r\n}\r\n'
+    assert (
+        out
+        == '{\r\n    "a": "1",\r\n    "b": [],\r\n    "c": [\r\n        "y",\r\n        "z"\r\n    ],\r\n    "f": "6"\r\n}\r\n'
+    )
     text = '{\n    "b": "1",\n    "d": "2",\n    "f": "3"\n}\n'  # a first and a middle key; two inserts at one spot
     out = _edit_settings(text, {"d": None, "a": "0", "e": "y", "c": "x", "b": "9"})
     assert out == '{\n    "a": "0",\n    "b": "9",\n    "c": "x",\n    "e": "y",\n    "f": "3"\n}\n'

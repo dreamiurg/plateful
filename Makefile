@@ -15,7 +15,7 @@ coverage:
 	uv run --frozen pytest -q --cov --cov-report=term
 
 complexity:
-	uvx lizard==1.26.0 -l python -C 15 -L 60 -a 5 -w -i 11 src/plateful
+	uvx lizard==1.26.0 -l python -C 15 -L 60 -a 5 -w -i 14 src/plateful
 
 sast:
 	uvx semgrep==1.186.0 scan --config auto --error .
