@@ -1,0 +1,56 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Hobbyists with Bambu Lab printers and no software background. They have a multi-plate project (often downloaded from MakerWorld) open in Bambu Studio and want to print it on fewer plates. Many arrive from a community link with no file at hand and decide in seconds whether the tool is worth trying.
+
+## Product Purpose
+
+Plateful re-packs the parts of a Bambu Studio project (.3mf) onto fewer build plates and saves a new project with the same colours and settings. Success: the visitor sees what it does without reading, drops a file, and downloads a packed copy they can slice.
+
+## Positioning
+
+It packs by each part's true outline, so parts slide and turn into the spaces inside and between other parts. Bambu Studio's and Orca Slicer's auto-arrange cannot do that. It runs in the browser tab; the file is never uploaded.
+
+## Operating Context
+
+- Flow: open a .3mf, pack, compare before and after, download, slice in Bambu Studio.
+- The same engine is a command-line tool (`plateful`), faster and with more options; the site is the convenient way in.
+- The site is a functional tool page in the manner of printfins.com: a toolbar with the key actions on top, the workspace below.
+
+## Capabilities and Constraints
+
+- Reads the printer, plates and part outlines from the project; can set the packed copy up for another Bambu Lab printer; can switch a by-object project to by-layer.
+- Static site on GitHub Pages; Python runs under Pyodide in a worker (about 24 MB on first use); big projects take tens of seconds to read.
+- The original file is never changed.
+
+## Brand Commitments
+
+- Name in prose: "Plateful" (the command and package stay `plateful`).
+- Voice: calm, provide value, no hype. Honest numbers: about one plate in four saved where parts can fit together; about half of projects are already tight.
+- The owner likes the current overall style (dark, functional tool); improvements are to typography, layout and details, not a new identity.
+- An animated demonstration tells the story better than text: the first screen leads with real parts being packed by Orca Slicer, Bambu Studio and Plateful.
+- Not to be used as the example: the Settlers of Catan board. Not to be claimed: a run time, or that it never needs more plates than Bambu Studio.
+
+## Evidence on Hand
+
+- `docs/images/demo-three-way.json` and `.gif`: Dummy 13 at 200%, 55 parts, Orca Slicer 2 plates, Bambu Studio 2, Plateful 1, all at 2 mm (measured).
+- Benchmark of 28 Nov 2026: 33 real projects, 15 on fewer plates (94 to 72), 18 unchanged.
+- No sample project that is ours to ship on the site yet.
+
+## Product Principles
+
+1. Show, don't tell: the demo and the user's own plates carry the message.
+2. One obvious next action on every screen.
+3. Honest about what it saves and when it doesn't.
+4. The user's file is theirs: nothing uploaded, original untouched.
+
+## Accessibility & Inclusion
+
+WCAG AA contrast in both themes; keyboard operable; motion respects prefers-reduced-motion.
