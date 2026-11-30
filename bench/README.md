@@ -3,7 +3,7 @@
 How good are Plateful's layouts? Each case lays out the same parts three ways and measures them:
 - as saved: a designer's or owner's hand layout;
 - Bambu Studio's own auto-arrange, through its CLI, which runs the same global arrange as the GUI button;
-- Plateful, through `plateful.cli.pack_project`, the code the command runs, with the command's defaults.
+- Plateful, with the command's defaults. A real project as it is goes through `plateful.cli.pack_and_save`, the command's whole run, and Bambu Studio then slices the file it wrote. Pooled copies and puzzles go through `plateful.cli.pack_project` and are compared as layouts.
 
     uv run python bench/run.py                         # both suites, from where the last run stopped
     uv run python bench/run.py --suite all --force     # everything from scratch
@@ -17,6 +17,7 @@ How good are Plateful's layouts? Each case lays out the same parts three ways an
 
 - `--jobs` sets the number of cases run in parallel. The default is 4, or fewer on a small machine.
 - Results go to `bench/results/{real,synthetic}/<case>.json` plus `bench/results/summary.json`. The tables are printed at the end.
+- Each real project's packed file and its report are kept beside its result (`<case>.3mf`, `<case>.html`). They are sliced one at a time after all packing, so the slicer does not shorten a timed search.
 - A case whose JSON exists without an `error` key is skipped, unless you pass `--force`.
 - It needs Bambu Studio (see `plateful.printer.bambu_binary`).
 
@@ -28,7 +29,7 @@ How good are Plateful's layouts? Each case lays out the same parts three ways an
   - It groups parts by filament set, including painted and support filaments.
   - It keeps a group that mixes filaments clear of the prime tower.
   - On the H2D, a group that does not fit where both nozzles reach falls back to one nozzle's area. Such rows are flagged with the nozzle area used, because Bambu's layout may not use that strip.
-- **Valid layouts:** `pack` raises on any invalid layout, so every Plateful layout that appears passed its exact-geometry check.
+- **Valid layouts:** `pack` raises on any invalid layout, so every Plateful layout that appears passed its exact-geometry check. That check is Plateful's own: the `sliced` column is Bambu Studio's verdict on the file.
 
 ## Suites
 
@@ -62,6 +63,8 @@ Fill levels 50-100 % drop random pieces until the kept pieces cover that share o
 - **area bound**: ceil(summed footprint area / usable area). This is a lower bound, not a target: it ignores shape and gaps.
 - **fill** per plate: footprint area / usable area. The usable area is the project plate's both-nozzle area, the same for every layout of a case.
 - **bbox area**: the bounding box of each plate's parts, smaller being tighter. When plate counts tie, compare it on the least-filled plate.
+- **left as it is**: a plate Plateful does not touch (a part on it prints with supports, for one) gets no Bambu run and counts the same on both sides. A project where every plate is left is kept out of wins, ties and losses and counted on its own.
+- **sliced**: Bambu Studio's verdict on the packed file, for real projects as they are, at the 2 mm gap. `ok` means every plate sliced. When a file fails, the original is sliced too and its verdict stands beside it: some projects fail on their own. The like-for-like run at Bambu's wider gap is compared as a layout and is not sliced.
 - **status**: a case or group that raises is a `failed` row with its reason. Totals say how many projects they cover.
 
 ## Results page
