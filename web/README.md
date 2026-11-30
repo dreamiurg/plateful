@@ -52,9 +52,12 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
 The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to choose from. Gap is `--clearance` (default 2 mm, up to
-50 mm on the page); at the default a project that prints by object is refused, as on the command line. Not on the
-web: `--verify` and `--open` (they need Bambu Studio), a folder of STL files, `--config`, `--rotation-step`,
-`--nozzle`, `--seed` and `--algo`.
+50 mm on the page). Printer is `--printer`: a type-to-search list of the printers Plateful can set a copy up for,
+starting at the file's own; only a different choice is passed on, and the result draws the new bed at the same scale
+as the old. A project that prints by object shows a notice: "Switch to by layer" is `--by-layer`; "Keep by object"
+packs with the Gap you set, and at the default Gap is refused, as on the command line. Not on the web: `--verify` and
+`--open` (they need Bambu Studio), a folder of STL files, `--config`, `--rotation-step`, `--nozzle`, `--seed` and
+`--algo`.
 
 The Pyodide version is pinned in `worker.js`, `node-check.mjs`'s usage line and `pages.yml`: change all three
 together.
