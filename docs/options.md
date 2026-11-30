@@ -10,7 +10,7 @@
 
 If you run Plateful through `uvx`, put the options after the file name:
 
-    uvx --from git+https://github.com/dreamiurg/plateful plateful your-project.3mf --clearance 10
+    uvx plateful your-project.3mf --clearance 10
 
 | Option | Default | What it does |
 |---|---|---|
