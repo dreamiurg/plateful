@@ -81,8 +81,8 @@ def describe(project) -> dict:
 
 def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEARANCE, printer: str | None = None,
          by_layer: bool = False) -> dict:  # fmt: skip
-    """Pack into `out` with `gap` mm between parts; return the summary, the notes, the plate count and the packed
-    layout (poses in `describe`'s part order, and its plates on the bed the parts go on). `printer` (a name or id
+    """Pack into `out` with `gap` mm between parts; return the summary, the notes, the plate count, the plates left
+    as they are, and the packed layout (poses in `describe`'s part order, and its plates on the bed the parts go on). `printer` (a name or id
     from printers(); None: the file's own) writes the packed copy for that printer; `by_layer` switches a by-object
     project to by-layer printing. Raises ValueError for projects Plateful refuses."""
     # the default gap goes in as None, so a by-object project is refused as on the command line
@@ -116,6 +116,8 @@ def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEA
         "summary": summary,
         "notes": [_web(n) for n in notes],
         "plates": plates,
+        # 1-based plates left as they are (parts with supports, or packing that would take more plates)
+        "left": sorted(g.plates[0] + 1 for g in packing.groups if isinstance(g.key, tuple) and g.key[0] == "stay"),
         "after": {"w": w, "d": d, "poses": poses, "plates": _plates(after)},
     }
 

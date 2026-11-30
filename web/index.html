@@ -544,6 +544,7 @@
       diff > 0 ? `${plural(diff, "plate")} fewer, ${changed ? `${changed}.` : "same gap and printer."}`
       : diff < 0 ? `${plural(-diff, "more plate")}${changed ? `, ${changed}` : ""}: the parts need more room.`
       : changed ? `The same number of plates, ${changed}.`
+      : res.left?.length ? `${res.left.length >= res.plates ? "Every plate is left as it is" : res.left.length > 1 ? `${res.left.length} plates are left as they are` : "1 plate is left as it is"}. The details below say why.`
       : "This project is already packed tightly. A longer search sometimes finds a tighter layout.";
     if (res.phase === "first") $("gain").textContent += " You stopped the search early; packing again may save more.";
     $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: sentence(n) })));
@@ -569,7 +570,7 @@
     $("download").parentElement.hidden = !useful;
     $("download-name").textContent = res.filename;
     $("download-name").title = res.filename;
-    $("longer").hidden = diff !== 0 || seconds() >= 90;
+    $("longer").hidden = diff !== 0 || seconds() >= 90 || res.left?.length >= res.plates;  // nothing was packed: no search to lengthen
   }
 
   // ---- plate scenes: plates in a grid of slots, at one scale; each part one path whose transform is its pose. A new
