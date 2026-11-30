@@ -142,6 +142,18 @@
   .select-like { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 0 12px;
                  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
   .select-like::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); opacity: .6; }
+  /* the printer picker: a combobox, type to filter by name or id */
+  .combo { position: relative; }
+  .combo::after { content: ""; position: absolute; right: 14px; top: 14px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+  .combo input { width: 100%; min-height: 38px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; text-overflow: ellipsis; }
+  .combo ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow: auto; margin: 0; padding: 4px; list-style: none;
+              border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px #0005; }
+  .combo li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+  .combo li small { color: var(--muted); white-space: nowrap; }
+  .combo li[aria-selected="true"] { background: var(--raised); outline: 1px solid var(--accent); outline-offset: -1px; }
+  .combo li.chosen { font-weight: 600; }
+  .combo li.chosen::before { content: "✓"; margin-right: -4px; color: var(--accent); }
+  .combo li.none { color: var(--muted); cursor: default; }
   .unit { display: flex; align-items: center; gap: 8px; color: var(--muted); }
   .unit input { width: 90px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
   .seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
@@ -239,16 +251,20 @@
     <aside class="panel" aria-label="Settings and result">
       <div id="setup" class="field" style="gap:16px">
         <div class="field">
-          <span class="label" id="printer-label">Printer</span>
-          <!-- shortcut: read-only until the printer picker lands; one element, so a combobox can replace it -->
-          <div id="printer" class="select-like" role="textbox" aria-readonly="true" tabindex="0" aria-labelledby="printer-label"></div>
-          <span class="hint">From your project: the plate size and keep-out zones come from it.</span>
+          <label class="label" id="printer-label" for="printer">Printer</label>
+          <div class="combo">
+            <input id="printer" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="printer-list"
+                   aria-describedby="printer-hint" autocomplete="off" spellcheck="false">
+            <ul id="printer-list" role="listbox" aria-labelledby="printer-label" hidden></ul>
+          </div>
+          <span id="printer-hint" class="hint"></span>
         </div>
         <div id="byobject" class="notice warn" hidden>
-          <p><strong>This project prints by object, which needs a wide gap for the print head.</strong> Switch to by layer to pack tighter.</p>
-          <p>If you want fewer plates, switch to by layer: all parts print together, layer by layer, and can sit close; if one
-            comes loose it can spoil its neighbours. If you want a failure to spoil only one part, keep by object and set a
-            wide gap. Your original file is not changed.</p>
+          <p><strong id="byobject-what"></strong> By object needs a wide gap for the print head.</p>
+          <p>If you want the tightest packing, switch to by layer: all parts print together, layer by layer, and can sit
+            close; if one comes loose it can spoil its neighbours. If you'd rather keep printing one part at a time, keep by
+            object: parts need a wide gap for the print head, so set the gap below to match. Your original file is not
+            changed.</p>
           <div class="actions">
             <button id="by-layer" class="btn" type="button">Switch to by layer</button>
             <button id="by-object" class="btn" type="button">Keep by object</button>
@@ -315,6 +331,8 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  // Plateful's messages are command-line lines: capital first letter and a full stop on the page
+  const sentence = (t) => t && t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".");
 
   // ---- state. Pages: welcome → opening → review ⇄ packing → result; Cancel and errors go back one page
   let page = "welcome";
@@ -323,8 +341,12 @@
   let proj = null;          // what describe() said about it
   let res = null;           // the last packing: {phase, plates, summary, notes, after, file, filename}
   let view = "before";      // which layout the viewer shows when there is a packing
-  let byLayer = null;       // the by-object choice; TODO: pass to pack() once the Python side takes by_layer
+  let byLayer = null;       // the by-object choice: true switches the packed copy to by layer, false keeps by object
+  let printers = [];        // the picker's choices, from the worker: {name, id, plate, nozzles}
+  let chosen = null;        // the picked printer's id; null or the file's own id: the file's printer
   let worker, workerHasIt = false;
+  let packedFor = null;     // the printer the packing in progress is set up for, when not the file's
+  let packedByLayer = false; // whether it switches a by-object project to by layer
 
   // ---- theme: dark unless the visitor picked light
   function paintThemeButton() {
@@ -349,6 +371,8 @@
   function go(next, focus) {
     page = next;
     const work = !["welcome", "opening"].includes(page);
+    $("printer-list").hidden = true; // a page change closes the printer list
+    $("printer").setAttribute("aria-expanded", "false");
     $("welcome").hidden = work;
     $("workspace").hidden = !work;
     $("dropcard").hidden = page !== "welcome";
@@ -374,31 +398,38 @@
   }
 
   function paintPanel() {
-    $("printer").textContent = [proj.printer || "Printer not named in the project", proj.plate].join(" · ");
-    $("byobject").hidden = !proj.by_object || byLayer !== null;
-    $("byobject-choice").hidden = !proj.by_object || byLayer === null;
+    paintPrinter();
+    const where = proj.by_object ?? [];
+    $("byobject-what").textContent = where[0] === 0 ? "This project prints by object."
+      : `Plate${where.length > 1 ? "s" : ""} ${where.join(", ")} print${where.length > 1 ? "" : "s"} by object.`;
+    $("byobject").hidden = !where.length || byLayer !== null;
+    $("byobject-choice").hidden = !where.length || byLayer === null;
     $("byobject-choice").innerHTML = byLayer
-      ? 'The packed project will print by layer. <button class="link" type="button" id="byobject-undo">Change</button>'
-      : 'Keeps printing by object: set a gap wide enough for the print head. <button class="link" type="button" id="byobject-undo">Change</button>';
+      ? 'The packed copy will print by layer. <button class="link" type="button" id="byobject-undo">Change</button>'
+      : 'Keeps printing by object: set a gap wide enough for the print head before you pack. <button class="link" type="button" id="byobject-undo">Change</button>';
     $("byobject-undo") && ($("byobject-undo").onclick = () => { byLayer = null; paintPanel(); $("by-layer").focus(); });
     $("pack").textContent = `Pack ${plural(proj.parts, "part")}`;
     $("kept").hidden = !res;
     if (!res) return;
     const diff = proj.plates - res.plates;
+    // a copy is worth downloading when it saves plates, or moves to another printer, or switches to by layer
+    const changed = [res.printer && `set up for the ${res.printer}`, res.byLayer && "printing by layer"].filter(Boolean).join(", ");
+    const useful = diff !== 0 || changed;
     $("kept").replaceChildren(
       diff === 0
-        ? `Last packing: ${plural(res.plates, "plate")} either way.`
+        ? `Last packing: ${plural(res.plates, "plate")} either way. `
         : `Last packing: ${proj.plates} → ${plural(res.plates, "plate")}${res.phase === "first" ? " (first pass)" : ""}. `,
-      ...(diff === 0 ? [] : [Object.assign(document.createElement("a"), { href: $("download").href, download: res.filename, textContent: "Download it" })]),
+      ...(useful ? [Object.assign(document.createElement("a"), { href: $("download").href, download: res.filename, textContent: "Download it" })] : []),
     );
     $("count").textContent = diff ? `${proj.plates} → ${plural(res.plates, "plate")}` : `${plural(res.plates, "plate")} either way`;
     $("gain").textContent =
-      diff > 0 ? `${plural(diff, "plate")} fewer, same gap and printer.`
-      : diff < 0 ? `${plural(-diff, "more plate")}: a ${gap()} mm gap needs more room.`
+      diff > 0 ? `${plural(diff, "plate")} fewer, ${changed ? `${changed}.` : "same gap and printer."}`
+      : diff < 0 ? `${plural(-diff, "more plate")}${changed ? `, ${changed}` : ""}: the parts need more room.`
+      : changed ? `The same number of plates, ${changed}.`
       : "This project is already packed tightly. A longer search sometimes finds a tighter layout.";
-    $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: n })));
+    $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: sentence(n) })));
     $("notes").hidden = !res.notes.length;
-    $("download").hidden = diff === 0;
+    $("download").hidden = !useful;
     $("download").textContent = `Download ${res.filename}`;
     $("longer").hidden = diff !== 0 || seconds() >= 90;
   }
@@ -411,64 +442,79 @@
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const slotsOf = (layout) => Math.max(0, ...layout.plates.map((p) => p[0] + 1), ...layout.poses.map((p) => p[0] + 1));
 
+  // A layout may carry its own bed (w, d) when the parts move to another printer; the slots then fit the larger bed
+  // of the layouts shown, every bed at the same scale, each plate drawn at its own size in the middle of its slot.
   function plateScene(host, { w, d, parts }, fixedCols = 0, captions = true) {
-    const gx = w * 0.1, gy = captions ? d * 0.17 : w * 0.1;
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("role", "img");
     host.replaceChildren(svg);
-    let n = 0, cols = 0, slots = [], paths = [], cur = null, layout = null, frame = 0;
+    let n = 0, cols = 0, W = 0, D = 0, gx = 0, gy = 0, slots = [], paths = [], cur = null, layout = null, frame = 0;
     const el = (tag, attrs, parent) => {
       const e = document.createElementNS(NS, tag);
       for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
       return parent.appendChild(e);
     };
+    const bed = (L) => [L.w ?? w, L.d ?? d];
     const fitCols = () => fixedCols || (n <= 1 ? 1 : Math.max(1, Math.min(n, Math.floor((host.clientWidth + 16) / 270))));
-    // plate-local (y up, mm) to the SVG (y down): slot k's top-left corner, then the plate's own frame
-    // a last row that is not full is centred
-    const at = (k, x, y) => {
+    // slot k's top-left corner; a last row that is not full is centred
+    const slot = (k) => {
       const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
-      return [((k % cols) + (cols - inRow) / 2) * (w + gx) + x, row * (d + gy) + d - y];
+      return [((k % cols) + (cols - inRow) / 2) * (W + gx), row * (D + gy)];
     };
+    // the plate's bottom-left corner in the SVG (y down), for a bed of size bw × bd centred in slot k
+    const origin = (k, bw, bd) => { const [sx, sy] = slot(k); return [sx + (W - bw) / 2, sy + (D - bd) / 2 + bd]; };
+    // plate-local (y up, mm) to the SVG
+    const at = (L) => { const [bw, bd] = bed(L); return ([k, x, y, a]) => { const [ox, oy] = origin(k, bw, bd); return [ox + x, oy - y, a]; }; };
     const put = (i, [x, y, a]) => paths[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(1 -1) rotate(${a.toFixed(2)})`);
 
-    function build(slotCount) {
+    function build(slotCount, [pw, pd]) {
       n = slotCount;
+      [W, D] = [pw, pd];
+      gx = W * 0.1;
+      gy = captions ? D * 0.17 : W * 0.1;
       cols = fitCols();
       const rows = Math.ceil(n / cols);
-      svg.setAttribute("viewBox", `${-gx / 2} ${-gx / 2} ${cols * (w + gx)} ${rows * (d + gy) + gx / 2}`);
-      svg.style.maxWidth = n <= 1 ? "520px" : `${cols * 300}px`;
+      svg.setAttribute("viewBox", `${-gx / 2} ${-gx / 2} ${cols * (W + gx)} ${rows * (D + gy) + gx / 2}`);
+      const most = n <= 1 ? 520 : cols * 300;
+      svg.style.maxWidth = `${most}px`;
+      // captions about 13 px on screen, whatever the scale
+      const size = (13 * cols * (W + gx)) / Math.max(200, Math.min(host.clientWidth || most, most));
       svg.replaceChildren();
       slots = Array.from({ length: n }, (_, k) => {
-        const [x0, y0] = at(k, 0, d);
+        const [sx, sy] = slot(k);
         const g = el("g", { class: "slot gone" }, svg);
-        el("rect", { class: "plate", x: x0, y: y0, width: w, height: d, rx: w * 0.01 }, g);
-        el("path", { class: "no", transform: `translate(${x0} ${y0 + d}) scale(1 -1)` }, g);
-        if (captions) el("text", { x: x0 + w / 2, y: y0 + d + gy * 0.55, "font-size": d * 0.055 }, g);
+        el("rect", { class: "plate", rx: W * 0.01 }, g);
+        el("path", { class: "no" }, g);
+        if (captions) el("text", { x: sx + W / 2, y: sy + D + gy * 0.55, "font-size": size.toFixed(1) }, g);
         return g;
       });
       paths = parts.map(([path, fill]) => el("path", { class: "part", d: path, fill }, svg));
-      if (cur) cur.forEach((p, i) => put(i, p));
     }
 
     function label(L) {
       const on = new Map(L.plates.map((p) => [p[0], p]));
+      const [bw, bd] = bed(L);
       slots.forEach((g, k) => {
-        const p = on.get(k);
+        const p = on.get(k), [ox, oy] = origin(k, bw, bd);
         g.classList.toggle("gone", !p);
+        for (const [a, v] of Object.entries({ x: ox, y: oy - bd, width: bw, height: bd })) g.children[0].setAttribute(a, v);
+        g.children[1].setAttribute("transform", `translate(${ox} ${oy}) scale(1 -1)`);
         g.children[1].setAttribute("d", p ? p[3] : "");
         if (captions) g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
       });
       svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
     }
 
-    function show(L, slotCount = slotsOf(L), animate = true) {
-      if (L === layout && slotCount === n && fitCols() === cols) return Promise.resolve();
-      if (slotCount !== n || fitCols() !== cols) {
-        const moving = layout;
-        build(slotCount);
-        if (moving && cur) cur = moving.poses.map(([k, x, y, a]) => [...at(k, x, y), a]); // same poses, new grid
+    // `slotCount` and `pitch` (the largest bed) cover every layout this scene will show, so switching does not regrid
+    function show(L, slotCount = slotsOf(L), animate = true, pitch = bed(L)) {
+      const regrid = slotCount !== n || pitch[0] !== W || pitch[1] !== D || fitCols() !== cols;
+      if (L === layout && !regrid) return Promise.resolve();
+      if (regrid) {
+        const was = layout;
+        build(slotCount, pitch);
+        if (was && cur) cur = was.poses.map(at(was)); // the same poses on the new grid
       }
-      const to = L.poses.map(([k, x, y, a]) => [...at(k, x, y), a]);
+      const to = L.poses.map(at(L));
       const from = cur;
       layout = L;
       label(L);
@@ -497,7 +543,7 @@
       });
     }
 
-    new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false)).observe(host);
+    new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false, [W, D])).observe(host);
     return { show };
   }
 
@@ -553,10 +599,85 @@
   hero();
 
   let viewer = null; // the plate scene of the open project
+  // ---- the printer picker (ARIA combobox): type to filter by name or id; arrows move, Enter picks, Esc closes
+  const moved = () => chosen && chosen !== proj.printer_id; // another printer than the file's
+  const fileNamed = () => proj.printer || "Printer not named in the project";
+  const shown = () => printers.find((p) => p.id === chosen)?.name ?? fileNamed();
+  function paintPrinter() {
+    if (document.activeElement !== $("printer")) $("printer").value = shown();
+    const p = printers.find((p) => p.id === chosen);
+    $("printer-hint").textContent = moved()
+      ? `The packed copy will be set up for the ${p.name} (${p.plate}). Your filament presets stay; check them in Bambu Studio.`
+      : `From your project${proj.printer_id ? "" : " (not one Plateful can set up a copy for)"}: ${proj.plate}; the keep-out zones come from it.`;
+  }
+  let matches = [], active = -1;
+  function listPrinters(query) {
+    const q = query.trim().toLowerCase();
+    // a file's printer that is not in the list stays a choice, first (id null: the file's own)
+    const all = proj.printer_id ? printers : [{ id: null, name: `${fileNamed()} (the file's own)`, plate: proj.plate }, ...printers];
+    matches = !q || q === shown().toLowerCase() ? all : all.filter((p) => p.name.toLowerCase().includes(q) || p.id?.includes(q));
+    active = Math.max(0, matches.findIndex((p) => p.id === chosen));
+    const list = $("printer-list");
+    list.replaceChildren(...matches.map((p, i) => {
+      const li = Object.assign(document.createElement("li"), { id: `printer-${p.id}`, className: p.id === chosen ? "chosen" : "" });
+      li.setAttribute("role", "option");
+      li.append(Object.assign(document.createElement("span"), { textContent: p.name }), Object.assign(document.createElement("small"), { textContent: p.plate }));
+      li.onmousedown = (e) => e.preventDefault(); // keep focus in the input
+      li.onclick = () => pickPrinter(p);
+      li.onmousemove = () => { if (active !== i) { active = i; markActive(); } };
+      return li;
+    }));
+    if (!matches.length) list.append(Object.assign(document.createElement("li"), { className: "none", textContent: "No printer matches" }));
+    list.hidden = false;
+    $("printer").setAttribute("aria-expanded", "true");
+    markActive();
+  }
+  function markActive() {
+    [...$("printer-list").children].forEach((li, i) => li.setAttribute("aria-selected", i === active));
+    const li = matches.length ? $("printer-list").children[active] : null;
+    li?.scrollIntoView({ block: "nearest" });
+    if (li) $("printer").setAttribute("aria-activedescendant", li.id);
+    else $("printer").removeAttribute("aria-activedescendant");
+  }
+  function closePrinters() {
+    $("printer-list").hidden = true;
+    $("printer").setAttribute("aria-expanded", "false");
+    $("printer").removeAttribute("aria-activedescendant");
+    $("printer").value = shown();
+    if (document.activeElement === $("printer")) $("printer").select(); // so the next typing starts afresh
+  }
+  function pickPrinter(p) {
+    chosen = p.id;
+    closePrinters();
+    paintPrinter();
+  }
+  const open = () => !$("printer-list").hidden;
+  $("printer").addEventListener("input", (e) => listPrinters(e.target.value));
+  $("printer").addEventListener("click", () => (open() ? closePrinters() : listPrinters("")));
+  $("printer").addEventListener("focus", (e) => e.target.select()); // typing replaces the name
+  $("printer").addEventListener("blur", closePrinters);
+  $("printer").addEventListener("keydown", (e) => {
+    const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (move) {
+      e.preventDefault();
+      if (!open()) return listPrinters("");
+      if (matches.length) { active = (active + move + matches.length) % matches.length; markActive(); }
+    } else if (e.key === "Enter" && open()) {
+      e.preventDefault();
+      if (matches[active]) pickPrinter(matches[active]);
+    } else if (e.key === "Escape" && open()) {
+      e.preventDefault();
+      e.stopPropagation();
+      closePrinters();
+    }
+  });
+
   function paintViewer() {
     const packedView = !!res && (page === "packing" || view === "after");
     if (viewer?.proj !== proj) viewer = Object.assign(plateScene($("plates"), proj.scene), { proj });
-    viewer.show(packedView ? res.after : proj.scene.before, Math.max(slotsOf(proj.scene.before), res ? slotsOf(res.after) : 0));
+    const before = proj.scene.before, after = res?.after; // after may sit on another printer's bed
+    const pitch = [Math.max(proj.scene.w, after?.w ?? 0), Math.max(proj.scene.d, after?.d ?? 0)];
+    viewer.show(packedView ? after : before, Math.max(slotsOf(before), after ? slotsOf(after) : 0), true, pitch);
     const toggle = !!res && page !== "packing";
     $("ba").hidden = !toggle;
     $("viewer-caption").hidden = toggle;
@@ -640,7 +761,7 @@
       showError($("open-error"), `Could not open ${name}.`, /[.!?]$/.test(msg) ? msg : msg + ".");
     } else {
       go("review", $("pack"));
-      showError($("pack-error"), "Could not pack the project.", m.msg);
+      showError($("pack-error"), "Could not pack the project.", sentence(m.msg));
     }
   }
   function showError(box, title, msg) {
@@ -659,11 +780,13 @@
       traced = m.traced;
       proj = m;
       byLayer = null;
+      if (m.printers) printers = m.printers;
+      chosen = m.printer_id;
       view = "before";
       go("review", $("pack"));
     },
     result(m) {
-      res = m;
+      res = { ...m, printer: packedFor, byLayer: packedByLayer };
       const a = $("download");
       if (a.href) URL.revokeObjectURL(a.href);
       a.href = URL.createObjectURL(new Blob([m.file], { type: "model/3mf" }));
@@ -672,7 +795,7 @@
         stopTimer();
         view = "after";
         go("result");
-        (proj.plates !== m.plates ? $("download") : $("longer").hidden ? $("again") : $("longer")).focus();
+        (!$("download").hidden ? $("download") : $("longer").hidden ? $("again") : $("longer")).focus();
       } else paintViewer();
     },
   };
@@ -709,7 +832,9 @@
     boot();
     const w = worker;
     if (!workerHasIt && !(await send("open", true))) return; // the worker handles messages in order: pack waits
-    if (w === worker) w.postMessage({ cmd: "pack", seconds: seconds(), gap: g });
+    packedFor = moved() ? printers.find((p) => p.id === chosen).name : null;
+    packedByLayer = byLayer === true;
+    if (w === worker) w.postMessage({ cmd: "pack", seconds: seconds(), gap: g, printer: moved() ? chosen : null, byLayer: byLayer === true });
   };
 
   // Python cannot be interrupted here (that needs headers GitHub Pages cannot send), so Cancel ends the worker and
