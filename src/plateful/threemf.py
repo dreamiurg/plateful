@@ -34,6 +34,7 @@ from plateful.model import Part, Placement, Solid
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
 PROJECT_SETTINGS = "Metadata/project_settings.config"
+LAYER_PROFILES = "Metadata/layer_heights_profile.txt"  # variable layer heights, one line per object
 TOWER_KEYS = ("wipe_tower_x", "wipe_tower_y")
 CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
 P_PATH = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
@@ -67,6 +68,9 @@ class Project:
     # Plates holding a part that prints with supports. Supports reach past the part's outline (16 mm seen for tree
     # supports), so only the layout the project came with is known to keep them clear: these plates stay as they are.
     supported: set[int] = field(default_factory=set)
+    variable_layers: bool = (
+        False  # some object has a variable layer height profile (Metadata/layer_heights_profile.txt)
+    )
     plate_edits: dict[int, dict[str, str]] = field(default_factory=dict)  # plate index -> metadata key -> new value
 
 
@@ -175,6 +179,7 @@ def load(
                     f"{path} is not a Bambu Studio project (it has no {entry}). "
                     "Open it in Bambu Studio, save it as a project, and run Plateful on that file"
                 )
+        variable_layers = LAYER_PROFILES in names and b"object_id=" in zf.read(LAYER_PROFILES)
         root = ET.fromstring(zf.read(MODEL))
         config = ET.fromstring(zf.read(MODEL_SETTINGS))
         settings = json.loads(zf.read(PROJECT_SETTINGS))
@@ -289,6 +294,7 @@ def load(
         len(plates),
         (w, d),
         supported=supported,
+        variable_layers=variable_layers,
     )
 
 
