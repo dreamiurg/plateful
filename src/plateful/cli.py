@@ -19,7 +19,7 @@ from shapely.errors import GEOSException
 from plateful import algos
 from plateful.estimate import model_seconds, totals
 from plateful.model import Part, Placement, PlateSpec, placed
-from plateful.pack import pack, utilization, validate
+from plateful.pack import pack, utilization
 from plateful.printer import (
     bambu_binary,
     bambu_check,
@@ -312,34 +312,40 @@ def pack_and_save(
         print(f"Warning: {msg}; packing with the --clearance you gave")
     clearance = DEFAULT_CLEARANCE if clearance is None else clearance
 
-    packing = pack_project(
-        project,
-        clearance=clearance,
-        rotation_step=rotation_step,
-        time_budget=time_budget,
-        algo=algo,
-        seed=seed,
-        nozzle=nozzle,
-        config=config,
-    )
-    # Packing can take more plates than the project has: each filament set gets plates of its own, and so does
-    # each layer height. At the default gap and on the same printer that is a result worse than the input, so the
-    # project's own layout is kept, as long as that layout is a sound one (parts on the bed, none overlapping).
-    had, took = len({p.plate for p in project.parts}), len({p.plate for p in packing.placements})
-    as_is = [Placement(p.key, p.plate, 0.0, 0.0, 0.0) for p in project.parts]
-    here = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
-    if took > had and not printer and clearance == DEFAULT_CLEARANCE and not validate(project.parts, as_is, here, 0):
-        packing = pack_project(
+    def run(keep: set[int] | None = None) -> Packing:
+        return pack_project(
             project,
             clearance=clearance,
             rotation_step=rotation_step,
-            time_budget=0,
+            time_budget=0 if keep else time_budget,
             algo=algo,
             seed=seed,
             nozzle=nozzle,
             config=config,
-            keep={p.plate for p in project.parts},
+            keep=keep,
         )
+
+    every = {p.plate for p in project.parts}
+    tower_on = str(project.settings.get("enable_prime_tower")) in ("1", "true")
+    if project.variable_layers and tower_on and not printer:
+        # shortcut: Bambu Studio wants one variable layer height per plate with a prime tower, and the profile file
+        # names objects by a running number this loader does not map to parts; upgrade by mapping them, so parts
+        # with the same profile can be packed together.
+        packing = run(every)
+        packing.notes.append(
+            "some parts print with variable layer height, and with the prime tower on Bambu Studio wants every part "
+            "on a plate to share it, so every plate is left as it is"
+        )
+    else:
+        packing = run()
+    # Packing can take more plates than the project has: each filament set gets plates of its own, and so does
+    # each layer height. At the default gap and on the same printer that is a result worse than the input, so the
+    # project's own layout is kept, as long as its parts are on the bed (a part that is not has to move anyway).
+    had, took = len(every), len({p.plate for p in packing.placements})
+    here = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
+    on_bed = all(here.usable.contains(p.footprint) for p in project.parts)
+    if took > had and not printer and clearance == DEFAULT_CLEARANCE and on_bed:
+        packing = run(every)
         packing.notes.append(
             f"packing would take {_n(took, 'plate')}, more than the {had} the project has (each filament, and each "
             "layer height, gets plates of its own), so every plate is left as it is"
