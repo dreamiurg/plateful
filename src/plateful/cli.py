@@ -19,7 +19,7 @@ from shapely.errors import GEOSException
 from plateful import algos
 from plateful.estimate import model_seconds, totals
 from plateful.model import Part, Placement, PlateSpec, placed
-from plateful.pack import pack, utilization
+from plateful.pack import DoesNotFit, pack, utilization
 from plateful.printer import (
     bambu_binary,
     bambu_check,
@@ -73,8 +73,8 @@ def pack_project(
     """Pack every movable part, each group (by default: parts with the same filaments) on plates of its own, the
     groups on consecutive plates that are neither locked nor holding unprintable items. `time_budget` is shared by
     the groups in proportion to their part counts. With nozzle="both", a group that does not fit where both nozzles
-    reach is packed on the left nozzle's area, else the right's. Plates in `keep` (by default the project's
-    `supported` plates) keep their parts where they are."""
+    reach is packed on the left nozzle's area, else the right's. The project's `supported` plates and the plates in
+    `keep` keep their parts where they are."""
 
     def plate_for(nz: str, tower) -> PlateSpec:
         p = plate_from_toml(config, nz) if config else plate_from_settings(project.settings, nz)
@@ -99,7 +99,7 @@ def pack_project(
     groups: dict[Hashable, list[Part]] = {}
     stay: dict[int, list[Part]] = {}  # plates left as they are (Project.supported), each with its parts
     for part in project.parts:
-        if part.plate in (project.supported if keep is None else keep):
+        if part.plate in project.supported or part.plate in (keep or ()):
             stay.setdefault(part.plate, []).append(part)
         else:
             groups.setdefault(group_key(part), []).append(part)
@@ -109,7 +109,7 @@ def pack_project(
     known = max(project.plate_count, len(project.settings.get("wipe_tower_x") or []), 1)
     towers = [prime_tower_keep_out(project.settings, k) for k in range(known)]
     tower = shapely.union_all(towers) if all(t is not None for t in towers) else None
-    free = (k for k in itertools.count() if k not in project.fixed)
+    free = (k for k in itertools.count() if k not in project.fixed and k not in stay)
     total = sum(map(len, groups.values()))
     placements, out, notes = [], [], []
     for k, parts in sorted(stay.items()):
@@ -117,11 +117,11 @@ def pack_project(
         notes.append(f"plate {k + 1}: filament {label}, {_n(len(parts), 'part')}, left as it is")
         placements += [Placement(p.key, k, 0.0, 0.0, 0.0) for p in parts]
         out.append(Group(("stay", k), label, parts, plate_for(nozzle, None), [k], nozzle))
-    if stay and keep is None:
+    if held := sorted(k for k in stay if k in project.supported):
         notes.append(
-            f"plate{'s' * (len(stay) > 1)} {', '.join(str(k + 1) for k in sorted(stay))} "
-            f"{'are' if len(stay) > 1 else 'is'} left as "
-            f"{'they are' if len(stay) > 1 else 'it is'}: parts there print with supports, which reach past a "
+            f"plate{'s' * (len(held) > 1)} {', '.join(str(k + 1) for k in held)} "
+            f"{'are' if len(held) > 1 else 'is'} left as "
+            f"{'they are' if len(held) > 1 else 'it is'}: parts there print with supports, which reach past a "
             "part's outline, so only the layout the project came with is known to keep them clear. Turn supports "
             "off for the parts that do not need them and Plateful can pack those plates"
         )
@@ -312,12 +312,14 @@ def pack_and_save(
         print(f"Warning: {msg}; packing with the --clearance you gave")
     clearance = DEFAULT_CLEARANCE if clearance is None else clearance
 
-    def run(keep: set[int] | None = None) -> Packing:
+    every = {p.plate for p in project.parts}
+
+    def run(keep: set[int]) -> Packing:
         return pack_project(
             project,
             clearance=clearance,
             rotation_step=rotation_step,
-            time_budget=0 if keep else time_budget,
+            time_budget=0 if keep >= every else time_budget,
             algo=algo,
             seed=seed,
             nozzle=nozzle,
@@ -325,7 +327,7 @@ def pack_and_save(
             keep=keep,
         )
 
-    every = {p.plate for p in project.parts}
+    here = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
     tower_on = str(project.settings.get("enable_prime_tower")) in ("1", "true")
     if project.variable_layers and tower_on and not printer:
         # shortcut: Bambu Studio wants one variable layer height per plate with a prime tower, and the profile file
@@ -337,12 +339,26 @@ def pack_and_save(
             "on a plate to share it, so every plate is left as it is"
         )
     else:
-        packing = run()
+        # A part that fits no empty plate with this gap (one that sits nearer the edge than half the gap, say) stays
+        # where it is, and its plate with it, as long as it is on the bed there. On another printer it has to fit.
+        tight: dict[int, str] = {}
+        while True:
+            try:
+                packing = run(set(tight))
+                break
+            except DoesNotFit as e:
+                if printer or e.part.plate in tight or not here.usable.contains(e.part.footprint):
+                    raise
+                tight[e.part.plate] = e.part.name
+        packing.notes += [
+            f"{name} fits no empty plate with a {clearance:g} mm gap (parts keep half of it from the plate edge), so "
+            f"it stays where it is and plate {k + 1} is left as it is"
+            for k, name in sorted(tight.items())
+        ]
     # Packing can take more plates than the project has: each filament set gets plates of its own, and so does
     # each layer height. At the default gap and on the same printer that is a result worse than the input, so the
     # project's own layout is kept, as long as its parts are on the bed (a part that is not has to move anyway).
     had, took = len(every), len({p.plate for p in packing.placements})
-    here = plate_from_toml(config, nozzle) if config else plate_from_settings(project.settings, nozzle)
     on_bed = all(here.usable.contains(p.footprint) for p in project.parts)
     if took > had and not printer and clearance == DEFAULT_CLEARANCE and on_bed:
         packing = run(every)
