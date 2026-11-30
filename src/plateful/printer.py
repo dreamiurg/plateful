@@ -8,6 +8,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from shapely import union_all
 from shapely.geometry import Polygon, box
 
 from plateful.model import PlateSpec
@@ -43,7 +44,7 @@ def _plate(plate: Polygon, keep_out: list[Polygon], reach: list[Polygon], nozzle
     for a in areas:
         usable = usable.intersection(a)
     x0, y0, x1, y1 = plate.bounds
-    return PlateSpec(width=x1 - x0, depth=y1 - y0, usable=usable)
+    return PlateSpec(width=x1 - x0, depth=y1 - y0, usable=usable, exclusion=union_all(keep_out))
 
 
 def plate_from_settings(settings: dict, nozzle: str = "both") -> PlateSpec:
@@ -88,7 +89,8 @@ def prime_tower_keep_out(settings: dict, plate_index: int) -> Polygon | None:
     w = float(settings["prime_tower_width"])
     m = PRIME_TOWER_MARGIN
     # shortcut: depth taken as equal to the width; the real depth depends on filament count and purge volume and is
-    # only known after slicing. Upgrade by reading the tower size from a slice (bambu_check) when packing gets tight.
+    # only known after slicing (27 mm seen for a 20 mm wide tower). Upgrade by reading the tower size from a slice
+    # (bambu_check) when packing gets tight.
     return box(x - m, y - m, x + w + m, y + w + m)
 
 
