@@ -34,7 +34,7 @@ Close-ups of single projects:
 
 - [Desk organizer on one filament](images/desk-pooled.png)
 - [Bathroom drawer inserts](images/bathroom-drawers.png)
-- [Dummy 13 figure kit](images/dummy13.png)
+- [Action figure kit](images/dummy13.png)
 - [Spartan figure](images/spartan.png)
 - [Gridfinity boxes](images/boxes-h1.png)
 - [Large storage bins on an H2D](images/all-bins.png)

@@ -3,17 +3,19 @@
 [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Plateful is a command-line utility that arranges parts on build plates for Bambu Lab printers. Bambu Studio’s auto-arrange can leave the inside of a frame empty. Plateful uses several algorithms to slide and rotate parts into spaces like that. It saves the layout as a new project with the same colours and print settings.
+**The same 3D prints on fewer build plates.** Plateful is an open-source plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
 
-On multi-plate projects where parts can fit together, expect to save about one plate in four. About half the projects we tried were already packed tightly and kept the same plate count.
+**[Try it in your browser](https://dreamiurg.net/plateful/)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
 
-![The 55 Dummy 13 parts of one filament, as downloaded on 3 plates, then arranged by Orca Slicer (2 plates), Bambu Studio (2 plates) and Plateful (1 plate), all with 2 mm between parts.](docs/images/demo-three-way.gif)
+![An example of packing: 55 parts of one colour, as downloaded on 3 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts.](docs/images/demo-three-way.gif)
 
-A real project: [Dummy 13](https://makerworld.com/en/models/638587-dummy-13-version-1-0), the printable action figure by Lucky 13 Toys. Its 55 parts of one colour, arranged by Orca Slicer, Bambu Studio and Plateful with 2 mm between parts and rotations on: 2, 2 and 1 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
+An example of packing: the 55 one-colour parts of a [printable action figure](https://makerworld.com/en/models/638587-dummy-13-version-1-0), arranged by Plateful, Orca Slicer and Bambu Studio with 2 mm between parts and rotations on: 1, 2 and 2 plates. [Still image](docs/images/demo-three-way.png) · [Model credits](docs/credits.md#animated-layouts)
 
-## Try it
+What to expect: on multi-plate projects where parts can fit together, about one plate in four is saved. About half the projects we tried were already packed tightly and kept the same plate count.
 
-[Try it in your browser](https://dreamiurg.net/plateful/). It runs on your computer, so your project never leaves it. The command line is faster and has more options; to use it, [install uv](https://docs.astral.sh/uv/getting-started/installation/) once.
+## Run it on your computer
+
+The [browser version](https://dreamiurg.net/plateful/) needs no setup. The command line is faster and has more options; [install uv](https://docs.astral.sh/uv/getting-started/installation/) once, then:
 
 1. Save your project as a `.3mf` file in Bambu Studio.
 2. Open a terminal in the project folder. Run this command with your file name in place of `your-project.3mf`.
@@ -31,7 +33,7 @@ In our last run on 33 real projects, 15 fit on fewer plates (94 plates became 72
 
 | Project | Bambu Studio | Plateful |
 | --- | ---: | ---: |
-| Dummy 13 action figure | 3 | 2 |
+| Action figure (the example above) | 3 | 2 |
 | Bathroom drawer inserts | 3 | 2 |
 | Harry Potter Chess Set | 4 | 2 |
 | BentoBox V2 | 4 | 3 |

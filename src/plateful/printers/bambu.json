@@ -276,6 +276,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 375,
    "preset": "Bambu Lab A1 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -1140,6 +1141,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 359,
    "preset": "Bambu Lab A1 mini 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -2001,6 +2003,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 413,
    "preset": "Bambu Lab A2L 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -3192,6 +3195,7 @@
     ]
    },
    "nozzles": 2,
+   "prepare_s": 309,
    "preset": "Bambu Lab H2C 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -4793,6 +4797,7 @@
     ]
    },
    "nozzles": 2,
+   "prepare_s": 320,
    "preset": "Bambu Lab H2D 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -6479,6 +6484,7 @@
     ]
    },
    "nozzles": 2,
+   "prepare_s": 323,
    "preset": "Bambu Lab H2D Pro 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -7788,6 +7794,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 328,
    "preset": "Bambu Lab H2S 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -8920,6 +8927,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 426,
    "preset": "Bambu Lab H3C 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -10058,6 +10066,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 374,
    "preset": "Bambu Lab P1P 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -11171,6 +11180,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 374,
    "preset": "Bambu Lab P1S 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -12336,6 +12346,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 422,
    "preset": "Bambu Lab P2S 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -13420,6 +13431,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 436,
    "preset": "Bambu Lab X1 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -14536,6 +14548,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 436,
    "preset": "Bambu Lab X1 Carbon 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -15652,6 +15665,7 @@
     ]
    },
    "nozzles": 1,
+   "prepare_s": 447,
    "preset": "Bambu Lab X1E 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {
@@ -16993,6 +17007,7 @@
     ]
    },
    "nozzles": 2,
+   "prepare_s": 309,
    "preset": "Bambu Lab X2D 0.4 nozzle",
    "process": "0.20mm Standard",
    "processes": {

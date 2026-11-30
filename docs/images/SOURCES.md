@@ -8,7 +8,7 @@ The toolbox animation uses real top-down part outlines from the project files. I
 | --- | --- | --- |
 | [H2D / H2S / H2C Toolbox](demo-toolbox.gif) | Four trays in filament group 3 of Maxx Design’s toolbox. Each starts on its own plate. In the packed layout they fit in pairs. | [Before](demo-toolbox-before.png) · [After](demo-toolbox-after.png) |
 
-[demo-three-way.gif](demo-three-way.gif) and its last frame [demo-three-way.png](demo-three-way.png) show the same 55 Dummy 13 parts as downloaded (3 plates), then as Orca Slicer's auto-arrange (2), Bambu Studio's auto-arrange (2) and Plateful (1) place them, all at 2 mm and with rotations on. Regenerate them with [make_three_way.py](../make_three_way.py).
+[demo-three-way.gif](demo-three-way.gif) and its last frame [demo-three-way.png](demo-three-way.png) show the same 55 parts of the example project (an action figure; see the credits) as downloaded (3 plates), then as Orca Slicer's auto-arrange (2), Bambu Studio's auto-arrange (2) and Plateful (1) place them, all at 2 mm and with rotations on. Regenerate them with [make_three_way.py](../make_three_way.py).
 
 Both examples use the same 2 mm spacing for both tools. The GIF and stills were made from the project files. The [README tables](../../README.md#example-plate-counts) count whole projects.
 
