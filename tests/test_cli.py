@@ -1,3 +1,5 @@
+import shutil
+import zipfile
 from dataclasses import replace
 
 import pytest
@@ -109,6 +111,23 @@ def test_a_result_with_more_plates_keeps_the_projects_own_layout(spread, tmp_pat
         main([str(src), "-o", str(tmp_path / "wide.3mf"), "--algo", "greedy", "--time", "1", "--clearance", "3"]) == 0
     )
     assert load(tmp_path / "wide.3mf").plate_count == 2
+
+
+def test_a_project_with_variable_layer_height_keeps_its_layout(spread, tmp_path, capsys):
+    # Bambu Studio refuses a prime tower plate whose objects differ in variable layer height
+    src = tmp_path / "variable.3mf"
+    shutil.copy(spread, src)
+    with zipfile.ZipFile(src, "a") as z:
+        z.writestr("Metadata/layer_heights_profile.txt", "object_id=1|0.000000;0.200000;5.000000;0.120000\n")
+    before = {x.name: (x.plate, x.footprint) for x in load(src).parts}
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
+    after = load(tmp_path / "out.3mf")
+    assert after.plate_count == 3
+    assert all(
+        x.plate == before[x.name][0] and x.footprint.symmetric_difference(before[x.name][1]).area < 1e-3
+        for x in after.parts
+    )
+    assert "variable layer height" in capsys.readouterr().out
 
 
 def test_part_too_wide_for_both_nozzles_uses_one(tmp_path, capsys):
