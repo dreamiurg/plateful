@@ -12,7 +12,7 @@ An example of packing: the 55 one-colour parts of a [printable action figure](ht
 
 Plateful is a plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
 
-What to expect: on multi-plate projects where parts can fit together, about one plate in four is saved. About half the projects I tried were already packed tightly and kept the same plate count.
+What to expect: on projects where parts can fit together, about one plate in four is saved. Plates whose parts print with supports are left as they are, because supports reach past a part's outline. Many projects I tried came back with the same plate count.
 
 ## Run it on your computer
 
@@ -27,19 +27,20 @@ The [browser version](https://dreamiurg.net/plateful/?utm_source=plateful&utm_me
 
 ## Example plate counts
 
-These are whole projects. Each filament has its own plates, and both tools use the same spacing between parts.
+These are whole projects, packed by the command as you would run it. Each filament has its own plates, and both tools leave about 2 mm between parts.
 
-<!-- BENCHMARK RESULTS: night run of 28 Nov 2026, default algorithm, 20 s, Bambu's own measured gap. Update after the next full run. -->
-In my last run on 33 real projects, 15 fit on fewer plates (94 plates became 72) and 18 kept the same count.
+<!-- BENCHMARK RESULTS: night run of 1 Dec 2026 on commit fbf78d0, default settings (20 s, 2 mm), every packed file sliced by Bambu Studio. Update after the next full run. -->
+In my last run on 36 real projects, Plateful packed 20 and left 16 as they were: 11 print with supports, and the rest would have needed more plates or use variable layer height. Of the 20 it packed, 9 took fewer plates than Bambu Studio's auto-arrange (40 plates instead of 54) and 11 took the same. Bambu Studio sliced all 20 packed files.
 
-| Project | Bambu Studio | Plateful |
-| --- | ---: | ---: |
-| Action figure (the example above) | 3 | 2 |
-| Bathroom drawer inserts | 3 | 2 |
-| Harry Potter Chess Set | 4 | 2 |
-| BentoBox V2 | 4 | 3 |
-| Card Shuffler | 5 | 4 |
-| Himitsu Bako puzzle box | 6 | 6 |
+| Project | As saved | Bambu Studio | Plateful |
+| --- | ---: | ---: | ---: |
+| Bathroom drawer inserts | 4 | 3 | 2 |
+| Card Shuffler | 8 | 6 | 5 |
+| Marble Run 003 | 11 | 10 | 8 |
+| BentoBox V2 | 3 | 4 | 3 |
+| Chess Prestige | 4 | 3 | 3 |
+
+"As saved" is the project as its author laid it out, and "Bambu Studio" is its auto-arrange of the same parts.
 
 <!-- END BENCHMARK RESULTS -->
 

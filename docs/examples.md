@@ -26,7 +26,7 @@ The same comparison seen from above, as outlines drawn to scale:
 
 ## Several projects on one filament
 
-Here every part is on one filament, so the comparison is only about fitting parts together:
+Here every part is on one filament, so the comparison is only about fitting parts together. These are layouts, not files the command wrote: on a plate whose parts print with supports, the command leaves the plate as it is.
 
 ![Several projects compared: original layout, Bambu Studio's auto-arrange and Plateful](images/gallery.png)
 
