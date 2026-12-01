@@ -48,9 +48,14 @@ class Group:
 
 @dataclass
 class Packing:
-    placements: list[Placement]  # plate = destination plate index in the project
+    placements: list[Placement]  # plate = destination plate index in the output
     groups: list[Group]
     notes: list[str]  # summary lines: one per plate, spills onto more plates, nozzle fallbacks
+    dropped: list[int]  # the project's plates left with nothing on them: `save` removes them, later plates move up
+
+    def now(self, plate: int) -> int:
+        """The output's index of the project's plate `plate` (one that is not dropped)."""
+        return plate - sum(d < plate for d in self.dropped)
 
 
 def _n(k: int, word: str) -> str:
@@ -74,7 +79,8 @@ def pack_project(
     groups on consecutive plates that are neither locked nor holding unprintable items. `time_budget` is shared by
     the groups in proportion to their part counts. With nozzle="both", a group that does not fit where both nozzles
     reach is packed on the left nozzle's area, else the right's. The project's `supported` plates and the plates in
-    `keep` keep their parts where they are."""
+    `keep` keep their parts where they are. A plate nothing is left on is dropped and the plates after it move up,
+    as when it is deleted in Bambu Studio, whose command line refuses to slice a project with an empty plate."""
 
     def plate_for(nz: str, tower) -> PlateSpec:
         p = plate_from_toml(config, nz) if config else plate_from_settings(project.settings, nz)
@@ -109,22 +115,8 @@ def pack_project(
     known = max(project.plate_count, len(project.settings.get("wipe_tower_x") or []), 1)
     towers = [prime_tower_keep_out(project.settings, k) for k in range(known)]
     tower = shapely.union_all(towers) if all(t is not None for t in towers) else None
-    free = (k for k in itertools.count() if k not in project.fixed and k not in stay)
     total = sum(map(len, groups.values()))
-    placements, out, notes = [], [], []
-    for k, parts in sorted(stay.items()):
-        label = "+".join(map(str, sorted(frozenset().union(*(p.filaments for p in parts)))))
-        notes.append(f"plate {k + 1}: filament {label}, {_n(len(parts), 'part')}, left as it is")
-        placements += [Placement(p.key, k, 0.0, 0.0, 0.0) for p in parts]
-        out.append(Group(("stay", k), label, parts, plate_for(nozzle, None), [k], nozzle))
-    if held := sorted(k for k in stay if k in project.supported):
-        notes.append(
-            f"plate{'s' * (len(held) > 1)} {', '.join(str(k + 1) for k in held)} "
-            f"{'are' if len(held) > 1 else 'is'} left as "
-            f"{'they are' if len(held) > 1 else 'it is'}: parts there print with supports, which reach past a "
-            "part's outline, so only the layout the project came with is known to keep them clear. Turn supports "
-            "off for the parts that do not need them and Plateful can pack those plates"
-        )
+    packed = []  # (key, label, PlateSpec, nozzle area, placements on the group's own plates 0, 1, ...)
     for key in sorted(groups, key=lambda k: (sorted(filaments[k]), str(k))):
         parts = groups[key]
         label = "+".join(map(str, sorted(filaments[key])))
@@ -160,10 +152,32 @@ def pack_project(
                     continue
             else:
                 raise e
-        by_key = {p.key: p for p in parts}
-        dest = [next(free) for _ in range(max(p.plate for p in result) + 1)]
+        packed.append((key, label, plate, nz, result))
+    slots = [k for k in range(project.plate_count) if k not in project.fixed and k not in stay]
+    need = sum(max(q.plate for q in result) + 1 for *_, result in packed)
+    # the plates past what the groups need; never all of them: a project has at least one plate
+    packing = Packing([], [], [], slots[need:][: project.plate_count - 1])
+    placements, out, notes = packing.placements, packing.groups, packing.notes
+    free = itertools.chain(map(packing.now, slots[:need]), itertools.count(project.plate_count - len(packing.dropped)))
+    for k, parts in sorted(stay.items()):
+        label = "+".join(map(str, sorted(frozenset().union(*(q.filaments for q in parts)))))
+        notes.append(f"plate {packing.now(k) + 1}: filament {label}, {_n(len(parts), 'part')}, left as it is")
+        placements += [Placement(q.key, packing.now(k), 0.0, 0.0, 0.0) for q in parts]
+        out.append(Group(("stay", k), label, parts, plate_for(nozzle, None), [packing.now(k)], nozzle))
+    if held := sorted(packing.now(k) for k in stay if k in project.supported):
+        notes.append(
+            f"plate{'s' * (len(held) > 1)} {', '.join(str(k + 1) for k in held)} "
+            f"{'are' if len(held) > 1 else 'is'} left as "
+            f"{'they are' if len(held) > 1 else 'it is'}: parts there print with supports, which reach past a "
+            "part's outline, so only the layout the project came with is known to keep them clear. Turn supports "
+            "off for the parts that do not need them and Plateful can pack those plates"
+        )
+    for key, label, plate, nz, result in packed:
+        parts, multi = groups[key], len(filaments[key]) > 1
+        by_key = {q.key: q for q in parts}
+        dest = [next(free) for _ in range(max(q.plate for q in result) + 1)]
         for j, k in enumerate(dest):
-            footprints = [placed(by_key[p.key], p) for p in result if p.plate == j]
+            footprints = [placed(by_key[q.key], q) for q in result if q.plate == j]
             notes.append(
                 f"plate {k + 1}: filament {label}, {_n(len(footprints), 'part')}, "
                 f"{utilization(footprints, plate):.0%} used"
@@ -178,9 +192,14 @@ def pack_project(
                 f"only the {nz} nozzle's area (x {x0:g} to {x1:g} mm): "
                 f"load filament{'s' * multi} {label} on the {nz} nozzle"
             )
-        placements += [replace(p, plate=dest[p.plate]) for p in result]
+        placements += [replace(q, plate=dest[q.plate]) for q in result]
         out.append(Group(key, label, parts, plate, dest, nz))
-    return Packing(placements, out, notes)
+    if packing.dropped:
+        notes.append(
+            f"{_n(len(packing.dropped), 'plate')} had nothing left on {'it' if len(packing.dropped) == 1 else 'them'} "
+            f"and {'was' if len(packing.dropped) == 1 else 'were'} removed: plates are numbered as in the packed project"
+        )
+    return packing
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -352,7 +371,7 @@ def pack_and_save(
                 tight[e.part.plate] = e.part.name
         packing.notes += [
             f"{name} fits no empty plate with a {clearance:g} mm gap (parts keep half of it from the plate edge), so "
-            f"it stays where it is and plate {k + 1} is left as it is"
+            f"it stays where it is and plate {packing.now(k) + 1} is left as it is"
             for k, name in sorted(tight.items())
         ]
     # Packing can take more plates than the project has: each filament set gets plates of its own, and so does
@@ -366,23 +385,17 @@ def pack_and_save(
             f"packing would take {_n(took, 'plate')}, more than the {had} the project has (each filament, and each "
             "layer height, gets plates of its own), so every plate is left as it is"
         )
-    plates = save(project, packing.placements, out)
+    plates = save(project, packing.placements, out, packing.dropped)
     summary = f"{_n(len(project.parts), 'part')}: {_n(project.plate_count, 'plate')} -> {_n(plates, 'plate')}"
     notes += packing.notes
     used = {p.plate for p in packing.placements}
-    if empty := [k + 1 for k in range(plates) if k not in used and k not in project.fixed]:
-        notes.append(
-            f"plate{'s' * (len(empty) > 1)} {', '.join(map(str, empty))} left empty: a locked plate or one with "
-            "unprintable items comes later, so Plateful cannot remove it; delete it in Bambu Studio if you like"
-        )
+    # each plate the output keeps carries its own settings along: the output's plate -> those settings
+    kept = [kv for k, kv in enumerate(project.plate_settings) if k not in packing.dropped]
     own = [
         k + 1
         for k in sorted(used)
-        if k < len(project.plate_settings)
-        and (
-            not project.plate_settings[k].get("filament_map_mode", "Auto").startswith("Auto")
-            or "print_sequence" in project.plate_settings[k]
-        )
+        if k < len(kept)
+        and (not kept[k].get("filament_map_mode", "Auto").startswith("Auto") or "print_sequence" in kept[k])
     ]
     if own:
         notes.append(
