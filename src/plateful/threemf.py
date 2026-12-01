@@ -8,8 +8,8 @@ plates' metadata. Everything else is copied byte for byte. The files are edited 
 would rename the `p:` prefix that requiredextensions="p" depends on, and a JSON round-trip would change the line
 endings of a project saved on Windows.
 
-A part's filaments are its object's and parts' extruders, the filaments painted on it, and the support filaments
-when supports are on for it."""
+A part's filaments are its object's, parts' and modifiers' extruders, the filaments painted on it, and the support
+filaments when supports are on for it."""
 
 import json
 import math
@@ -206,8 +206,11 @@ def load(
                 enforcer |= part.get("subtype") == "support_enforcer"
                 pkv = {m.get("key"): m.get("value") for m in part.findall("metadata")}
                 normal.append(part.get("subtype", "normal_part") == "normal_part")
+                own = int(pkv.get("extruder") or 0)  # 0 = inherit the object's
                 if normal[-1]:
-                    filaments.add(int(pkv.get("extruder") or 0) or extruder)  # 0 = inherit the object's
+                    filaments.add(own or extruder)
+                elif own and part.get("subtype") == "modifier_part":
+                    filaments.add(own)  # what a modifier covers prints with the modifier's filament
             meta[obj.get("id")] = (
                 kv.get("name"),
                 normal,

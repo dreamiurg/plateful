@@ -266,3 +266,22 @@ def test_load_from_traced_outlines_matches_a_traced_load(monkeypatch):
     ]
     assert all(a.footprint.equals_exact(b.footprint, 0) for a, b in zip(again.parts, first.parts))
     assert [i[1:] for i in again._items] == [i[1:] for i in first._items]
+
+
+def test_a_modifier_with_its_own_filament_counts(tmp_path):
+    # The volume a modifier covers prints with the modifier's filament, so the plate needs a prime tower:
+    # Bambu Studio refused a packed plate whose "one filament" parts sat on the tower's spot.
+    two = tmp_path / "modifier.3mf"
+    part = b'<part id="99" subtype="modifier_part"><metadata key="extruder" value="2"/></part>\n  </object>'
+    with zipfile.ZipFile(X1C) as zin, zipfile.ZipFile(two, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info)
+            if info.filename == MODEL_SETTINGS:
+                data = data.replace(b"</object>", part, 1)  # the first object is bar.stl
+            if info.filename == MODEL:
+                component = re.search(rb"[ \t]*<component [^>]*/>\r?\n", data).group()
+                data = data.replace(component, component * 2, 1)  # the modifier's mesh: bar.stl's own, again
+            zout.writestr(info, data)
+    before, after = load(X1C).parts, load(two).parts
+    assert [p.filaments for p in after] == [p.filaments | {2} if p.name == "bar.stl" else p.filaments for p in before]
+    assert all(p.footprint.equals(q.footprint) for p, q in zip(before, after, strict=True))
