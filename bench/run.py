@@ -243,6 +243,8 @@ def real_case(path: str, mode: str, budget: float, out_file: Path) -> dict:
                 "saved_plates_total": len({p.plate for p in project.parts})}  # fmt: skip
         if by_object(project):
             return info | {"skipped": "prints by object"}
+        if not project.parts:
+            return info | {"skipped": "no part Plateful can move (every plate is locked)"}
         return info | compare(project, src, budget, out_file=out_file if mode == "per-filament" else None)
 
 
@@ -283,8 +285,9 @@ def _edges(a, b, rng):
     return [a] + [a + i * step + rng.uniform(-2.5, 2.5) for i in range(1, n)]
 
 
-def jigsaw(usable, rng) -> list[Polygon]:
-    """Polyomino-like pieces of 1-6 cells grown at random on a grid of ~20 mm cells aligned to the usable area."""
+def jigsaw(usable, rng, exclusion) -> list[Polygon]:
+    """Polyomino-like pieces of 1-6 cells grown at random on a grid of ~20 mm cells aligned to the usable area. No
+    piece grows around an exclusion zone: a part's convex hull has to stay clear of it."""
     coords = [c for g in getattr(usable, "geoms", [usable]) for c in g.exterior.coords]
     grid = []
     for axis in (0, 1):
@@ -304,6 +307,8 @@ def jigsaw(usable, rng) -> list[Polygon]:
         free.discard(s)
         while len(piece) < size:
             nbrs = sorted({(i + di, j + dj) for i, j in piece for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))} & free)
+            hull = shapely.union_all([cells[c] for c in piece]).convex_hull
+            nbrs = [c for c in nbrs if hull.union(cells[c]).convex_hull.intersection(exclusion).area < 1e-6]
             if not nbrs:
                 break
             c = rng.choice(nbrs)
@@ -351,7 +356,7 @@ def puzzle(family: str, fill: int, seed: int, plate: PlateSpec):
     if family == "rects":
         cells = [p for r in slabs(plate.usable) for p in guillotine(r, rng, 20, 80)]
     else:
-        cells = (jigsaw if family == "jigsaw" else nested)(plate.usable, rng)
+        cells = jigsaw(plate.usable, rng, plate.exclusion) if family == "jigsaw" else nested(plate.usable, rng)
     assert abs(sum(c.area for c in cells) - plate.usable.area) < 1e-3, "dissection does not cover the usable area"
     order = list(range(len(cells)))
     rng.shuffle(order)
@@ -493,8 +498,9 @@ def case_row(r) -> dict:
 
 
 def summarize() -> dict:
-    found = (json.loads(f.read_text()) for f in sorted(RESULTS.glob("*/*.json")))
-    rows = [case_row(r) for r in found if "case" in r]  # tournament output shares RESULTS
+    # only the two suites' folders: tournament output and copies of earlier runs share RESULTS
+    found = (json.loads(f.read_text()) for d in ("real", "synthetic") for f in sorted((RESULTS / d).glob("*.json")))
+    rows = [case_row(r) for r in found]
     real = [r for r in rows if r["suite"] == "real"]
     totals = {}
     for mode in ("per-filament", "pooled"):
