@@ -10,7 +10,7 @@ from shapely.geometry import box
 
 from plateful.model import Placement, placed
 from plateful.printer import BAMBU_MAC, bambu_binary, bambu_check
-from plateful.threemf import MODEL, MODEL_SETTINGS, PROJECT_SETTINGS, load, plate_origin, save
+from plateful.threemf import CUSTOM_GCODE, MODEL, MODEL_SETTINGS, PROJECT_SETTINGS, load, plate_origin, save
 
 X1C = Path(__file__).parent / "fixtures" / "x1c.3mf"
 
@@ -207,6 +207,35 @@ def test_trailing_empty_plates_are_dropped(layouts, tmp_path):
     assert re.findall(r'plater_id" value="(\d+)"', cfg) == ["1"]
 
 
+def test_a_dropped_plate_takes_the_later_plates_up_with_their_settings(layouts, tmp_path):
+    # 3 plates: bar alone on plate 2, disc alone on plate 3. Plate 2 goes: Bambu Studio's command line refuses to
+    # slice a project with an empty plate, and plate 3 keeps its name, tower spot and pause as it becomes plate 2.
+    src = tmp_path / "named.3mf"
+    with zipfile.ZipFile(layouts[0][0]) as zin, zipfile.ZipFile(src, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info)
+            if info.filename == MODEL_SETTINGS:
+                i = data.index(b'"plater_id" value="3"')
+                data = data[:i] + data[i:].replace(b'"plater_name" value=""', b'"plater_name" value="third"', 1)
+            zout.writestr(info, data)
+        pauses = "".join(f'<plate>\n<plate_info id="{k}"/>\n<layer top_z="{k}"/>\n</plate>\n' for k in (2, 3))
+        zout.writestr(CUSTOM_GCODE, f"<custom_gcodes_per_layer>\n{pauses}</custom_gcodes_per_layer>\n")
+    p = load(src)
+    p = replace(p, settings=p.settings | {"wipe_tower_x": ["15", "30", "45"], "wipe_tower_y": ["200", "210", "220"]})
+    keys = {x.name: x.key for x in p.parts}
+    disc = next(x for x in p.parts if x.name == "disc.stl")
+    with pytest.raises(ValueError, match="is still on it"):
+        save(p, [], tmp_path / "o.3mf", dropped=[1])
+    assert save(p, [Placement(keys["bar.stl"], 0, 0, 100, 40)], tmp_path / "o.3mf", dropped=[1]) == 2
+    q = load(tmp_path / "o.3mf")
+    moved = next(x for x in q.parts if x.name == "disc.stl")
+    assert moved.plate == 1 and moved.footprint.symmetric_difference(disc.footprint).area < 1e-3
+    assert [kv["plater_id"] for kv in q.plate_settings] == ["1", "2"] and q.plate_settings[1]["plater_name"] == "third"
+    assert (q.settings["wipe_tower_x"], q.settings["wipe_tower_y"]) == (["15", "45"], ["200", "220"])
+    gcode = dict(entries(tmp_path / "o.3mf"))[CUSTOM_GCODE].decode()
+    assert re.findall(r'id="(\d)"/>\n<layer top_z="(\d)"', gcode) == [("2", "3")]  # plate 3's pause, on plate 2
+
+
 def test_paint_codes():
     from plateful.threemf import _paint_states
 
@@ -266,3 +295,22 @@ def test_load_from_traced_outlines_matches_a_traced_load(monkeypatch):
     ]
     assert all(a.footprint.equals_exact(b.footprint, 0) for a, b in zip(again.parts, first.parts))
     assert [i[1:] for i in again._items] == [i[1:] for i in first._items]
+
+
+def test_a_modifier_with_its_own_filament_counts(tmp_path):
+    # The volume a modifier covers prints with the modifier's filament, so the plate needs a prime tower:
+    # Bambu Studio refused a packed plate whose "one filament" parts sat on the tower's spot.
+    two = tmp_path / "modifier.3mf"
+    part = b'<part id="99" subtype="modifier_part"><metadata key="extruder" value="2"/></part>\n  </object>'
+    with zipfile.ZipFile(X1C) as zin, zipfile.ZipFile(two, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info)
+            if info.filename == MODEL_SETTINGS:
+                data = data.replace(b"</object>", part, 1)  # the first object is bar.stl
+            if info.filename == MODEL:
+                component = re.search(rb"[ \t]*<component [^>]*/>\r?\n", data).group()
+                data = data.replace(component, component * 2, 1)  # the modifier's mesh: bar.stl's own, again
+            zout.writestr(info, data)
+    before, after = load(X1C).parts, load(two).parts
+    assert [p.filaments for p in after] == [p.filaments | {2} if p.name == "bar.stl" else p.filaments for p in before]
+    assert all(p.footprint.equals(q.footprint) for p, q in zip(before, after, strict=True))

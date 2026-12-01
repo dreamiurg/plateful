@@ -62,6 +62,24 @@ def test_a_plate_with_supports_is_left_as_it_is(spread, tmp_path, capsys):
     assert "left as it is" in captured.out + captured.err
 
 
+def test_a_plate_emptied_before_one_left_as_it_is_is_removed(spread, tmp_path, capsys):
+    def supports_on(cfg):  # disc.stl, alone on plate 3, prints with supports
+        j = cfg.index("/>", cfg.index('<metadata key="name" value="disc.stl"/>')) + 2
+        return cfg[:j] + '<metadata key="enable_support" value="1"/>' + cfg[j:]
+
+    src = rewrite(spread, tmp_path / "supports.3mf", settings=supports_on)
+    disc = next(x for x in load(src).parts if x.name == "disc.stl")
+    assert main([str(src), "-o", str(tmp_path / "out.3mf"), "--algo", "greedy", "--time", "1"]) == 0
+    q = load(tmp_path / "out.3mf")
+    after = {x.name: x for x in q.parts}
+    moved = after.pop("disc.stl")
+    # plates 1 and 2 pack onto plate 1; plate 2, now empty, goes, and the plate left as it is becomes plate 2
+    assert q.plate_count == 2 and {x.plate for x in after.values()} == {0}
+    assert moved.plate == 1 and moved.footprint.symmetric_difference(disc.footprint).area < 1e-3
+    out = capsys.readouterr().out
+    assert "plate 2: filament 1, 1 part, left as it is" in out and "1 plate had nothing left on it" in out
+
+
 def test_filament_groups_never_share_a_plate(spread, tmp_path):
     def two_filaments(cfg):  # bar.stl and disc.stl print with filament 2
         for name in ("bar.stl", "disc.stl"):

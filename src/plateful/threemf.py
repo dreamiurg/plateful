@@ -8,8 +8,8 @@ plates' metadata. Everything else is copied byte for byte. The files are edited 
 would rename the `p:` prefix that requiredextensions="p" depends on, and a JSON round-trip would change the line
 endings of a project saved on Windows.
 
-A part's filaments are its object's and parts' extruders, the filaments painted on it, and the support filaments
-when supports are on for it."""
+A part's filaments are its object's, parts' and modifiers' extruders, the filaments painted on it, and the support
+filaments when supports are on for it."""
 
 import json
 import math
@@ -18,7 +18,7 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
@@ -34,6 +34,7 @@ from plateful.model import Part, Placement, Solid
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
 PROJECT_SETTINGS = "Metadata/project_settings.config"
+CUSTOM_GCODE = "Metadata/custom_gcode_per_layer.xml"
 LAYER_PROFILES = "Metadata/layer_heights_profile.txt"  # variable layer heights, one line per object
 TOWER_KEYS = ("wipe_tower_x", "wipe_tower_y")
 CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
@@ -206,8 +207,11 @@ def load(
                 enforcer |= part.get("subtype") == "support_enforcer"
                 pkv = {m.get("key"): m.get("value") for m in part.findall("metadata")}
                 normal.append(part.get("subtype", "normal_part") == "normal_part")
+                own = int(pkv.get("extruder") or 0)  # 0 = inherit the object's
                 if normal[-1]:
-                    filaments.add(int(pkv.get("extruder") or 0) or extruder)  # 0 = inherit the object's
+                    filaments.add(own or extruder)
+                elif own and part.get("subtype") == "modifier_part":
+                    filaments.add(own)  # what a modifier covers prints with the modifier's filament
             meta[obj.get("id")] = (
                 kv.get("name"),
                 normal,
@@ -352,10 +356,28 @@ def _new_plates(text: str, first: int, last: int) -> str:
     return text[: at.start()] + blocks + text[at.start() :]
 
 
-def _drop_plates(text: str, keep: int) -> str:
-    """Remove every <plate> block after the first `keep` (the dropped ones are the trailing, contiguous blocks)."""
-    spans = [m.span() for m in re.finditer(r"[ \t]*<plate>.*?</plate>[ \t]*\n?", text, re.S)]
-    return text[: spans[keep][0]] + text[spans[-1][1] :]
+def _drop_plates(text: str, drop: set[int]) -> str:
+    """Remove the <plate> blocks at the 0-based positions in `drop`; the blocks left are numbered 1, 2, ... in order.
+    A block keeps its own thumbnail file names: the pictures are stale after any move, and Bambu Studio redraws them."""
+    out, cursor, n = [], 0, 0
+    for k, m in enumerate(re.finditer(r"[ \t]*<plate>.*?</plate>[ \t]*\n?", text, re.S)):
+        out.append(text[cursor : m.start()])
+        cursor = m.end()
+        if k not in drop:
+            n += 1
+            out.append(re.sub(r'(<metadata key="plater_id" value=")\d+"', rf'\g<1>{n}"', m.group(), count=1))
+    return "".join(out) + text[cursor:]
+
+
+def _drop_custom_gcode(text: str, now: dict[int, int]) -> str:
+    """custom_gcode_per_layer.xml (pauses and filament changes by layer) with each <plate> block renumbered from
+    its plate to now[plate], and the blocks of plates not in `now` removed."""
+
+    def block(m: re.Match) -> str:
+        k = int(m.group(2)) - 1
+        return f'{m.group(1)}"{now[k] + 1}"{m.group(3)}' if k in now else ""
+
+    return re.sub(r'([ \t]*<plate>\s*<plate_info id=)"(\d+)"(.*?</plate>[ \t]*\n?)', block, text, flags=re.S)
 
 
 def _edit_settings(text: str, edits: dict) -> str:
@@ -425,10 +447,11 @@ def _edit_plates(text: str, plate_edits: dict[int, dict[str, str]]) -> str:
     return text
 
 
-def save(project: Project, placements: list[Placement], out_path: str | Path) -> int:
+def save(project: Project, placements: list[Placement], out_path: str | Path, dropped: Iterable[int] = ()) -> int:
     """Write a copy of the project with `placements` and the project's edits applied; returns the plate count
     written. Items not placed keep their place on their plate. Trailing plates left with no item are dropped, unless
-    locked."""
+    locked. So are the project's plates in `dropped`, which must end up empty: the plates after them move up with
+    everything on them and their own settings, and placements name plates as numbered after that."""
     out_path = Path(out_path)
     if out_path.resolve() == project.path.resolve():
         raise ValueError(f"refusing to overwrite the input {project.path}")
@@ -437,16 +460,26 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     if unknown := set(moves) - set(parts):
         raise ValueError(f"placements for keys that are not movable parts: {sorted(unknown)}")
     n_old = project.plate_count
-    final = [moves[k].plate if k in moves else item[1] for k, item in enumerate(project._items)]
-    n_new = max([n_old, *(p.plate + 1 for p in placements)])
-    while n_new > 1 and n_new - 1 not in final and n_new - 1 not in project.locked:
+    gone = set(dropped)
+    kept = [k for k in range(n_old) if k not in gone]  # the project's plates that stay, in order
+    now = {k: i for i, k in enumerate(kept)}  # a kept plate's index in the output
+    for k, (_, plate, _, name, _) in enumerate(project._items):
+        if k not in moves and plate is not None and plate not in now:
+            raise ValueError(f"plate {plate + 1} cannot be removed: {name!r} is still on it")
+    final = [moves[k].plate if k in moves else now.get(item[1]) for k, item in enumerate(project._items)]
+    n_new = max([len(kept), *(p.plate + 1 for p in placements)])
+    while n_new > 1 and n_new - 1 not in final and not (n_new <= len(kept) and kept[n_new - 1] in project.locked):
         n_new -= 1
     w, d = project.plate_size  # the bed the parts go on; with another printer's edits, not the file's
     w0, d0 = project._bed
     edits = dict(project.edits)
     # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which is
     # where Plateful kept clear of (on an A1 mini the default lies off the bed): write it out
-    xs, ys = ((v + v[:1] * (n_new - len(v)) if v else []) for v in map(project.settings.get, TOWER_KEYS))
+    stored = [list(v or []) for v in map(project.settings.get, TOWER_KEYS)]
+    xs, ys = (
+        [v[k] if k < len(v) else v[0] for k in kept] if v and len(kept) < n_old else list(v) for v in stored
+    )  # a kept plate takes its spot along
+    xs, ys = ((v + v[:1] * (n_new - len(v)) if v else []) for v in (xs, ys))
     if xs and ys:
         # A plate that now prints several filaments gets a prime tower, and the spot stored for it may be one where
         # a real tower runs off the bed (Bambu Studio never drew one there). Give it the spot of the plate its parts
@@ -454,7 +487,6 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
         used: dict[int, frozenset[int]] = {}
         for part in project.parts:
             used[part.plate] = used.get(part.plate, frozenset()) | part.filaments
-        stored = [list(xs), list(ys)]
         for k in range(n_new):
             here = [parts[q.key] for q in placements if q.plate == k]
             if len(frozenset().union(*(part.filaments for part in here))) > 1:
@@ -475,12 +507,13 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
     for key, (m, plate, _, _, _) in enumerate(project._items):
         if plate is None:
             continue  # on no plate: stays where it is
-        rot, t = np.eye(2), plate_origin(plate, n_new, w, d) - plate_origin(plate, n_old, w0, d0)
         if key in moves:
             p = moves[key]
             c, s = math.cos(math.radians(p.angle)), math.sin(math.radians(p.angle))
             rot = np.array([[c, -s], [s, c]])
             t = plate_origin(p.plate, n_new, w, d) + (p.dx, p.dy) - rot @ plate_origin(plate, n_old, w0, d0)
+        else:
+            rot, t = np.eye(2), plate_origin(now[plate], n_new, w, d) - plate_origin(plate, n_old, w0, d0)
         if np.array_equal(rot, np.eye(2)) and not t.any():
             continue  # unchanged: keep the original text byte for byte
         new = m.copy()
@@ -508,17 +541,20 @@ def save(project: Project, placements: list[Placement], out_path: str | Path) ->
         if edits:
             changed[PROJECT_SETTINGS] = _edit_settings(zin.read(PROJECT_SETTINGS).decode(), edits).encode()
         stale = transforms or edits or project.plate_edits  # sliced G-code no longer matches
+        blocks = [k for k in range(project._plate_blocks) if k in now or k >= n_old][:n_new]  # the blocks to keep
         if stale or n_new != project._plate_blocks:
             cfg = zin.read(MODEL_SETTINGS).decode()
             if stale:
                 cfg = re.sub(r'(<metadata key="gcode_file" value=")[^"]*"', r'\1"', cfg)
             if project.plate_edits:
                 cfg = _edit_plates(cfg, project.plate_edits)
-            if n_new > project._plate_blocks:
-                cfg = _new_plates(cfg, project._plate_blocks + 1, n_new)
-            if n_new < project._plate_blocks:
-                cfg = _drop_plates(cfg, n_new)
+            if len(blocks) < project._plate_blocks:
+                cfg = _drop_plates(cfg, set(range(project._plate_blocks)) - set(blocks))
+            if n_new > len(blocks):
+                cfg = _new_plates(cfg, len(blocks) + 1, n_new)
             changed[MODEL_SETTINGS] = cfg.encode()
+        if len(kept) < n_old and CUSTOM_GCODE in zin.namelist():
+            changed[CUSTOM_GCODE] = _drop_custom_gcode(zin.read(CUSTOM_GCODE).decode(), now).encode()
         # written beside the output, then moved into place: a failure never leaves a broken file at out_path
         fd, tmp = tempfile.mkstemp(dir=out_path.parent, prefix=f".{out_path.name}.", suffix=".tmp")
         try:
