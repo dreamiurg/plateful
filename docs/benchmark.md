@@ -4,18 +4,19 @@
 
 The [example plate counts](../README.md#example-plate-counts) give the totals for the full benchmark and label the separate quick first pass on MakerWorld projects. The full benchmark used projects I had on my computer and a few MakerWorld kits.
 
-Each filament had its own plates. I measured the gap in Bambu Studio’s auto-arranged layout and used the same spacing in Plateful. Some projects had wider gaps than Plateful’s default.
+Each real project went through the command as you would run it, and Bambu Studio sliced the file it wrote. Each filament had its own plates. Plates that Plateful leaves as they are, mostly ones with supports, were not compared. Bambu Studio’s auto-arrange left 2.0 to 2.2 mm between parts on every project compared, the same as Plateful’s 2 mm.
 
-On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; Plateful solves most at 70 to 80% and none at 100%.
+On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; Plateful solves all but two at 70 to 80% and none at 100%.
 
 Fewer plates means fewer plate swaps, fewer heat-ups and fewer trips to the printer. I haven't measured how much print time that saves, so I won't put a number on it. When a project already fits well, Plateful gives you the same plate count back.
 
 ## What to keep in mind
 
 - Results vary a little between runs: the search is timed.
-- Bambu Studio's wide gaps are measured from its own layouts, not read from its settings.
-- One project that prints object by object is left out.
-- Three projects were written back to files and sliced by Bambu Studio. The rest were compared as layouts that passed Plateful's exact-geometry check.
+- Bambu Studio's gap is measured from its own layouts, not read from its settings.
+- Two projects that print object by object are left out, and so is one whose plates are all locked.
+- Bambu Studio sliced every file Plateful changed. One project that Plateful left as it was does not slice, and neither does its original.
+- A project downloaded twice is counted once.
 - The puzzle table has three puzzles per cell: enough to see the trend, not more.
 
 How the benchmark runs, and how to run it yourself: [`bench/README.md`](../bench/README.md).

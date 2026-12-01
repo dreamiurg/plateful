@@ -33,7 +33,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 ## Brand Commitments
 
 - Name in prose: "Plateful" (the command and package stay `plateful`).
-- Voice: calm, provide value, no hype. Honest numbers: about one plate in four saved where parts can fit together; about half of projects are already tight.
+- Voice: calm, provide value, no hype. Honest numbers: about one plate in four saved where parts can fit together; plates with supports are left as they are, and many projects keep their plate count.
 - The owner likes the current overall style (dark, functional tool); improvements are to typography, layout and details, not a new identity.
 - An animated demonstration tells the story better than text: the first screen leads with real parts being packed by Orca Slicer, Bambu Studio and Plateful.
 - Not to be used as the example: the Settlers of Catan board. Not to be claimed: a run time, or that it never needs more plates than Bambu Studio.
@@ -41,7 +41,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 ## Evidence on Hand
 
 - `docs/images/demo-three-way.json` and `.gif`: Dummy 13 at 200%, 55 parts, Orca Slicer 2 plates, Bambu Studio 2, Plateful 1, all at 2 mm (measured).
-- Benchmark of 28 Nov 2026: 33 real projects, 15 on fewer plates (94 to 72), 18 unchanged.
+- Benchmark of 1 Dec 2026: 37 real projects, 21 packed and 16 left as they were (supports, mostly); of the 21, 10 on fewer plates than Bambu Studio's auto-arrange (61 to 45), 11 the same; Bambu Studio sliced all 21 packed files.
 - No sample project that is ours to ship on the site yet.
 
 ## Product Principles

@@ -11,11 +11,10 @@ The pictures show other people's models. Titles and designers are as recorded in
 
 ## README table
 
-- **Harry Potter Chess Set - COMPLETE SET** by LittlePrint. [MakerWorld model](https://makerworld.com/en/models/1520942-harry-potter-chess-set-complete-set)
+- **Marble Run 003** by Bambu Lab. [MakerWorld model](https://makerworld.com/en/models/14265-marble-run-003)
 - **Card Shuffler** by Josh-3D. [MakerWorld model](https://makerworld.com/en/models/497170-card-shuffler)
-- **Japanese 17 Step Puzzlebox - Himitsu Bako** by 2222pzzls. [MakerWorld model](https://makerworld.com/en/models/1631953-japanese-17-step-puzzlebox-himitsu-bako)
+- **Chess Prestige** by ERAVIA. [MakerWorld model](https://makerworld.com/en/models/1062073-chess-prestige)
 - **BentoBox V2.0 Activated Carbon Filter** by thrutheframe
-- **Dummy 13** by Lucky 13 Toys, 200% print profile by The Holy Priest
 - Bathroom drawer inserts: a private project; the file records no designer.
 
 ## More models
