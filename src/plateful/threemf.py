@@ -457,7 +457,8 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
     if unknown := set(moves) - set(parts):
         raise ValueError(f"placements for keys that are not movable parts: {sorted(unknown)}")
     n_old = project.plate_count
-    kept = [k for k in range(n_old) if k not in set(dropped)]  # the project's plates that stay, in order
+    gone = set(dropped)
+    kept = [k for k in range(n_old) if k not in gone]  # the project's plates that stay, in order
     now = {k: i for i, k in enumerate(kept)}  # a kept plate's index in the output
     for k, (_, plate, _, name, _) in enumerate(project._items):
         if k not in moves and plate is not None and plate not in now:
