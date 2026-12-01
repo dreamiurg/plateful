@@ -27,10 +27,10 @@ The [browser version](https://dreamiurg.net/plateful/?utm_source=plateful&utm_me
 
 ## Example plate counts
 
-These are whole projects, packed by the command as you would run it. Each filament has its own plates, and both tools leave 2 mm between parts.
+These are whole projects, packed by the command as you would run it. Each filament has its own plates, and both tools leave about 2 mm between parts.
 
 <!-- BENCHMARK RESULTS: night run of 1 Dec 2026 on commit fbf78d0, default settings (20 s, 2 mm), every packed file sliced by Bambu Studio. Update after the next full run. -->
-In my last run on 37 real projects, Plateful packed 21 and left 16 as they were: 11 print with supports, and the rest would have needed more plates or use variable layer height. Of the 21 it packed, 10 took fewer plates than Bambu Studio's auto-arrange (61 plates became 45) and 11 took the same. Bambu Studio sliced all 21 packed files.
+In my last run on 36 real projects, Plateful packed 20 and left 16 as they were: 11 print with supports, and the rest would have needed more plates or use variable layer height. Of the 20 it packed, 9 took fewer plates than Bambu Studio's auto-arrange (40 plates instead of 54) and 11 took the same. Bambu Studio sliced all 20 packed files.
 
 | Project | As saved | Bambu Studio | Plateful |
 | --- | ---: | ---: | ---: |
