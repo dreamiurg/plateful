@@ -6,13 +6,13 @@ The pictures show other people's models. Titles and designers are as recorded in
 
 ## Animated layouts
 
-- **Dummy 13** by Lucky 13 Toys. The README uses the 200% print profile by The Holy Priest, in both the two-way and the three-way (Orca Slicer, Bambu Studio, Plateful) animation. [MakerWorld model](https://makerworld.com/en/models/638587-dummy-13-version-1-0)
+- **Card Shuffler** by Josh-3D, print profile "X1/A1/P1 - (Old/OG)" by Josh-3D. The README and the site show the six parts of its first filament, arranged by Plateful, Orca Slicer and Bambu Studio. [MakerWorld model](https://makerworld.com/en/models/497170-card-shuffler)
 - **H2D / H2S / H2C Toolbox** by Maxx Design. Four trays from this project appear in [More examples](examples.md). [MakerWorld model](https://makerworld.com/en/models/1393014-h2d-h2s-h2c-toolbox)
 
 ## README table
 
 - **Marble Run 003** by Bambu Lab. [MakerWorld model](https://makerworld.com/en/models/14265-marble-run-003)
-- **Card Shuffler** by Josh-3D. [MakerWorld model](https://makerworld.com/en/models/497170-card-shuffler)
+- **Card Shuffler** by Josh-3D, as above.
 - **Chess Prestige** by ERAVIA. [MakerWorld model](https://makerworld.com/en/models/1062073-chess-prestige)
 - **BentoBox V2.0 Activated Carbon Filter** by thrutheframe
 - Bathroom drawer inserts: a private project; the file records no designer.
