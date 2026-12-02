@@ -190,7 +190,7 @@ def render(d: dict, out: Path, caption: str) -> None:
     # px per mm: a row of three plates or more fills WIDTH; with fewer the plates stay that size and the picture
     # is narrower, so its three rows still fit one screen
     k = (WIDTH - 2 * PAD - LAB) / (max(n, 3) * d["w"] + (max(n, 3) - 1) * GX)
-    width = math.ceil(2 * PAD + LAB + (n * d["w"] + (n - 1) * GX) * k)
+    width = min(WIDTH, math.ceil(2 * PAD + LAB + (n * d["w"] + (n - 1) * GX) * k))
     d |= {"n": n, "k": k, "lab": LAB, "gx": GX, "gy": GY, "caption": caption}
     h = math.ceil(18 + 34 + 10 + 3 * d["d"] * k + 2 * GY + 10 + CAP)
     work = Path(tempfile.mkdtemp())

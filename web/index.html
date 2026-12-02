@@ -177,7 +177,7 @@
   .hero-live .scene .part { fill: var(--part); stroke: none; }
   @media (max-width: 860px) {
     .first { grid-template-columns: minmax(0, 1fr); }
-    .hero-live { max-width: none; }
+    .hero-live { max-width: calc(var(--slots, 3) * 200px + 158px); margin-inline: auto; } /* plates up to 200px, so two in a row are not a screen and a half tall */
   }
   @media (max-width: 560px) { #drop-slot { max-width: none; } #choose { width: 100%; } }
   @media (pointer: coarse) { .dropcard p { display: none; } } /* nothing to drag on a touch screen */
