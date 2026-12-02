@@ -6,9 +6,9 @@ Packs the parts of a Bambu Studio project onto fewer build plates, in your brows
 
 **[Try it in your browser](https://dreamiurg.net/plateful/?utm_source=plateful&utm_medium=readme)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
 
-![An example of packing: 55 parts of one colour, as downloaded on 3 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts.](https://raw.githubusercontent.com/dreamiurg/plateful/main/docs/images/demo-three-way.gif)
+![An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts.](https://raw.githubusercontent.com/dreamiurg/plateful/main/docs/images/demo-three-way.gif)
 
-An example of packing: the 55 one-colour parts of a [printable action figure](https://makerworld.com/en/models/638587-dummy-13-version-1-0), arranged by Plateful, Orca Slicer and Bambu Studio with 2 mm between parts and rotations on: 1, 2 and 2 plates. [Still image](https://raw.githubusercontent.com/dreamiurg/plateful/main/docs/images/demo-three-way.png) · [Model credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts)
+An example of packing: the 6 parts of one colour in a [card shuffler](https://makerworld.com/en/models/497170-card-shuffler), arranged by Plateful, Orca Slicer and Bambu Studio with 2 mm between parts and rotations on: 1, 2 and 2 plates. The whole project is in the [table below](#example-plate-counts). [Still image](https://raw.githubusercontent.com/dreamiurg/plateful/main/docs/images/demo-three-way.png) · [Model credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts)
 
 Plateful is a plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
 

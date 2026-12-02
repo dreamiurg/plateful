@@ -165,7 +165,8 @@
   .hero img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
   .hero figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; }
   /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
-  .hero-live { padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: min(100%, 78vh); margin-left: auto; }
+  /* as tall as three rows of three plates in a 78vh-wide box, however many plates a row holds; 158px is the label column and the padding */
+  .hero-live { padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: min(100%, calc(var(--slots, 3) * (26vh - 53px) + 158px)); margin-left: auto; }
   .hero-live .head { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: var(--strong); }
   .hero-live .head small { color: var(--muted); font-size: inherit; font-weight: 400; }
   .hero-live .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; padding: 4px 8px; margin: 0 -8px 2px; border-radius: 8px; }
@@ -330,9 +331,9 @@
       <figure class="hero">
         <div id="hero"></div>
         <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
-        <noscript><img src="demo-three-way.gif" width="900" height="782" alt="An example of packing: 55 parts of one colour, as downloaded on 3 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts."></noscript>
-        <figcaption>An example of packing: the 55 one&#8209;colour parts of a
-          <a href="https://makerworld.com/en/models/638587-dummy-13-version-1-0">printable action figure</a>, 2 mm apart.
+        <noscript><img src="demo-three-way.gif" width="675" height="782" alt="An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts."></noscript>
+        <figcaption>An example of packing: the 6 parts of one colour in a
+          <a href="https://makerworld.com/en/models/497170-card-shuffler">card shuffler</a>, 2 mm apart.
           <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Credits</a></figcaption>
       </figure>
     </div>
@@ -697,12 +698,13 @@
       if (!r.ok) throw new Error(r.status);
       data = await r.json();
     } catch {
-      return host.replaceChildren(Object.assign(new Image(900, 782), { src: "demo-three-way.gif",
-        alt: "An example of packing: 55 parts of one colour, as downloaded on 3 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts." }));
+      return host.replaceChildren(Object.assign(new Image(675, 782), { src: "demo-three-way.gif",
+        alt: "An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts." }));
     }
     const [downloaded, ...arranged] = data.layouts;
     const slots = Math.max(...data.layouts.map(slotsOf));
     const box = Object.assign(document.createElement("div"), { className: "hero-live" });
+    box.style.setProperty("--slots", slots);
     box.setAttribute("role", "img");
     box.setAttribute("aria-label", `${plural(downloaded.poses.length, "part")} as downloaded on ${plural(slotsOf(downloaded), "plate")}, then arranged by ` +
       arranged.map((L) => `${L.name} (${plural(slotsOf(L), "plate")})`).join(", ") + `, ${data.clearance} mm apart.`);

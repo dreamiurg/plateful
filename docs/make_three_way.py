@@ -1,7 +1,7 @@
 """The README's three-way animation: one filament group of a project as downloaded, then as OrcaSlicer's auto-arrange,
 Bambu Studio's auto-arrange and plateful place it, one row each, every plate at the same scale.
 
-    uv run python docs/make_three_way.py PROJECT.3mf --filament 1 --caption "An example of packing: 55 parts that print in one colour"
+    uv run python docs/make_three_way.py PROJECT.3mf --filament 1 --caption "An example of packing: 6 parts that print in one colour"
 
 Both slicers run their command-line auto-arrange with rotations on (bench/run.py's bambu_arrange: the project's other
 build items are set unprintable, so only this group is arranged). plateful packs the same parts with the command's
@@ -187,21 +187,24 @@ T[0].style.opacity=1-fade;T[1].style.opacity=fade;document.getElementById("cap")
 
 def render(d: dict, out: Path, caption: str) -> None:
     n = max(d["saved"], *d["counts"])
-    k = (WIDTH - 2 * PAD - LAB) / (n * d["w"] + (n - 1) * GX)  # px per mm
+    # px per mm: a row of three plates or more fills WIDTH; with fewer the plates stay that size and the picture
+    # is narrower, so its three rows still fit one screen
+    k = (WIDTH - 2 * PAD - LAB) / (max(n, 3) * d["w"] + (max(n, 3) - 1) * GX)
+    width = math.ceil(2 * PAD + LAB + (n * d["w"] + (n - 1) * GX) * k)
     d |= {"n": n, "k": k, "lab": LAB, "gx": GX, "gy": GY, "caption": caption}
     h = math.ceil(18 + 34 + 10 + 3 * d["d"] * k + 2 * GY + 10 + CAP)
     work = Path(tempfile.mkdtemp())
     page = work / "f.html"
     page.write_text(
         PAGE.replace("__DATA__", json.dumps(d, separators=(",", ":")))
-        .replace("__W__", str(WIDTH))
+        .replace("__W__", str(width))
         .replace("__PAD__", str(PAD))
     )
     frames = []
     for i in range(STEPS + 1):
         f = work / f"f{i:03d}.png"
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={work / 'u'}",
-                        "--hide-scrollbars", f"--window-size={WIDTH},{h}", f"--screenshot={f}", f"{page.as_uri()}?p={i / STEPS:.4f}"],
+                        "--hide-scrollbars", f"--window-size={width},{h}", f"--screenshot={f}", f"{page.as_uri()}?p={i / STEPS:.4f}"],
                        capture_output=True, timeout=60, check=True)  # fmt: skip
         frames.append(str(f))
     gif = out.with_suffix(".gif")
@@ -209,7 +212,7 @@ def render(d: dict, out: Path, caption: str) -> None:
                     "-loop", "0", "-layers", "Optimize", str(gif)], check=True)  # fmt: skip
     shutil.copy(frames[-1], out.with_suffix(".png"))
     shutil.rmtree(work, ignore_errors=True)
-    print(gif, gif.stat().st_size // 1024, "KB", f"{WIDTH}x{h}")
+    print(gif, gif.stat().st_size // 1024, "KB", f"{width}x{h}")
 
 
 def scene(d: dict, caption: str) -> dict:
@@ -233,7 +236,7 @@ def main() -> None:
     ap.add_argument(
         "--caption",
         required=True,
-        help='line under the picture, e.g. "An example of packing: 55 parts that print in one colour"',
+        help='line under the picture, e.g. "An example of packing: 6 parts that print in one colour"',
     )
     ap.add_argument("--time", type=float, default=20, help="Plateful's time budget in seconds (default 20)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "images" / "demo-three-way")
