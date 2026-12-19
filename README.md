@@ -46,8 +46,10 @@ In my last run on 36 real projects, Plateful packed 20 and left 16 as they were:
 
 [More examples](https://github.com/dreamiurg/plateful/blob/main/docs/examples.md) · [Benchmark method](https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md) · [How it works](https://github.com/dreamiurg/plateful/blob/main/docs/how-it-works.md) · [Options](https://github.com/dreamiurg/plateful/blob/main/docs/options.md) · [FAQ](https://github.com/dreamiurg/plateful/blob/main/docs/faq.md) · [Credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md)
 
+Ideas and help are welcome: open a pull request, [create an issue](https://github.com/dreamiurg/plateful/issues), or just write to me at hello@dreamiurg.net. More about me and what changed lately is on the [About page](https://dreamiurg.net/plateful/about/).
+
 ---
 
-**Try also:** [Porthole](https://porthole.dreamiurg.net/?utm_source=plateful&utm_medium=readme), games and a printable case for a round ESP32 screen.
+**Try also:** [Porthole](https://porthole.games/), games and a printable case for a round ESP32 screen.
 
 Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://ko-fi.com/dreamiurg)
