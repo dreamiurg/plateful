@@ -27,6 +27,8 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   default; the theme button switches to light and is remembered. Python starts loading when the pointer or focus
   reaches "Choose a .3mf file", when a file is dragged over the page, or on the first file (a 24 MB download the
   first time, cached after).
+- `about/index.html`: who makes Plateful, what changed lately and how to get in touch; static, no script but the
+  theme. Update its What's new list and the Updated date in both pages' footers when a release changes what people see.
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
   a version bump needs nothing here) and puts it on `sys.path`. It takes two messages: `open` loads the project and
   sends back the printer, the counts and the scene (below); `pack` packs with `greedy`
