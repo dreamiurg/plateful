@@ -50,4 +50,4 @@ In my last run on 36 real projects, Plateful packed 20 and left 16 as they were:
 
 **Try also:** [Porthole](https://porthole.dreamiurg.net/?utm_source=plateful&utm_medium=readme), games and a printable case for a round ESP32 screen.
 
-Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://ko-fi.com/dreamiurg)
+Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://buymeacoffee.com/dreamiurg) · [Sponsor on GitHub](https://github.com/sponsors/dreamiurg)
