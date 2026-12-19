@@ -24,8 +24,10 @@
  "programmingLanguage": "Python", "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "image": "https://dreamiurg.net/plateful/og.png",
  "author": {"@type": "Person", "name": "Dmytro Gaivoronsky", "url": "https://dreamiurg.net/"}}
 </script>
-<!-- PostHog (app "plateful"): page views, leaves and "Try also" clicks through the f.dreamiurg.net proxy.
-     No autocapture (a clicked element could carry a file name), no recordings, no surveys. Only the live site reports. -->
+<!-- PostHog (app "plateful") through the f.dreamiurg.net proxy: page views, leaves, autocapture, heatmaps, Web Vitals,
+     JavaScript errors, outbound clicks and finished packings. A file name can show up on the page, so autocapture sends
+     no element text or attributes, and session replay masks all text and inputs and blocks the file picker and the
+     download link. No surveys. Only the live site reports. -->
 <script>
   if (location.hostname === "dreamiurg.net") {
     !function (t, e) {
@@ -46,10 +48,15 @@
     posthog.init("phc_sCooVMbTpVt2QtFvdHL5UvWiT7V2awvJQyTXt88iDBoZ", {
       api_host: "https://f.dreamiurg.net",
       ui_host: "https://us.posthog.com",
-      autocapture: false,
+      autocapture: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
       capture_pageview: true,
       capture_pageleave: true,
-      disable_session_recording: true,
+      enable_heatmaps: true,
+      capture_performance: { web_vitals: true, network_timing: false },
+      capture_exceptions: true,
+      session_recording: { maskAllInputs: true, maskTextSelector: "*", blockSelector: 'input[type="file"], #download, #download-name' },
       disable_surveys: true,
       disable_conversations: true,
       disable_product_tours: true,
@@ -59,10 +66,17 @@
       persistence: "localStorage",
       respect_dnt: true,
     });
-    posthog.register({ app: "plateful" });
+    posthog.register({ app: "plateful", app_version: "__VERSION__", surface: "web" });
     document.addEventListener("click", function (ev) {
-      var a = ev.target.closest && ev.target.closest("a[data-neighbour]");
-      if (a) posthog.capture("neighbour_click", { from: "plateful", to: a.dataset.neighbour }, { transport: "sendBeacon" });
+      var a = ev.target.closest && ev.target.closest("a[href]");
+      if (!a) return;
+      var h = a.hostname, e;
+      if (a.matches("[data-neighbour]")) e = "neighbour_click";
+      else if (a.protocol === "mailto:") e = "contact_click";
+      else if (/(^|\.)(ko-fi\.com|buymeacoffee\.com)$/.test(h) || a.href.indexOf("github.com/sponsors") > -1) e = "tip_click";
+      else if (h === "github.com") e = "github_click";
+      else if (/(^|\.)apple\.com$/.test(h) && /apps\.|testflight\./.test(h)) e = "app_store_click";
+      if (e) posthog.capture(e, { to: a.dataset.neighbour || h || "email" }, { transport: "sendBeacon" });
     });
   }
 </script>
@@ -936,6 +950,7 @@
       a.download = m.filename;
       if (m.phase === "final") {
         stopTimer();
+        window.posthog?.capture("key_action", { action: "plates_packed" });
         view = "after";
         go("result");
         (!$("download").parentElement.hidden ? $("download") : $("longer").hidden ? $("pack") : $("longer")).focus();
