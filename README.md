@@ -2,7 +2,7 @@
 
 Packs the parts of a Bambu Studio project onto fewer build plates, in your browser or on your computer.
 
-[![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/plateful)](https://pypi.org/project/plateful/) [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](https://polyformproject.org/licenses/noncommercial/1.0.0)
+[![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/plateful)](https://pypi.org/project/plateful/)
 
 **[Try it in your browser](https://dreamiurg.net/plateful/?utm_source=plateful&utm_medium=readme)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
 
@@ -29,7 +29,7 @@ The [browser version](https://dreamiurg.net/plateful/?utm_source=plateful&utm_me
 
 These are whole projects, packed by the command as you would run it. Each filament has its own plates, and both tools leave about 2 mm between parts.
 
-<!-- BENCHMARK RESULTS: night run of 1 Dec 2026 on commit fbf78d0, default settings (20 s, 2 mm), every packed file sliced by Bambu Studio. Update after the next full run. -->
+<!-- BENCHMARK RESULTS: run on commit fbf78d0, default settings (20 s, 2 mm), every packed file sliced by Bambu Studio. Update after the next full run. -->
 In my last run on 36 real projects, Plateful packed 20 and left 16 as they were: 11 print with supports, and the rest would have needed more plates or use variable layer height. Of the 20 it packed, 9 took fewer plates than Bambu Studio's auto-arrange (40 plates instead of 54) and 11 took the same. Bambu Studio sliced all 20 packed files.
 
 | Project | As saved | Bambu Studio | Plateful |
@@ -46,8 +46,6 @@ In my last run on 36 real projects, Plateful packed 20 and left 16 as they were:
 
 [More examples](https://github.com/dreamiurg/plateful/blob/main/docs/examples.md) · [Benchmark method](https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md) · [How it works](https://github.com/dreamiurg/plateful/blob/main/docs/how-it-works.md) · [Options](https://github.com/dreamiurg/plateful/blob/main/docs/options.md) · [FAQ](https://github.com/dreamiurg/plateful/blob/main/docs/faq.md) · [Credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md)
 
-This source snapshot was reissued on December 20, 2026 under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Plateful is free for noncommercial use, including home and hobby projects. A print shop cannot use it to prepare customer orders or prints for sale. Previously distributed copies, including the original packages on PyPI through 1.6.1, keep their original license.
-
 Ideas and help are welcome: open a pull request, [create an issue](https://github.com/dreamiurg/plateful/issues), or just write to me at hello@dreamiurg.net. More about me and what changed lately is on the [About page](https://dreamiurg.net/plateful/about/).
 
 ---
@@ -55,3 +53,7 @@ Ideas and help are welcome: open a pull request, [create an issue](https://githu
 **Try also:** [Porthole](https://porthole.games/), games and a printable case for a round ESP32 screen.
 
 Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://ko-fi.com/dreamiurg)
+
+## License
+
+Plateful is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).

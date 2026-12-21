@@ -19,6 +19,11 @@ Check the Python side under Pyodide without a browser (CI runs this before each 
 cd web && npm i --no-save pyodide@314.0.8 && npm test
 ```
 
+After a web release, open the [live site](https://dreamiurg.net/plateful/) in a fresh iPhone Safari tab
+(device or iOS simulator) and in a desktop browser. Choose **Try demo**, then **Pack 58 parts** with the
+defaults. Check **Before** and **After**, download the result and reopen it to confirm 58 parts on two plates.
+The iOS geometry failure was reproducible in Safari even when desktop WebKit and Node passed.
+
 ## How it works
 
 - `index.html` opens with a before-and-after example. Choose **Open .3mf project**, drop a file anywhere or
