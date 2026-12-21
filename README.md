@@ -2,7 +2,7 @@
 
 Packs the parts of a Bambu Studio project onto fewer build plates, in your browser or on your computer.
 
-[![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/plateful)](https://pypi.org/project/plateful/) [![License: MIT](https://img.shields.io/pypi/l/plateful)](https://github.com/dreamiurg/plateful/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/plateful)](https://pypi.org/project/plateful/) [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](https://polyformproject.org/licenses/noncommercial/1.0.0)
 
 **[Try it in your browser](https://dreamiurg.net/plateful/?utm_source=plateful&utm_medium=readme)**: nothing to install, and your file is never uploaded. Or [run it on your computer](#run-it-on-your-computer).
 
@@ -45,6 +45,8 @@ In my last run on 36 real projects, Plateful packed 20 and left 16 as they were:
 <!-- END BENCHMARK RESULTS -->
 
 [More examples](https://github.com/dreamiurg/plateful/blob/main/docs/examples.md) · [Benchmark method](https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md) · [How it works](https://github.com/dreamiurg/plateful/blob/main/docs/how-it-works.md) · [Options](https://github.com/dreamiurg/plateful/blob/main/docs/options.md) · [FAQ](https://github.com/dreamiurg/plateful/blob/main/docs/faq.md) · [Credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md)
+
+Plateful is free for noncommercial use, including personal and hobby projects. Under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), a print shop cannot use Plateful to prepare customer orders or prints for sale. [Releases through v1.6.0](https://github.com/dreamiurg/plateful/blob/v1.6.0/LICENSE) retain their MIT license.
 
 Ideas and help are welcome: open a pull request, [create an issue](https://github.com/dreamiurg/plateful/issues), or just write to me at hello@dreamiurg.net. More about me and what changed lately is on the [About page](https://dreamiurg.net/plateful/about/).
 

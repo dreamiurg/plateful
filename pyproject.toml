@@ -4,7 +4,7 @@ name = "plateful"
 version = "0.0.0"
 description = "Re-pack the parts of a Bambu Studio project onto fewer build plates, by their true outlines"
 readme = "README.md"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Dmytro Gaivoronsky" }]
 # Upper bound: lift it only once numpy, scipy and shapely publish wheels for the next Python (check PyPI), or

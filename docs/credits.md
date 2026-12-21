@@ -42,4 +42,4 @@ The site is set in Barlow and Barlow Semi Condensed by Jeremy Tribby, under the 
 
 ## License
 
-Plateful is MIT licensed, see [LICENSE](../LICENSE).
+The Plateful software is licensed under the [PolyForm Noncommercial License 1.0.0](../LICENSE).
