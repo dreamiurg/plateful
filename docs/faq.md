@@ -19,7 +19,9 @@ Every layout is checked against the parts' exact shapes before it is saved: no p
 In project mode, parts that print in the same filament (or the same set of filaments) share plates, and no plate mixes two sets, so you don't get colour changes you didn't have before. A part painted in white and black goes on plates with other white-and-black parts, and those plates keep room for the prime tower.
 
 **Why is one plate still half empty?**
-The BentoBox demo illustrates this. Ten parts use black PLA, one uses white PETG and two use orange PETG. Mixing the PETG colours on one plate can introduce filament changes. Plateful keeps filaments apart, so a filament with a few parts gets a plate of its own, however empty. The other common reason is one big part: if two big parts can't share a plate at any angle, they get a plate each.
+The BentoBox demo uses two materials and three filaments. Plateful fits all ten black PLA parts on one plate. The white PETG part and the two orange PETG parts fit together on a second plate for a two-colour print. In project mode, Plateful gives each PETG colour its own plate to avoid mid-print filament changes and extra purging. The [time comparison](benchmark.md#time-saved-printing) is between four and three single-colour plates. We haven't timed the two-colour alternative.
+
+Part shape matters too. If two large parts can't share a plate at any angle, they each need their own plate.
 
 **Can it use the whole plate on an H2D?**
 Not all at once. By default it keeps every part where both nozzles reach: the middle of the plate, not the strips at each side that only one nozzle reaches. If a part is too wide for the middle, Plateful uses one nozzle's side and tells you which filament to load on which nozzle. With `--nozzle left` or `--nozzle right` it uses one nozzle's wider area for every plate.

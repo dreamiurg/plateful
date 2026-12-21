@@ -504,7 +504,7 @@
         <p class="eyebrow" id="demo-label">Marble Run · Bambu Studio estimate</p>
         <h1 id="title">Finish printing<br><span id="sooner">1h 13m sooner.</span></h1>
         <p id="demo-time" aria-live="polite"></p>
-        <p class="lede">Plateful packs your 3D models onto fewer plates, right in your browser. Skip repeat warm-ups and make fewer trips to the printer.</p>
+        <p class="lede" id="intro">Plateful packs your 3D models onto fewer plates, right in your browser. Skip repeat warm-ups and make fewer trips to the printer.</p>
         <div id="drop-slot">
           <div id="dropcard" class="dropcard">
             <button id="choose" class="btn primary big" type="button"><i class="symbol" aria-hidden="true"></i>Open 3MF or STL</button>
@@ -545,7 +545,7 @@
       </div>
       <div><dt>Printer beds</dt><dd>394 models<small>Plus custom rectangles and circles</small></dd></div>
       <div><dt>Part nesting</dt><dd>True outlines<small>Fits parts inside gaps and holes</small></dd></div>
-      <div><dt>Output</dt><dd>Ready to slice<small>3MF projects or STL plates</small></dd></div>
+      <div><dt>Project mode</dt><dd>Pack by filament<small>Avoid extra colour changes</small></dd></div>
     </dl>
     <div class="profiles">
       <b>Works with</b><span>Bambu Lab</span><span>Creality</span><span>Prusa</span><span>Elegoo</span><span>Anycubic</span><span>+ custom sizes</span>
@@ -556,6 +556,7 @@
         <p class="eyebrow">How it works</p>
         <h2 id="how-title">Use the gaps auto-arrange leaves behind.</h2>
         <p>Plateful rotates each part and tests where its outline fits. With the same 2 mm spacing, six parts of <a href="https://makerworld.com/en/models/497170-card-shuffler">Josh-3D’s Card Shuffler</a> fit on one plate instead of two.</p>
+        <p>In compatible Bambu Studio and OrcaSlicer projects, Plateful groups parts by filament. For example, PLA parts print separately from PETG parts. Multicolour parts can share a plate when they use the same set of filaments.</p>
         <p>Open a 3MF project or drop your STL files anywhere on the page. Pick a printer and spacing, pack the plates and download the new layout to slice. Your originals stay untouched.</p>
         <p>Each plate you skip saves a trip to the printer. For the demo times, we sliced the original and a browser result in Bambu Studio and added up the full print times on one printer. Actual times vary by layout. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#interactive-demo">Demo projects and credits</a></p>
       </div>
@@ -754,7 +755,9 @@
     grid: { name: "Gridfinity for IKEA Alex.3mf", model: "28581", author: "ABDELat", parts: 30,
             before: 6, after: 4, printer: "X1 Carbon", note: "All six plates, including the optional connectors." },
     bento: { name: "BentoBox V2.3mf", model: "12786", author: "thrutheframe", parts: 13,
-             before: 4, after: 3, printer: "X1 Carbon", note: "One plate each for black PLA, white PETG and orange PETG. Colours show the original plates." }
+             before: 4, after: 3, printer: "X1 Carbon",
+             intro: "All 10 black PLA parts fit on one plate. White and orange PETG can share a plate. In project mode, Plateful keeps them separate to avoid colour changes and extra purging.",
+             note: "2 materials · 3 filaments. Preview colours show the original plates." }
   };
   let demo, demoPath;
   let demoRequest;
@@ -977,6 +980,7 @@
 
     function label(L) {
       const on = new Map(L.plates.map((p) => [p[0], p]));
+      const showingModels = L.plates[0]?.[2] == null;  // No utilisation yet. Pyodide maps None to undefined.
       const [bw, bd] = bed(L);
       slots.forEach((g, k) => {
         const p = on.get(k), [ox, oy] = origin(k, bw, bd);
@@ -984,10 +988,10 @@
         for (const [a, v] of Object.entries({ x: ox, y: oy - bd, width: bw, height: bd })) g.children[0].setAttribute(a, v);
         g.children[1].setAttribute("transform", `translate(${ox} ${oy}) scale(1 -1)`);
         g.children[1].setAttribute("d", p ? p[3] : "");
-        if (captions) g.children[2].textContent = !p ? "" : p[2] === null ? `Model ${k + 1}`
+        if (captions) g.children[2].textContent = !p ? "" : showingModels ? `Model ${k + 1}`
           : `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%`;
       });
-      svg.setAttribute("aria-label", L.plates[0]?.[2] === null ? plural(parts.length, "model") : `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
+      svg.setAttribute("aria-label", showingModels ? plural(parts.length, "model") : `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
     }
 
     // `slotCount` and `pitch` (the largest bed) cover every layout this scene will show, so switching does not regrid
@@ -1159,6 +1163,7 @@
   }
   movie.onended = stopReplay;
   replay.onclick = () => movie.hidden ? playDemo() : stopReplay();
+  const defaultIntro = $("intro").textContent;
   function selectDemo(key) {
     stopReplay();
     demo = demos[key];
@@ -1168,6 +1173,7 @@
     $("demo").title = `Pack ${title} · ${demo.note}`;
     $("source").href = "https://makerworld.com/en/models/" + demo.model;
     $("source").title = `${title} by ${demo.author} · ${demo.note}`;
+    $("intro").textContent = demo.intro ?? defaultIntro;
     $("demo-note").textContent = demo.note;
     $("poster").src = demoPath + "packed.webp";
     $("poster").alt = `${demo.parts} ${title} parts on ${demo.after} plates, coloured by starting plate. ${demo.note}`;
@@ -1180,7 +1186,7 @@
     $("demo-time").title = `${title} · Bambu Studio estimate for one browser run on ${demo.printer} (hours, minutes, seconds)`;
     const cc = key === "grid" ? '<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>'
                              : '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a>';
-    $("demo-credit").innerHTML = `<a href="${$("source").href}" target="_blank" rel="noreferrer">${title}</a> by ${demo.author} (${cc}). ${demo.note}`;
+    $("demo-credit").innerHTML = `<a href="${$("source").href}" target="_blank" rel="noreferrer">${title}</a> by ${demo.author} (${cc}). ${demo.intro ?? demo.note}`;
     replay.hidden = false;
     if (!still.matches) playDemo();
   }
