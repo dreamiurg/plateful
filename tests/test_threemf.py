@@ -254,6 +254,12 @@ def rewrite(src, dst, **edits):
     return dst
 
 
+def test_missing_printer_profile(tmp_path):
+    src = rewrite(X1C, tmp_path / "no-bed.3mf", project=lambda _: "{}")
+    with pytest.raises(ValueError, match="Select a printer"):
+        load(src)
+
+
 def set_item_transform(model, index, transform):
     tag = list(re.finditer(r"<item\b[^>]*>", model))[index]
     return (

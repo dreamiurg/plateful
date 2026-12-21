@@ -6,9 +6,13 @@ The pictures show other people's models. Titles and designers are as recorded in
 
 ## Interactive demo
 
-[Dummy 13 Version 1.0](https://makerworld.com/en/models/638587-dummy-13-version-1-0) © 2024 by Gabriel Rosiak (Lucky 13 Toys) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The [Plateful demo](../web/demo/dummy-13.3mf) uses all 58 parts from the designer’s “Separate parts, 100%, recommended settings” profile.
-We scaled them to 300% and split each of the two original plates into upper and lower body sections.
+The [three example projects](../web/demo/) and their renders retain the terms below, separate from the software license. Preview colours identify the starting plates. The files omit auxiliary media and retain the original part geometry.
+
+- [Marble Run 003](https://makerworld.com/en/models/14265-marble-run-003) by Bambu Lab, [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/). The demo takes complete plates 6–11 from the A1 mini project and sets them up for the A1, preserving each part’s position on its plate. These 42 parts pack onto two A1 plates. The benchmark uses the full 11-plate project.
+- [Slim Gridfinity Base for IKEA Alex Drawer](https://makerworld.com/en/models/28581) by ABDELat, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). All 30 parts from six plates, including the 23 optional connectors. The designer credits the [Gridfinity base](https://www.printables.com/model/430144-gridfinity-base-with-snap-connectors) and [spacer](https://www.printables.com/model/535032-gridfinity-ikea-alex-spacer-with-snap-connectors).
+- [BentoBox V2.0 Activated Carbon Filter](https://makerworld.com/en/models/12786) by thrutheframe, [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/). The example starts with Bambu Studio’s auto-arrange of the 13 parts, one filament per plate, on four plates.
+
+The Marble Run and BentoBox adaptations and renders are shared under the same CC BY-NC-SA terms as their sources.
 
 ## Animated layouts
 

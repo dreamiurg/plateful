@@ -114,6 +114,13 @@ def test_settings_edits_keep_other_lines_byte_for_byte():
     assert out == '{\n    "a": "0",\n    "b": "9",\n    "c": "x",\n    "e": "y",\n    "f": "3"\n}\n'
 
 
+@pytest.mark.parametrize("separator", [": ", ":"])
+def test_orca_settings_keep_tab_indentation_and_nested_keys(separator):
+    data = {"name": "test", "other": {"wipe_tower_x": "40"}, "wipe_tower_x": ["1", "2"]}
+    text = json.dumps(data, indent="\t", separators=(",", separator))
+    assert _edit_settings(text, {"wipe_tower_x": ["1"]}) == text.replace(',\n\t\t"2"', "")
+
+
 def test_plate_edits_write_the_value_literally():
     cfg = '<config>\n  <plate>\n    <metadata key="print_sequence" value="by object"/>\n  </plate>\n</config>\n'
     out = _edit_plates(cfg, {0: {"print_sequence": r'a "b" & \1'}})

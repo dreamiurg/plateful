@@ -164,69 +164,97 @@
          background-size: 32px 32px; }
   main:has(> #welcome:not([hidden])) { background-image: none; } /* the grid belongs to the plates' workspace */
 
-  .welcome { max-width: 1260px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 40px) 56px; }
-  .first { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: center;
-           min-height: calc(100svh - 66px); padding-block: clamp(24px, 3vh, 64px); }
-  .welcome h1 { font: 750 clamp(27px, 8.1vw, 86px)/1.06 system-ui, sans-serif; letter-spacing: -.015em; }
-  .lede { margin-top: 10px; font: clamp(14px, 2.25vw, 23px)/1.4 var(--mono); text-wrap: balance; }
-  .comparison { width: min(100%, 139svh); margin: clamp(18px, 4.7vh, 54px) 0 0; font: clamp(13px, 1.85vw, 19px)/1.45 var(--mono); }
-  .renders { display: grid; grid-template-columns: 2fr 5% 1fr; align-items: end; }
-  .beds { display: flex; position: relative; }
-  .beds img { display: block; width: 100%; min-width: 0; height: auto; filter: drop-shadow(0 7px 5px #0005); }
-  .beds video { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .arrow { --icon: url("icons/arrow-right.svg"); width: 90%; height: auto; aspect-ratio: 1; align-self: center; justify-self: center; margin-bottom: 3em; }
-  .renders figcaption::before { content: ""; display: block; margin: 10px 10% 7px; height: 16px; border: 1px solid var(--muted); border-top: 0; }
-  .renders figure { min-width: 0; margin: 0; }
-  .example { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; justify-content: center;
-             margin-top: clamp(12px, 3.4vh, 36px); font-size: .9em; }
-  .example a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 4px; }
-  #replay { font-family: var(--mono); padding-left: 18px; border-left: 1px solid var(--line); --icon: url("icons/arrow-repeat.svg"); }
-  #drop-slot { margin-top: clamp(14px, 4.2vh, 44px); min-width: 0; max-width: min(700px, 100%); }
-  .dropcard { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }
-  .dropcard .btn { padding: 0 clamp(10px, 3.2vw, 36px); font: 700 clamp(16px, 2.4vw, 25px)/1.2 system-ui, sans-serif;
-                   letter-spacing: -.01em; min-height: clamp(50px, 6.5vh, 64px); }
-  #demo { --icon: url("icons/box.svg"); font-weight: 600; }
-  #demo .symbol { width: 1em; height: 1em; }
-  .privacy { margin-top: 16px; font: clamp(12px, 1.6vw, 16px)/1.5 var(--mono); color: var(--muted); }
-  @media (max-width: 760px), (pointer: coarse) { .privacy span { display: none; } }
-  @media (min-width: 761px) and (max-height: 870px) {
-    .first { padding-block: 18px; }
-    .welcome h1 { font-size: clamp(34px, 8.1vw, 9.5svh); }
-    .lede { font-size: clamp(14px, 2.25vw, 2.7svh); }
-    .comparison { width: min(100%, 127svh); margin-top: 3svh; }
-    .example, #drop-slot { margin-top: 2svh; }
-    .privacy { margin-top: 10px; }
+  .welcome { max-width: 1560px; margin: 0 auto; padding: 0 clamp(18px, 3.5vw, 56px) 56px; }
+  .first { display: grid; grid-template-columns: 45% 55%; align-items: center; padding-block: clamp(28px, 4svh, 76px); }
+  .eyebrow, .benefits dt, .profiles b { color: var(--muted); font: 500 clamp(11px, .9vw, 14px)/1.45 var(--mono);
+                                     text-transform: uppercase; letter-spacing: .09em; }
+  .welcome h1 { margin: .27em 0; font: 650 min(5.55vw, 86px)/1.05 system-ui, sans-serif; letter-spacing: -.025em; }
+  .welcome h1 span, .benefits strong { color: var(--accent); font-weight: inherit; }
+  .lede { font-size: clamp(18px, 1.48vw, 23px); line-height: 1.45; max-width: 43ch; }
+  .comparison { min-width: 0; margin: 0; text-align: center; }
+  #demo-note { font-size: 14px; color: var(--muted); text-wrap: balance; }
+  .beds { position: relative; }
+  .projects { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+  .projects button { padding: 0 16px; min-height: 40px; border-radius: 24px; font-size: 16px; background: transparent; }
+  .projects [aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 11%, transparent); color: var(--accent);
+                                  border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+  .projects button:disabled { pointer-events: none; }
+  .example .symbol { width: 1em; height: 1em; }
+  #source { display: inline-flex; gap: 4px; align-items: center; --icon: url("icons/box-arrow-up-right.svg"); }
+  #source .symbol { width: .8em; height: .8em; }
+  .beds img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 7px #0004); }
+  .beds video { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--bg); }
+  .example { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; color: var(--muted);
+             font-size: clamp(15px, 1.15vw, 18px); }
+  .example a { color: inherit; text-decoration: none; }
+  .example a:hover { color: var(--accent); text-decoration: underline; }
+  @media (min-width: 1101px) and (max-height: 880px) {
+    .beds { max-width: 82svh; margin: auto; }
   }
-  .how { display: grid; grid-template-columns: 4fr 5fr; gap: 36px; align-items: center; padding-top: 44px; border-top: 1px solid var(--line); }
-  .how h2 { font-size: 34px; line-height: 1.1; }
-  .how > div > p { margin-top: 16px; font-size: 18px; max-width: 43ch; }
+  .example b { color: var(--strong); font-weight: 600; }
+  #replay { --icon: url("icons/arrow-repeat.svg"); color: var(--accent); min-width: 5.5em; justify-content: center; gap: 6px; }
+  #replay:hover { text-decoration: underline; text-underline-offset: .2em; }
+  #drop-slot { margin-top: clamp(22px, 2vw, 32px); max-width: 510px; }
+  .dropcard { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .dropcard .btn { padding: 0 clamp(15px, 1.7vw, 26px); font: 600 clamp(17px, 1.38vw, 21px)/1.2 var(--font);
+                   min-height: clamp(50px, 4.1vw, 62px); border-radius: 12px; }
+  #choose { --icon: url("icons/folder2-open.svg"); }
+  #demo { --icon: url("icons/box.svg"); background: transparent; }
+  .dropcard .symbol { width: 1em; height: 1em; }
+  .privacy { margin-top: 14px; font-size: clamp(14px, 1.1vw, 17px); color: var(--muted); }
+  .benefits { display: grid; grid-template-columns: 1.12fr 1.04fr 1fr .95fr; border-block: 1px solid var(--line); margin: 0; }
+  .benefits div { padding: clamp(16px, 1.25vw, 20px) 8px; }
+  .benefits div:first-child { padding-left: 0; }
+  .benefits div + div { padding-left: clamp(16px, 2.4vw, 38px); border-left: 1px solid var(--line); }
+  .benefits dd { margin: 7px 0 0; color: var(--strong); font: 600 clamp(24px, 2.35vw, 37px)/1.2 var(--font); letter-spacing: -.025em; }
+  .benefits small { display: block; margin-top: 6px; color: var(--muted); font: 400 clamp(14px, 1.14vw, 18px)/1.4 var(--font); letter-spacing: normal; }
+  .profiles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 2vw; padding: 20px 0; color: var(--muted);
+              font-size: clamp(16px, 1.3vw, 20px); font-weight: 500; }
+  .profiles a { margin-left: auto; }
+  .how { display: grid; grid-template-columns: 4fr 5fr; gap: 36px; align-items: center; padding-top: 56px; border-top: 1px solid var(--line); }
+  .how h2 { font: 600 clamp(32px, 3vw, 46px)/1.08 var(--font); letter-spacing: -.02em; margin-top: 12px; }
+  .how > div > p:not(.eyebrow) { margin-top: 18px; font-size: clamp(18px, 1.4vw, 21px); max-width: 46ch; }
   .hero { margin: 0; min-width: 0; }
   .hero img { display: block; max-width: 100%; height: auto; }
-  @media (max-width: 760px) {
-    .first { min-height: auto; padding-block: 48px; }
-    .how { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .renders figcaption::before { height: 7px; margin-top: 6px; }
-    .comparison { margin-top: 26px; font-size: clamp(11px, 2.8vw, 15px); }
-    .example { font-size: 12px; gap: 0 12px; }
-    .example span { text-wrap: balance; }
-    .beds img { filter: drop-shadow(0 3px 3px #0005); }
-    .renders figcaption { text-wrap: balance; }
-    .dropcard { column-gap: 8px; }
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .welcome { padding-inline: 3vw; }
+    .lede { max-width: 36ch; padding-right: 16px; }
+    .benefits div + div { padding-left: 14px; }
+    .benefits dt { letter-spacing: .05em; }
   }
-  @media (max-width: 520px) {
-    .renders { grid-template-columns: 1fr; justify-items: center; gap: 5px; }
-    .renders figure:first-child { width: min(100%, 37vh); }
-    .renders figure:last-child { width: min(50%, 18.5vh); }
-    .arrow { width: 22px; margin: 0; transform: rotate(90deg); }
-    .comparison { font-size: 13px; margin-top: 18px; }
-    .renders figcaption::before { height: 5px; margin-block: 3px; }
-    .first { padding-block: clamp(14px, 4vh, 30px); }
-    .example { margin-top: 10px; }
-    #replay { padding-left: 0; border: 0; }
-    .renders figcaption { white-space: nowrap; }
-    .renders figure:last-child figcaption { margin-inline: -15%; }
-    #drop-slot { margin-top: 10px; }
-    .lede { font-size: 14px; }
+  @media (max-width: 860px) {
+    .first, .how { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .first { padding-block: 32px 18px; text-align: center; justify-items: center; }
+    .nav #benchmark-link { display: none; }
+    .welcome h1 { font-size: clamp(40px, 11.4vw, 68px); }
+    .lede { margin-inline: auto; text-wrap: balance; font-size: clamp(17px, 4.4vw, 20px); }
+    .comparison { width: min(100%, 540px); }
+    #demo-note { font-size: 13px; }
+    .projects { gap: 6px; }
+    .projects button { font-size: clamp(14px, 3.7vw, 16px); padding: 0 12px; }
+    .example { gap: 8px; margin-top: 4px; font-size: clamp(13px, 3.55vw, 16px); flex-wrap: wrap; }
+    #drop-slot { margin: 20px auto 0; }
+    .dropcard { justify-content: center; gap: 8px; }
+    .privacy { margin-top: 10px; }
+    .benefits { grid-template-columns: 1fr 1fr; }
+    .benefits div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .benefits div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .benefits dd { font-size: clamp(21px, 5.4vw, 28px); }
+    .benefits dt { letter-spacing: .04em; }
+    .profiles { gap: 8px 18px; }
+    .profiles b { width: 100%; }
+    .profiles a { margin-left: 0; }
+    .how { padding-top: 36px; }
+  }
+  @media (max-width: 380px) {
+    .welcome { padding-inline: 12px; }
+    .dropcard .btn { font-size: 16px; padding-inline: 10px; gap: 6px; }
+    .projects button { padding-inline: 9px; }
+    .example { gap: 5px; font-size: 12px; }
+    .privacy { font-size: 12px; }
+    .benefits div:nth-child(even) { padding-left: 10px; }
+    .benefits dd { font-size: 19px; }
+    .benefits dt { font-size: 10px; }
   }
   /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
   /* as tall as three rows of three plates in a 78vh-wide box, however many plates a row holds; 158px is the label column and the padding */
@@ -240,12 +268,15 @@
   .hero-live .mine .who, .hero-live .mine .who b { color: var(--accent); }
   .hero-live .scene .part { stroke: none; }
   @media (max-width: 860px) {
-    .first { grid-template-columns: minmax(0, 1fr); }
     .hero-live { max-width: calc(var(--slots, 3) * 200px + 158px); margin-inline: auto; } /* plates up to 200px, so two in a row are not a screen and a half tall */
   }
 
   @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 20px; margin-left: 8px; } }
   .ways { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 12px clamp(28px, 4vw, 64px); margin-top: clamp(40px, 8vh, 88px); padding-top: 28px; border-top: 1px solid var(--line); }
+  #benchmark p { font-size: 18px; margin-bottom: 12px; }
+  .totals { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; margin-top: 22px; }
+  .totals b { display: block; background: var(--raised); padding: 5px 12px; border-radius: 4px; }
+  .totals b:last-child { width: calc(100% * 68 / 82); background: var(--primary); color: var(--on-primary); }
   .ways h2 { font: 600 26px/1.1 var(--display); }
   .ways dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0; min-width: 0; } /* the command scrolls in its box, not the page */
   .ways dt { color: var(--strong); font-weight: 600; }
@@ -398,6 +429,7 @@
   </ol>
   <nav class="nav">
     <a id="how-link" href="#how">How it works</a>
+    <a id="benchmark-link" href="#benchmark">Benchmark</a>
     <button id="open-header" class="plain another" type="button" aria-label="Open file" hidden><i class="symbol"></i><span>Open file</span></button>
     <a class="gh" id="github" aria-label="GitHub" href="https://github.com/dreamiurg/plateful"><svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
     <button id="theme" class="plain" type="button" aria-label="Switch to light theme"><i class="symbol"></i></button>
@@ -408,53 +440,75 @@
   <!-- Welcome, and Opening (the progress card takes the drop zone's place) -->
   <section id="welcome" class="welcome" aria-labelledby="title">
     <div class="first">
-      <h1 id="title">Two plates into one.</h1>
-      <p class="lede">Plateful repacks Bambu Studio projects in your browser.</p>
-      <div class="comparison">
-        <div class="renders">
-          <figure>
-            <div class="beds">
-              <img src="demo/01.webp" width="800" height="720" alt="Two green card shuffler parts on the first plate">
-              <img src="demo/02.webp" width="800" height="720" alt="Four coral parts on the second plate">
-              <video id="movie" muted playsinline preload="none" hidden aria-hidden="true"></video>
-            </div>
-            <figcaption>Original · 2 plates</figcaption>
-          </figure>
-          <i class="symbol arrow" aria-hidden="true"></i>
-          <figure>
-            <div class="beds">
-              <img src="demo/packed.webp" width="800" height="720" alt="All six parts nested on one plate with a 2 mm gap">
-            </div>
-            <figcaption>Plateful · 1 plate</figcaption>
-          </figure>
+      <div>
+        <p class="eyebrow">3MF optimizer for Bambu Studio</p>
+        <h1 id="title">Fewer plates.<br><span>Less waiting.</span></h1>
+        <p class="lede">Repack your whole project in the browser. Plateful fits parts into gaps that auto-arrange misses, saving you plate swaps and warm-ups.</p>
+        <div id="drop-slot">
+          <div id="dropcard" class="dropcard">
+            <button id="choose" class="btn primary big" type="button"><i class="symbol" aria-hidden="true"></i>Open .3mf project</button>
+            <button id="demo" class="btn big" type="button" aria-describedby="demo-count"><i class="symbol" aria-hidden="true"></i>Try demo</button>
+          </div>
+          <div id="open-error" class="notice error" role="alert" hidden></div>
         </div>
-        <div class="example">
-          <span><a href="https://makerworld.com/en/models/497170-card-shuffler">Card shuffler</a> · Coloured by original plate</span>
-          <button id="replay" class="plain" type="button"><i class="symbol"></i><span>Replay</span></button>
-        </div>
+        <p class="privacy">Free for noncommercial use · Files stay on your device</p>
+        <noscript>Enable JavaScript to pack a project in this browser.</noscript>
       </div>
-      <div id="drop-slot">
-        <div id="dropcard" class="dropcard">
-          <button id="choose" class="btn primary big" type="button">Open .3mf project</button>
-          <button id="demo" class="btn big" type="button" title="Dummy 13 · 58 parts on 4 plates"><i class="symbol" aria-hidden="true"></i>Try demo</button>
+      <figure class="comparison">
+        <div class="beds">
+          <img id="poster" src="demo/marble/packed.webp" width="1760" height="990" alt="42 Marble Run parts on two plates, coloured by starting plate">
+          <video id="movie" muted playsinline preload="none" hidden aria-hidden="true"></video>
         </div>
-        <div id="open-error" class="notice error" role="alert" hidden></div>
-      </div>
-      <p class="privacy"><span>Drop a file anywhere · </span>Noncommercial use only · Files stay on your device</p>
-      <noscript>Enable JavaScript to pack a project in this browser.</noscript>
+        <figcaption>
+          <div class="projects" id="projects" role="group" aria-label="Choose a demo project" hidden>
+            <button class="btn" type="button" value="marble">Marble Run</button>
+            <button class="btn" type="button" value="grid">Gridfinity</button>
+            <button class="btn" type="button" value="bento">BentoBox</button>
+          </div>
+          <div class="example">
+            <span id="demo-count" aria-live="polite">42 parts · <b>6 → 2 plates</b></span>
+            <a id="source" href="https://makerworld.com/en/models/14265-marble-run-003" target="_blank" rel="noreferrer">MakerWorld<i class="symbol" aria-hidden="true"></i></a>
+            <button id="replay" class="plain" type="button" hidden><i class="symbol" aria-hidden="true"></i><span>Replay</span></button>
+          </div>
+          <p id="demo-note">Plates 6–11, adapted from A1 mini to A1.</p>
+        </figcaption>
+      </figure>
+    </div>
+    <dl class="benefits">
+      <div><dt>Vs. Bambu Studio</dt><dd><strong>17% fewer plates</strong><small>68 vs. 82 across 20 projects</small></dd></div>
+      <div><dt>Demo prep time saved</dt><dd id="demo-time">≈25 min<small>4 fewer starts on an A1</small></dd></div>
+      <div><dt>Part nesting</dt><dd>True outlines<small>Fits parts inside gaps and holes</small></dd></div>
+      <div><dt>Output</dt><dd>Ready to slice<small>Keeps colours and print settings</small></dd></div>
+    </dl>
+    <div class="profiles">
+      <b>15 Bambu Lab profiles</b><span>A1 mini</span><span>A1</span><span>P1S</span><span>P2S</span><span>X1 Carbon</span><span>H2D</span><span>+ 9 more</span>
+      <a href="#benchmark">See the benchmark →</a>
     </div>
     <section id="how" class="how" aria-labelledby="how-title">
       <div>
-        <h2 id="how-title">How it works</h2>
-        <p>Plateful turns each part and fits it into the gaps around the others using its true outline.</p>
-        <p>Here, six parts of one colour from <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Josh-3D’s card shuffler</a> fit on one plate with a 2 mm gap. The preview colours show which plate each part came from.</p>
-        <p>Open a Bambu Studio project, check the spacing and pack it. Download the new copy and slice it in Bambu Studio. Your original file, colours and print settings stay intact.</p>
-        <p>Some projects keep the same plate count. Plateful leaves plates with supports as they are. <a href="https://github.com/dreamiurg/plateful#example-plate-counts">See real results</a>.</p>
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">Use the gaps auto-arrange leaves behind.</h2>
+        <p>Plateful rotates each part and tests where its outline fits. With the same 2 mm spacing, six parts of <a href="https://makerworld.com/en/models/497170-card-shuffler">Josh-3D’s Card Shuffler</a> fit on one plate instead of two.</p>
+        <p>Open a Bambu Studio project or drop it anywhere on the page. Pick your spacing, pack the plates and download a new .3mf to slice. Your original stays untouched.</p>
+        <p>Each plate you skip saves a trip to the printer. The time shown is Bambu Studio’s estimated heating, levelling and purging time for the starts you skip. The parts themselves take about the same time to print. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#interactive-demo">Demo projects and credits</a></p>
       </div>
       <figure class="hero">
         <div id="hero"></div>
         <noscript><img src="demo-three-way.gif" width="675" height="782" alt="Six parts fit on one plate with Plateful and two with Bambu Studio and Orca Slicer."></noscript>
       </figure>
+    </section>
+    <section id="benchmark" class="ways" aria-labelledby="benchmark-title">
+      <div>
+        <h2 id="benchmark-title">Plateful vs. Bambu Studio</h2>
+        <div class="totals" aria-label="Total plates across 20 projects">
+          <span>Bambu Studio</span><b>82 plates</b>
+          <span>Plateful</span><b>68 plates</b>
+        </div>
+      </div>
+      <div>
+        <p>We tested 36 real projects. Plateful left 16 unchanged, mostly because they needed supports. Across the 20 it repacked, Plateful used <strong>17% fewer plates</strong> than Bambu Studio’s auto-arrange. Both grouped parts by filament set and left about 2 mm between parts.</p>
+        <p>Plateful used fewer plates on 9 projects and tied on 11. Bambu Studio sliced all 20 results. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md">How we measured</a></p>
+      </div>
     </section>
     <section class="ways" aria-labelledby="ways-title">
       <h2 id="ways-title">Other ways to run Plateful</h2>
@@ -521,11 +575,7 @@
         <div id="kept" class="kept hint" hidden></div>
         <div id="pack-error" class="notice error" role="alert" hidden></div>
         <button id="pack" class="btn primary big wide" type="button">Pack</button>
-        <p id="demo-credit" class="hint" hidden>
-          <a href="https://makerworld.com/en/models/638587-dummy-13-version-1-0" target="_blank" rel="noreferrer">Dummy 13 v1.0</a>
-          by Lucky 13 Toys (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).
-          Scaled to 300% and split by material and body section for this demo.
-        </p>
+        <p id="demo-credit" class="hint" hidden></p>
       </div>
       <div id="pack-slot"></div>
       <div id="result" class="field" style="gap:14px" hidden>
@@ -590,7 +640,15 @@
   // ---- state. Pages: welcome → opening → review ⇄ packing → result; Cancel and errors go back one page
   let page = "welcome";
   let file = null;          // the open project's File
-  const demo = { name: "Dummy 13 (300%).3mf" };
+  const demos = {
+    marble: { name: "Marble Run 003.3mf", model: "14265-marble-run-003", author: "Bambu Lab", parts: 42,
+              before: 6, after: 2, minutes: 25, printer: "A1", note: "Plates 6–11, adapted from A1 mini to A1." },
+    grid: { name: "Gridfinity for IKEA Alex.3mf", model: "28581", author: "ABDELat", parts: 30,
+            before: 6, after: 4, minutes: 15, printer: "X1 Carbon", note: "All six plates, including the optional connectors." },
+    bento: { name: "BentoBox V2.3mf", model: "12786", author: "thrutheframe", parts: 13,
+             before: 4, after: 3, minutes: 7, printer: "X1 Carbon", note: "Auto-arranged by filament in Bambu Studio." }
+  };
+  let demo, demoPath;
   let demoRequest;
   let traced = null;        // its outlines, from the worker that traced them, for a fresh worker after a Cancel
   let proj = null;          // what describe() said about it
@@ -650,8 +708,10 @@
     });
     $("filename").hidden = !work;
     $("open-header").hidden = !work || page === "packing";
-    $("how-link").hidden = $("github").hidden = work;
+    $("how-link").hidden = $("benchmark-link").hidden = $("github").hidden = work;
     if (page !== "welcome") stopReplay();
+    for (const button of $("projects").children) button.disabled = page === "opening";
+    replay.disabled = page === "opening";
     $("filename").textContent = file?.name ?? "";
     if (work) {
       paintPanel();
@@ -710,8 +770,8 @@
     if (diff > 0 && prep) {
       const min = Math.max(1, Math.round((diff * prep) / 60));
       const time = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
-      $("saved-time").textContent = `At least ${time} less waiting and ${diff} fewer plate swap${diff > 1 ? "s" : ""}`;
-      $("saved-how").textContent = `Each plate starts with about ${Math.round(prep / 60)} min or more of heating, levelling and purging on the ${on} (Bambu Studio's estimate). The parts themselves print in about the same time.`;
+      $("saved-time").textContent = `About ${time} less waiting and ${diff} fewer plate swap${diff > 1 ? "s" : ""}`;
+      $("saved-how").textContent = `Each plate starts with about ${Math.round(prep / 60)} min of heating, levelling and purging on the ${on} (Bambu Studio's estimate). The parts themselves print in about the same time.`;
       // the whole print, as a rough figure: the parts' time from their geometry (plateful.estimate, within about
       // 15% of Bambu Studio where it gives a number) plus each plate's start-up. Not after a move to another printer.
       const hm = (sec) => { const m = Math.round(sec / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
@@ -904,24 +964,50 @@
     }
   }
   const movie = $("movie");
+  const replay = $("replay");
   function stopReplay() {
     movie.pause();
     movie.hidden = true;
-    $("replay").lastElementChild.textContent = "Replay";
+    replay.lastElementChild.textContent = "Replay";
   }
-  movie.onended = stopReplay;
-  $("replay").onclick = async () => {
-    if (!movie.hidden) return stopReplay();
-    movie.src = root.dataset.theme === "light" ? "demo/replay-light.mp4" : "demo/replay.mp4";
+  async function playDemo() {
+    movie.poster = demoPath + "original.webp";
+    movie.src = `${demoPath}replay${root.dataset.theme === "light" ? "-light" : ""}.mp4?v=__VERSION__`;
     movie.hidden = false;
-    $("replay").lastElementChild.textContent = "Stop";
+    replay.lastElementChild.textContent = "Stop";
     try { await movie.play(); }
     catch (error) {
       if (error.name === "AbortError") return;
       stopReplay();
-      $("how").scrollIntoView();
+      if (error.name !== "NotAllowedError") replay.hidden = true;
     }
-  };
+  }
+  movie.onended = stopReplay;
+  replay.onclick = () => movie.hidden ? playDemo() : stopReplay();
+  function selectDemo(key) {
+    stopReplay();
+    demo = demos[key];
+    demoPath = `demo/${key}/`;
+    for (const button of $("projects").children) button.setAttribute("aria-pressed", button.value === key);
+    const title = demo.name.slice(0, -4);
+    $("demo").title = `Pack ${title} · ${demo.note}`;
+    $("source").href = "https://makerworld.com/en/models/" + demo.model;
+    $("source").title = `${title} by ${demo.author} · ${demo.note}`;
+    $("demo-note").textContent = demo.note;
+    $("poster").src = demoPath + "packed.webp";
+    $("poster").alt = `${demo.parts} ${title} parts on ${demo.after} plates, coloured by starting plate. ${demo.note}`;
+    $("demo-count").innerHTML = `${demo.parts} parts · <b>${demo.before} → ${demo.after} plates</b>`;
+    $("demo-time").innerHTML = `≈${demo.minutes} min<small>${plural(demo.before - demo.after, "fewer start")} on an ${demo.printer}</small>`;
+    const cc = key === "grid" ? '<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>'
+                             : '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a>';
+    $("demo-credit").innerHTML = `<a href="${$("source").href}" target="_blank" rel="noreferrer">${title}</a> by ${demo.author} (${cc}). ${demo.note}`;
+    replay.hidden = false;
+    if (!still.matches) playDemo();
+  }
+  $("projects").hidden = false;
+  for (const button of $("projects").children) button.onclick = () => selectDemo(button.value);
+  selectDemo("marble");
+  still.addEventListener("change", stopReplay);
   const how = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) { how.disconnect(); hero(); }
   });
@@ -1205,11 +1291,11 @@
     $("demo-credit").hidden = f !== demo;
     go("opening", $("cancel"));
     if (f === demo) {
-      status("Downloading the demo project (4 MB)");
+      status("Downloading the demo project");
       const w = worker;
       demoRequest = new AbortController();
       try {
-        const response = await fetch("demo/dummy-13.3mf?v=__VERSION__", { signal: demoRequest.signal });
+        const response = await fetch(demoPath + "model.3mf?v=__VERSION__", { signal: demoRequest.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
         if (w !== worker) return;
