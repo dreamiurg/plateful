@@ -26,6 +26,21 @@ def test_l_area():
     assert silhouette(*mesh("l"), np.eye(4)).area == pytest.approx(700, rel=1e-6)
 
 
+def test_projected_triangles_do_not_require_implicit_closure(monkeypatch):
+    # iOS Safari can reject an open triangle when Pyodide constructs a batch of rings.
+    polygons = shapely.polygons
+
+    def require_closed(coords, *args, **kwargs):
+        if isinstance(coords, np.ndarray) and coords.ndim == 3:
+            np.testing.assert_array_equal(coords[:, 0], coords[:, -1])
+        return polygons(coords, *args, **kwargs)
+
+    monkeypatch.setattr(shapely, "polygons", require_closed)
+    vertices = np.array([[0, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0]])
+    shape = silhouette(vertices, np.array([[1, 3, 2], [0, 1, 2]]), np.eye(4))
+    assert shape.equals(box(0, 0, 2, 1))
+
+
 def test_tilted_mirrored_bar():
     a = math.radians(30)
     m = np.diag([-1.0, 1, 1, 1]) @ np.array(
