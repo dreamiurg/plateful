@@ -4,6 +4,12 @@
 
 The pictures show other people's models. Titles and designers are as recorded in each project file or on its MakerWorld page.
 
+## Interactive demo
+
+[Dummy 13 Version 1.0](https://makerworld.com/en/models/638587-dummy-13-version-1-0) © 2024 by Gabriel Rosiak (Lucky 13 Toys) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [Plateful demo](../web/demo/dummy-13.3mf) uses all 58 parts from the designer’s “Separate parts, 100%, recommended settings” profile.
+We scaled them to 300% and split each of the two original plates into upper and lower body sections.
+
 ## Animated layouts
 
 - **Card Shuffler** by Josh-3D, print profile "X1/A1/P1 - (Old/OG)" by Josh-3D. The README and the site show the six parts of its first filament, arranged by Plateful, Orca Slicer and Bambu Studio. [MakerWorld model](https://makerworld.com/en/models/497170-card-shuffler)

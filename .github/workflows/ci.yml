@@ -100,7 +100,7 @@ jobs:
       - run: web/build.sh
       - name: Check under Pyodide
         working-directory: web
-        run: npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtures/x1c.3mf 2
+        run: npm i --no-save pyodide@314.0.8 && npm test
 
   # Sentinel: the only CI check branch protection requires
   required-checks:

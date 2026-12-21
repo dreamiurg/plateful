@@ -42,7 +42,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 
 - `docs/images/demo-three-way.json` and `.gif`: the six parts of one filament of the Card Shuffler, as downloaded on 2 plates, Orca Slicer 2, Bambu Studio 2, Plateful 1, all at 2 mm (measured). The command packs the whole project from 8 plates to 5.
 - Benchmark of 1 Dec 2026: 36 real projects, 20 packed and 16 left as they were (supports, mostly); of the 20, 9 on fewer plates than Bambu Studio's auto-arrange (40 instead of 54), 11 the same; Bambu Studio sliced all 20 packed files.
-- No sample project that is ours to ship on the site yet.
+- **Try demo** opens all 58 parts of [Dummy 13 v1.0](docs/credits.md#interactive-demo). The demo scales the model to 300% and splits it across four plates. The default settings pack it onto two, one per material.
 
 ## Product Principles
 
