@@ -125,11 +125,12 @@ def load_models(paths, progress=None, on_mesh=None):
 def describe_models(models) -> dict:
     """One preview tile per model. Loose geometry has neither a starting layout nor print settings."""
     bed = next(b for b in model_beds() if b["id"] == "x1c")
-    spec, _ = get_bed(bed["id"])
     w, d = bed["bed"]
+    # Fit all previews at the same scale without showing any printer's keep-out zones.
+    side = max(20, 2.3 * max(abs(x) for _, shape in models for x in shape.bounds))
     before = {
-        "poses": [[i, w / 2, d / 2, 0] for i in range(len(models))],
-        "plates": _plates((i + 1, [(shape, 1)], spec) for i, (_, shape) in enumerate(models)),
+        "poses": [[i, side / 2, side / 2, 0] for i in range(len(models))],
+        "plates": [[i, 1, None, ""] for i in range(len(models))],
     }
     return {
         "geometry": True,
@@ -142,8 +143,8 @@ def describe_models(models) -> dict:
         "by_object": [],
         "model_s": None,
         "scene": {
-            "w": w,
-            "d": d,
+            "w": side,
+            "d": side,
             "parts": [[_path(s.simplify(0.05)), UNKNOWN] for _, s in models],
             "before": before,
         },

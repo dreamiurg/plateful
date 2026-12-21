@@ -32,7 +32,11 @@ def test_sets_keep_preview_order_and_poses_in_export(tmp_path, web):
     info = web.describe_models(models)
     assert progress == [(1, 2), (2, 2)]
     assert info["geometry"] and info["printer_id"] is None and info["model_s"] is None
-    assert info["scene"]["before"]["poses"] == [[0, 128, 128, 0], [1, 128, 128, 0]]
+    scene = info["scene"]
+    assert scene["w"] == scene["d"] > 60
+    centre = scene["w"] / 2
+    assert scene["before"]["poses"] == [[0, centre, centre, 0], [1, centre, centre, 0]]
+    assert all(usage is None and not excluded for _, _, usage, excluded in scene["before"]["plates"])
     out = tmp_path / "packed.3mf"
     result = web.pack_models(models, str(out), "greedy", 0, 2, "custom", 56, 80, 100, "3mf", copies=2)
     assert result["ext"] == "3mf" and result["plates"] == 1

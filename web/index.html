@@ -311,6 +311,7 @@
     .benefits dt { font-size: 10px; letter-spacing: 0; }
     .arrows button { width: 26px; }
     .benefits small { font-size: clamp(12px, 3.3vw, 14px); }
+    #compare { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
     #compare button { padding-inline: 9px; font-size: 14px; }
   }
   @media (max-width: 360px) {
@@ -844,7 +845,9 @@
       $("saved-how").textContent = "Bambu Studio’s full print estimates for these two files, including all plate starts.";
     } else {
       if (before) $("saved-total").textContent = `Rough total · ${duration(before)} → ${duration(after)}`;
-      $("saved-how").textContent = "Savings count skipped warm-ups, levelling and purges. Slice both layouts to compare actual toolpaths.";
+      $("saved-how").textContent = sample
+        ? "This layout differs from the sliced demo. This estimate counts only skipped warm-ups, levelling and purges."
+        : "Savings count skipped warm-ups, levelling and purges. Slice both layouts to compare actual toolpaths.";
     }
   }
 
@@ -981,9 +984,10 @@
         for (const [a, v] of Object.entries({ x: ox, y: oy - bd, width: bw, height: bd })) g.children[0].setAttribute(a, v);
         g.children[1].setAttribute("transform", `translate(${ox} ${oy}) scale(1 -1)`);
         g.children[1].setAttribute("d", p ? p[3] : "");
-        if (captions) g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
+        if (captions) g.children[2].textContent = !p ? "" : p[2] === null ? `Model ${k + 1}`
+          : `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%`;
       });
-      svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
+      svg.setAttribute("aria-label", L.plates[0]?.[2] === null ? plural(parts.length, "model") : `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
     }
 
     // `slotCount` and `pitch` (the largest bed) cover every layout this scene will show, so switching does not regrid
@@ -1537,7 +1541,7 @@
     }
     inputs = files;
     modelsOnly = extract;
-    file = files.length > 1 ? { name: plural(files.length, "files") } : f;
+    file = files.length > 1 ? { name: plural(files.length, "file") } : f;
     $("main").scrollTop = 0;
     $("pfile").textContent = file.name;
     go("opening", $("cancel"));
