@@ -1,6 +1,5 @@
 // Runs plateful under Pyodide, off the page's thread.
-// In: {cmd: "open", name, bytes, quiet?, traced?} | {cmd: "pack", seconds, gap, printer?, byLayer?}, one at a time.
-// `traced` is the outlines text an earlier "opened" sent back for the same file: with it, nothing is traced again.
+// In: {cmd: "open", files, modelsOnly, quiet, traced?}, {cmd: "pack", seconds, gap, printer?, byLayer?, models?}.
 // Out: {type: "status" (a new step) | "progress" (done of total in this step) | "opened" | "result" | "error", ...}.
 // The page cancels by terminating this worker and starting a new one.
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
@@ -31,9 +30,12 @@ ready.catch(() => {}); // reported when a job awaits it
 const lastLine = (e) =>
   String(e.message ?? e).trim().split("\n").pop().replace(/^[\w.]+(Error|Exception|BadZipFile): /, "").replaceAll("/work/", "");
 
-const toJs = (r) => r.toJs({ dict_converter: Object.fromEntries });
-let stem, src, out; // the open project; `save` re-reads its file, so it stays on the FS until the next open
-let printers; // the picker's choices, sent with the first "opened"
+function toJs(r) {
+  try { return r.toJs({ dict_converter: Object.fromEntries }); }
+  finally { r.destroy(); }
+}
+let stem, sources = [], out; // the open project; `save` re-reads its file, so it stays on the FS until the next open
+
 
 // throttled, so a project of many small parts does not flood the page; the last one always goes
 let lastPost = 0;
@@ -44,40 +46,57 @@ function onTraced(done, total) {
   post("progress", { done, total });
 }
 
-function open(py, name, bytes, quiet, traced) {
-  // .html: the report pack_and_save writes; .traced: the outlines load_project keeps
-  for (const f of [src, src && src + ".traced", out, out?.replace(/\.3mf$/, ".html")]) try { f && py.FS.unlink(f); } catch {}
+function open(py, { files, modelsOnly, quiet, traced }) {
+  for (const f of [...sources, sources[0] && sources[0] + ".traced", out, out?.replace(/\.3mf$/, ".html")]) {
+    if (f && py.FS.analyzePath(f).exists) py.FS.unlink(f);
+  }
   py.globals.set("project", null);
-  stem = name.replace(/\.3mf$/i, "").replace(/[/\\]/g, "_");
-  src = `/work/${stem}.3mf`;
+  stem = files.length > 1 ? "Parts" : files[0].name.replace(/\.(3mf|stl)$/i, "").replace(/[/\\]/g, "_");
   out = `/work/${stem}.packed.3mf`;
   py.FS.mkdirTree("/work");
-  py.FS.writeFile(src, new Uint8Array(bytes));
+  sources = files.map(({ name, bytes }, i) => {
+    py.FS.mkdirTree(`/work/${i}`);
+    const path = `/work/${i}/${name.replace(/[/\\]/g, "_")}`;
+    py.FS.writeFile(path, new Uint8Array(bytes));
+    return path;
+  });
+  const src = sources[0];
   if (traced) py.FS.writeFile(src + ".traced", traced);
   step(traced ? "Reading the project" : "Tracing part outlines");
-  const t0 = performance.now();
   const meshes = [];
-  const project = py.globals.get("load_project")(src, onTraced, (mesh) => meshes.push(mesh.toJs()));
+  const preview = quiet ? null : (mesh) => meshes.push(mesh.toJs());
+  let project;
+  if (!modelsOnly && sources.length === 1 && /\.3mf$/i.test(src)) {
+    try { project = py.globals.get("load_project")(src, onTraced, preview); }
+    catch (error) {
+      if (lastLine(error) !== "GEOMETRY_ONLY") throw error;
+    }
+  }
+  const geometry = !project;
+  if (geometry) project = py.globals.get("load_models")(sources, onTraced, preview);
   py.globals.set("project", project);
   project.destroy();
-  console.log(`load: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
-  const outlines = traced ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
-  const list = printers ? undefined : (printers = toJs(py.runPython("printers()")));
-  const info = toJs(py.runPython("describe(project)"));
-  // A warm reopen uses the page's existing scene. Oversized projects keep their complete 2D view.
+  if (quiet) return post("opened", { quiet });
+  const outlines = geometry ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
+  const list = geometry ? undefined : toJs(py.runPython("printers()"));
+  const info = toJs(py.runPython(geometry ? "describe_models(project)" : "describe(project)"));
+  if (geometry) info.beds = toJs(py.runPython("model_beds()"));
   info.scene.meshes = meshes.length && meshes.length === info.parts ? meshes : null;
   const transfer = info.scene.meshes?.flatMap(([vertices, indices]) => [vertices.buffer, indices.buffer]);
-  post("opened", { name, quiet, traced: outlines, printers: list, ...info }, transfer);
+  post("opened", { traced: outlines, printers: list, ...info }, transfer);
 }
 
-function pack(py, seconds, gap, printer, byLayer) {
+function pack(py, { seconds, gap, printer, byLayer, models }) {
   for (const [phase, algo, s] of [["first", "greedy", 0], ["final", "auto", seconds]]) {
     step(phase === "first" ? "Packing: first pass" : "Searching for a tighter packing", s);
-    const t0 = performance.now();
-    const r = toJs(py.globals.get("pack")(py.globals.get("project"), out, algo, s, gap, printer ?? null, !!byLayer));
-    console.log(`pack ${algo} ${s} s: ${((performance.now() - t0) / 1000).toFixed(2)} s, ${r.summary}`);
+    const args = models ? [models.bed, ...models.size, models.format, models.copies] : [printer ?? null, !!byLayer];
+    const project = py.globals.get("project");
+    let r;
+    try { r = toJs(py.globals.get(models ? "pack_models" : "pack")(project, out, algo, s, gap, ...args)); }
+    finally { project.destroy(); }
+    console.log(`pack ${algo} ${s} s: ${r.summary}`);
     const file = py.FS.readFile(out);
-    post("result", { phase, ...r, file, filename: `${stem}.packed.3mf` }, [file.buffer]);
+    post("result", { phase, ...r, file, filename: `${stem}.packed.${r.ext ?? "3mf"}` }, [file.buffer]);
   }
 }
 
@@ -90,8 +109,8 @@ onmessage = async ({ data: m }) => {
     return post("error", { msg: `Could not start Python: ${lastLine(e)}` });
   }
   try {
-    if (m.cmd === "open") open(py, m.name, m.bytes, m.quiet, m.traced);
-    else pack(py, m.seconds, m.gap, m.printer, m.byLayer);
+    if (m.cmd === "open") open(py, m);
+    else pack(py, m);
   } catch (e) {
     post("error", { msg: lastLine(e), cmd: m.cmd, quiet: m.quiet });
   }

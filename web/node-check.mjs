@@ -13,7 +13,7 @@ const py = await loadPyodide();
 await py.loadPackage(["numpy", "scipy", "shapely"], { messageCallback: () => {} });
 py.unpackArchive(new Uint8Array(readFileSync("_site/plateful.whl")), "zip", { extractDir: "/plateful" });
 py.runPython("import sys; sys.path.insert(0, '/plateful')");
-py.runPython(readFileSync("plateful_web.py", "utf8"));
+py.runPython(readFileSync("_site/plateful_web.py", "utf8"));
 lap("pyodide + packages + plateful", t0);
 
 py.FS.writeFile("/tmp/in.3mf", readFileSync(src));
@@ -38,6 +38,18 @@ if (/fixtures\/(x1c|h2d)\.3mf$/.test(src)) {
     const axis = bar.filter((_, j) => j % 3 === i);
     assert.deepEqual([Math.min(...axis), Math.max(...axis)], range);
   }
+  // Exercise the worker's JS array, preview callback and positional arguments in models-only mode.
+  const previews = [];
+  const models = py.globals.get("load_models")(["/tmp/in.3mf"], py.globals.get("on_traced"), m => previews.push(m.toJs()));
+  assert.equal(previews.length, meshes.length);
+  const out = "/tmp/models.3mf";
+  const packed = py.globals.get("pack_models")(models, out, "greedy", 0, 2, "custom", 160, 160, 180, "3mf", 2);
+  const { ext, after } = packed.toJs({ dict_converter: Object.fromEntries });
+  assert.equal(ext, "3mf");
+  assert.equal(after.poses.length, meshes.length * 2);
+  const reopened = py.globals.get("load_models")([out]);
+  assert.equal(reopened.length, after.poses.length);
+  for (const proxy of [reopened, packed, models]) proxy.destroy();
 }
 py.runPython("model_s = describe(project)['model_s']");
 t0 = performance.now();

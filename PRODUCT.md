@@ -8,15 +8,15 @@ web
 
 ## Users
 
-Hobbyists with Bambu Lab printers and no software background. They have a multi-plate project (often downloaded from MakerWorld) open in Bambu Studio and want to print it on fewer plates. Many arrive from a community link with no file at hand and decide in seconds whether the tool is worth trying.
+Hobbyists with a multi-plate project from MakerWorld or a collection of STL and 3MF models. They want to finish printing sooner with fewer trips to the printer. Many arrive from a community link with no file at hand and decide in seconds whether the tool is worth trying.
 
 ## Product Purpose
 
-Plateful re-packs the parts of a Bambu Studio project (.3mf) onto fewer build plates and saves a new project with the same colours and settings. Success: the visitor sees what it does without reading, drops a file, and downloads a packed copy they can slice.
+Plateful packs compatible Bambu Studio and OrcaSlicer projects while keeping their print settings. The browser can also pack standalone models onto 394 named beds or a custom bed and export one geometry file per plate. Success: the visitor sees what it does without reading, drops a file, and downloads a packed copy they can slice.
 
 ## Positioning
 
-It packs by each part's true outline, so parts slide and turn into the spaces inside and between other parts. Bambu Studio's and Orca Slicer's auto-arrange cannot do that. It runs in the browser tab; the file is never uploaded.
+It packs by each part's true outline, so parts slide and turn into the spaces inside and between other parts. This can use space left open by a slicer's auto-arrange. It runs in the browser tab; the file is never uploaded.
 
 ## Operating Context
 
@@ -42,7 +42,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 
 - `docs/images/demo-three-way.json` and `.gif`: the six parts of one filament of the Card Shuffler, as downloaded on 2 plates, Orca Slicer 2, Bambu Studio 2, Plateful 1, all at 2 mm (measured). The command packs the whole project from 8 plates to 5.
 - Benchmark of 1 Dec 2026: 36 real projects, 20 packed and 16 left as they were (supports, mostly); of the 20, 9 on fewer plates than Bambu Studio's auto-arrange (40 instead of 54), 11 the same; Bambu Studio sliced all 20 packed files.
-- **Try demo** opens the [selected example](docs/credits.md#interactive-demo). Marble Run shows 42 parts from plates 6–11 on an A1. Gridfinity shows a full project. BentoBox starts from Bambu Studio’s auto-arrange. Time saved estimates the skipped start-up cycles.
+- **Try demo** opens the [selected example](docs/credits.md#interactive-demo). Marble Run shows 42 parts from plates 6–11 on an A1. Gridfinity shows a full project. BentoBox starts from Bambu Studio’s auto-arrange. The headline uses the difference between the full Bambu Studio slice times for one run. Other layouts can give different results. Only the fallback estimate counts skipped starts alone.
 
 ## Product Principles
 

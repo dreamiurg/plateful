@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plateful: the same 3D prints on fewer build plates</title>
-<meta name="description" content="Plate optimizer for noncommercial use with Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.">
+<title>Plateful · Save print time on multi-plate 3D projects</title>
+<meta name="description" content="Save print time by packing 3MF projects or STL files onto fewer plates in your browser. Choose from 394 printer beds or set a custom size. Free for noncommercial use.">
 <link rel="canonical" href="https://dreamiurg.net/plateful/"> <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity (a canonical URL loads nothing) -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dreamiurg.net/plateful/">
-<meta property="og:title" content="Plateful: the same 3D prints on fewer build plates">
-<meta property="og:description" content="Plate optimizer for noncommercial use with Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.">
+<meta property="og:title" content="Plateful · Save print time on multi-plate 3D projects">
+<meta property="og:description" content="Save print time by packing 3MF projects or STL files onto fewer plates in your browser. Choose from 394 printer beds or set a custom size. Free for noncommercial use.">
 <meta property="og:image" content="https://dreamiurg.net/plateful/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,7 +19,7 @@
 <meta name="twitter:image:alt" content="A desk organizer's parts on 6 build plates from Bambu Studio's auto-arrange and on 4 plates from Plateful">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Plateful",
- "description": "Plate optimizer for noncommercial use with Bambu Lab 3D printers. Re-packs a Bambu Studio project onto fewer build plates, in your browser or on your computer.",
+ "description": "Save print time by packing 3MF projects or STL files onto fewer plates in your browser. Choose from 394 printer beds or set a custom size. Free for noncommercial use.",
  "url": "https://dreamiurg.net/plateful/", "codeRepository": "https://github.com/dreamiurg/plateful",
  "programmingLanguage": "Python", "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "image": "https://dreamiurg.net/plateful/og.png",
  "author": {"@type": "Person", "name": "Dmytro Gaivoronsky", "url": "https://dreamiurg.net/"}}
@@ -164,12 +164,12 @@
          background-size: 32px 32px; }
   main:has(> #welcome:not([hidden])) { background-image: none; } /* the grid belongs to the plates' workspace */
 
-  .welcome { max-width: 1560px; margin: 0 auto; padding: 0 clamp(18px, 3.5vw, 56px) 56px; }
+  .welcome { max-width: 1560px; margin: 0 auto; padding: 0 clamp(18px, 3.5vw, 56px) 20px; }
   .first { display: grid; grid-template-columns: 45% 55%; align-items: center; padding-block: clamp(28px, 4svh, 76px); }
   .eyebrow, .benefits dt, .profiles b { color: var(--muted); font: 500 clamp(11px, .9vw, 14px)/1.45 var(--mono);
                                      text-transform: uppercase; letter-spacing: .09em; }
   .welcome h1 { margin: .27em 0; font: 650 min(5.55vw, 86px)/1.05 system-ui, sans-serif; letter-spacing: -.025em; }
-  .welcome h1 span, .benefits strong { color: var(--accent); font-weight: inherit; }
+  .welcome h1 span, #advantage { color: var(--accent); font-weight: inherit; }
   .lede { font-size: clamp(18px, 1.48vw, 23px); line-height: 1.45; max-width: 43ch; }
   .comparison { min-width: 0; margin: 0; text-align: center; }
   #demo-note { font-size: 14px; color: var(--muted); text-wrap: balance; }
@@ -273,17 +273,66 @@
 
   @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 20px; margin-left: 8px; } }
   .ways { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 12px clamp(28px, 4vw, 64px); margin-top: clamp(40px, 8vh, 88px); padding-top: 28px; border-top: 1px solid var(--line); }
-  #benchmark p { font-size: 18px; margin-bottom: 12px; }
-  .totals { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; margin-top: 22px; }
-  .totals b { display: block; background: var(--raised); padding: 5px 12px; border-radius: 4px; }
-  .totals b:last-child { width: calc(100% * 68 / 82); background: var(--primary); color: var(--on-primary); }
+  #comparisons dt { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+  .arrows { display: inline-flex; margin-block: -10px; }
+  .arrows button { display: grid; place-items: center; cursor: pointer; color: var(--muted); padding: 0;
+                   border: none; border-radius: 6px; background: transparent; width: 36px; height: 36px; }
+  .arrows button:hover { color: var(--accent); background: var(--raised); }
+  .arrows .symbol { --icon: url("icons/arrow-right.svg"); width: 16px; height: 16px; }
+  #prev .symbol { transform: rotate(180deg); }
+  #demo-time { font: 500 clamp(15px, 1.35vw, 21px)/1.4 var(--font); margin-bottom: 14px; color: var(--muted); }
+  #demo-time b { font-weight: 600; color: var(--strong); }
+  #totals.timed li { grid-template-columns: 6.25em minmax(0, 1fr) auto; }
+  #totals.timed b { font-variant-numeric: tabular-nums; }
+  #benchmark { border-top: 1px solid var(--line); margin-top: clamp(40px, 8vh, 88px); padding-top: 36px; }
+  .bench-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 8px 0 32px; }
+  .bench-head h2 { font: 600 clamp(32px, 3vw, 46px)/1.1 var(--font); letter-spacing: -.02em; }
+  .bench-head .projects { margin-top: 0; flex-wrap: wrap; }
+  .bench-body { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: clamp(28px, 6vw, 94px); }
+  .bench-copy { font-size: clamp(17px, 1.35vw, 20px); }
+  .bench-copy strong { color: var(--strong); font-size: 1.25em; font-weight: 600; letter-spacing: -.02em; }
+  .bench-copy p { margin: 12px 0 16px; }
+  #totals { display: grid; gap: 18px; margin: 20px 0 0; padding: 0; font-weight: 500; font-size: clamp(16px, 1.45vw, 22px); }
+  #totals li { display: grid; grid-template-columns: 6.25em minmax(0, 1fr) 2ch; align-items: center; gap: 16px; }
+  #totals i { display: block; height: .8em; border-radius: 3px; background: var(--raised); }
+  #totals i::before { content: ""; display: block; width: var(--share); height: 100%; border-radius: inherit; background: var(--muted); }
+  #totals b { text-align: right; font-weight: 600; }
+  #totals li:first-child { color: var(--accent); font-weight: 600; }
+  #totals li:first-child i::before { background: var(--primary); }
+  @media (max-width: 1050px) {
+    .arrows button { width: 29px; }
+    #comparisons dt { letter-spacing: .01em; }
+  }
+  @media (max-width: 860px) {
+    .bench-body { grid-template-columns: minmax(0, 1fr); }
+    .benefits div:nth-child(even) { padding-left: 12px; }
+  }
+  @media (max-width: 480px) {
+    .benefits dt { font-size: 10px; letter-spacing: 0; }
+    .arrows button { width: 26px; }
+    .benefits small { font-size: clamp(12px, 3.3vw, 14px); }
+    #compare { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #compare button { padding-inline: 9px; font-size: 14px; }
+  }
+  @media (max-width: 360px) {
+    .arrows { margin-right: -6px; }
+    .arrows button { width: 24px; }
+    .arrows .symbol { width: 13px; }
+    #vs { font-size: 9px; }
+    .bench-head .projects { gap: 4px; }
+  }
   .ways h2 { font: 600 26px/1.1 var(--display); }
   .ways dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0; min-width: 0; } /* the command scrolls in its box, not the page */
   .ways dt { color: var(--strong); font-weight: 600; }
   .ways dd { margin: 2px 0 0; color: var(--muted); }
   @media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } }
-  .home { margin-top: 40px; color: var(--muted); font-size: 14px; }
-  .home + .home { margin-top: 6px; }
+  .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px;
+                 border-top: 1px solid var(--line); margin-top: clamp(40px, 8vh, 88px); padding-top: 18px;
+                 font-size: clamp(14px, 1.14vw, 17px); color: var(--muted); }
+  .site-footer nav { display: flex; gap: clamp(16px, 2.2vw, 34px); }
+  .site-footer a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--fg); font-weight: 500; text-decoration: none; }
+  .site-footer a:hover { color: var(--accent); text-decoration: underline; }
+  .site-footer a span { color: var(--muted); }
   .cmd { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
   .cmd code { flex: 1; min-width: 0; padding: 5px 0; overflow-wrap: anywhere; color: var(--fg); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; } /* wraps: no scrolling to read it */
   .cmd code span { display: inline-block; max-width: 100%; }
@@ -332,6 +381,13 @@
   .label { font-weight: 600; color: var(--strong); }
   .hint { color: var(--muted); font-size: 14px; line-height: 1.4; }
   /* the printer picker: a combobox, type to filter by name or id */
+  #model-options { gap: 12px; }
+  #model-options input, #format { width: 100%; min-width: 0; border: 1px solid var(--line); padding: 8px;
+                                  border-radius: 8px; color: var(--strong); background: var(--bg); font: inherit; }
+  .dimensions, .model-output { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px 12px; }
+  .model-output { grid-auto-flow: row; grid-template-columns: 1fr 1.35fr; align-items: end; }
+  .dimensions label { color: var(--muted); font-size: 15px; }
+  #extract, #restore { justify-self: start; font-size: 14px; text-align: left; min-height: 28px; }
   .combo { position: relative; }
   .combo::after { content: ""; position: absolute; right: 14px; top: 14px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
   .combo input { width: 100%; min-height: 38px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; text-overflow: ellipsis; }
@@ -363,7 +419,11 @@
   #result { order: -1; }
   .panel.on-result #setup { padding-top: 16px; border-top: 1px solid var(--line); }
   .saved { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 13%, transparent); }
-  #saved-time { color: var(--strong); font-weight: 600; }
+  #saved-time { color: var(--accent); font: 600 32px/1.1 var(--display); }
+  #saved-time small { display: block; color: var(--fg); font: 500 16px/1.4 var(--font); }
+  #result:has(.saved:not([hidden])) .count { font-size: 26px; }
+  .saved { order: -1; }
+  #saved-total { color: var(--strong); font-weight: 600; font-size: 18px; }
   #details summary { color: var(--muted); font-size: 14px; cursor: pointer; }
   #details[open] summary { margin-bottom: 8px; }
   .kept { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
@@ -441,12 +501,13 @@
   <section id="welcome" class="welcome" aria-labelledby="title">
     <div class="first">
       <div>
-        <p class="eyebrow">3MF optimizer for Bambu Studio</p>
-        <h1 id="title">Fewer plates.<br><span>Less waiting.</span></h1>
-        <p class="lede">Repack your whole project in the browser. Plateful fits parts into gaps that auto-arrange misses, saving you plate swaps and warm-ups.</p>
+        <p class="eyebrow" id="demo-label">Marble Run · Bambu Studio estimate</p>
+        <h1 id="title">Finish printing<br><span id="sooner">1h 13m sooner.</span></h1>
+        <p id="demo-time" aria-live="polite"></p>
+        <p class="lede">Plateful packs your 3D models onto fewer plates, right in your browser. Skip repeat warm-ups and make fewer trips to the printer.</p>
         <div id="drop-slot">
           <div id="dropcard" class="dropcard">
-            <button id="choose" class="btn primary big" type="button"><i class="symbol" aria-hidden="true"></i>Open .3mf project</button>
+            <button id="choose" class="btn primary big" type="button"><i class="symbol" aria-hidden="true"></i>Open 3MF or STL</button>
             <button id="demo" class="btn big" type="button" aria-describedby="demo-count"><i class="symbol" aria-hidden="true"></i>Try demo</button>
           </div>
           <div id="open-error" class="notice error" role="alert" hidden></div>
@@ -475,13 +536,19 @@
       </figure>
     </div>
     <dl class="benefits">
-      <div><dt>Vs. Bambu Studio</dt><dd><strong>17% fewer plates</strong><small>68 vs. 82 across 20 projects</small></dd></div>
-      <div><dt>Demo prep time saved</dt><dd id="demo-time">≈25 min<small>4 fewer starts on an A1</small></dd></div>
+      <div id="comparisons">
+        <dt><span id="vs">Vs. Bambu Studio</span><span class="arrows">
+          <button aria-label="Previous comparison" type="button" id="prev"><i class="symbol"></i></button>
+          <button aria-label="Next comparison" type="button" id="next"><i class="symbol"></i></button>
+        </span></dt>
+        <dd aria-live="polite"><strong id="advantage"></strong><small id="sample-size"></small></dd>
+      </div>
+      <div><dt>Printer beds</dt><dd>394 models<small>Plus custom rectangles and circles</small></dd></div>
       <div><dt>Part nesting</dt><dd>True outlines<small>Fits parts inside gaps and holes</small></dd></div>
-      <div><dt>Output</dt><dd>Ready to slice<small>Keeps colours and print settings</small></dd></div>
+      <div><dt>Output</dt><dd>Ready to slice<small>3MF projects or STL plates</small></dd></div>
     </dl>
     <div class="profiles">
-      <b>15 Bambu Lab profiles</b><span>A1 mini</span><span>A1</span><span>P1S</span><span>P2S</span><span>X1 Carbon</span><span>H2D</span><span>+ 9 more</span>
+      <b>Works with</b><span>Bambu Lab</span><span>Creality</span><span>Prusa</span><span>Elegoo</span><span>Anycubic</span><span>+ custom sizes</span>
       <a href="#benchmark">See the benchmark →</a>
     </div>
     <section id="how" class="how" aria-labelledby="how-title">
@@ -489,26 +556,45 @@
         <p class="eyebrow">How it works</p>
         <h2 id="how-title">Use the gaps auto-arrange leaves behind.</h2>
         <p>Plateful rotates each part and tests where its outline fits. With the same 2 mm spacing, six parts of <a href="https://makerworld.com/en/models/497170-card-shuffler">Josh-3D’s Card Shuffler</a> fit on one plate instead of two.</p>
-        <p>Open a Bambu Studio project or drop it anywhere on the page. Pick your spacing, pack the plates and download a new .3mf to slice. Your original stays untouched.</p>
-        <p>Each plate you skip saves a trip to the printer. The time shown is Bambu Studio’s estimated heating, levelling and purging time for the starts you skip. The parts themselves take about the same time to print. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#interactive-demo">Demo projects and credits</a></p>
+        <p>Open a 3MF project or drop your STL files anywhere on the page. Pick a printer and spacing, pack the plates and download the new layout to slice. Your originals stay untouched.</p>
+        <p>Each plate you skip saves a trip to the printer. For the demo times, we sliced the original and a browser result in Bambu Studio and added up the full print times on one printer. Actual times vary by layout. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#interactive-demo">Demo projects and credits</a></p>
       </div>
       <figure class="hero">
         <div id="hero"></div>
         <noscript><img src="demo-three-way.gif" width="675" height="782" alt="Six parts fit on one plate with Plateful and two with Bambu Studio and Orca Slicer."></noscript>
       </figure>
     </section>
-    <section id="benchmark" class="ways" aria-labelledby="benchmark-title">
-      <div>
-        <h2 id="benchmark-title">Plateful vs. Bambu Studio</h2>
-        <div class="totals" aria-label="Total plates across 20 projects">
-          <span>Bambu Studio</span><b>82 plates</b>
-          <span>Plateful</span><b>68 plates</b>
+    <section id="benchmark" aria-labelledby="benchmark-title">
+      <p class="eyebrow">Benchmark</p>
+      <div class="bench-head">
+        <h2 id="benchmark-title">Print time saved</h2>
+        <div class="projects" id="compare" role="group" aria-label="Compare Plateful with">
+          <button type="button" class="btn">Print time</button>
+          <button type="button" class="btn">Bambu Studio</button>
+          <button type="button" class="btn">OrcaSlicer</button>
+          <button type="button" class="btn">Both</button>
         </div>
       </div>
-      <div>
-        <p>We tested 36 real projects. Plateful left 16 unchanged, mostly because they needed supports. Across the 20 it repacked, Plateful used <strong>17% fewer plates</strong> than Bambu Studio’s auto-arrange. Both grouped parts by filament set and left about 2 mm between parts.</p>
-        <p>Plateful used fewer plates on 9 projects and tied on 11. Bambu Studio sliced all 20 results. <a href="https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md">How we measured</a></p>
+      <div class="bench-body" aria-live="polite">
+        <div>
+          <p class="eyebrow" id="scope"></p>
+          <ol id="totals"></ol>
+        </div>
+        <div class="bench-copy">
+          <strong id="difference"></strong>
+          <p id="method"></p>
+          <a href="https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md">How we measured →</a>
+        </div>
       </div>
+    </section>
+    <section class="ways" aria-labelledby="formats-title">
+      <h2 id="formats-title">What can I open?</h2>
+      <dl>
+        <div><dt>Bambu Studio &amp; OrcaSlicer projects</dt>
+          <dd>Open a compatible 3MF to keep the printer, filaments and print settings. You can also switch between 15 Bambu Lab profiles on supported projects.</dd></div>
+        <div><dt>STL files &amp; standard 3MF models</dt>
+          <dd>Choose one or more files, a printer bed and how many copies you need. Download a 3MF or STL for each plate, then choose your print settings in PrusaSlicer, Cura or your usual slicer. This mode uses the shapes only.</dd></div>
+      </dl>
     </section>
     <section class="ways" aria-labelledby="ways-title">
       <h2 id="ways-title">Other ways to run Plateful</h2>
@@ -520,12 +606,13 @@
           <dd><a href="https://github.com/dreamiurg/plateful">github.com/dreamiurg/plateful</a> · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a></dd></div>
       </dl>
     </section>
-    <p class="home">Try also: <a href="https://porthole.games/" data-neighbour="porthole">Porthole</a>,
-      games and a printable case for a round ESP32 screen.</p>
-    <p class="home"><a href="about/">About</a> · <a href="mailto:hello@dreamiurg.net">hello@dreamiurg.net</a>
-      · <a href="https://github.com/dreamiurg/plateful/issues">Report a bug</a> · Updated <time datetime="2026-12-20">Dec 20, 2026</time></p>
-    <p class="home">Made by <a href="https://dreamiurg.net/projects/?utm_source=plateful&amp;utm_medium=home-link">@dreamiurg</a>
-      · <a href="https://ko-fi.com/dreamiurg">Buy me a coffee</a></p>
+    <footer class="site-footer">
+      <span>Made by Dmytro</span>
+      <nav aria-label="More from Dmytro">
+        <a href="https://dreamiurg.net/about/">About</a>
+        <a href="https://dreamiurg.net/projects/" data-neighbour="projects">Other projects<span aria-hidden="true"> ↗</span></a>
+      </nav>
+    </footer>
   </section>
 
   <!-- Review, Packing, Result -->
@@ -541,6 +628,25 @@
             <ul id="printer-list" role="listbox" aria-labelledby="printer-label" hidden></ul>
           </div>
           <span id="printer-hint" class="hint"></span>
+          <button id="extract" type="button" class="link hint">Use a different bed · models only</button>
+        </div>
+        <div id="model-options" class="field" hidden>
+          <fieldset id="dimensions" class="field" hidden>
+            <legend class="label">Build volume (mm)</legend>
+            <div class="dimensions">
+              <label><span id="width-label">Width</span><input id="width" type="number" step="any" min="1" max="500" value="220" inputmode="decimal" required></label>
+              <label id="depth-option">Depth<input id="depth" type="number" step="any" min="1" max="500" value="220" inputmode="decimal" required></label>
+              <label>Height<input id="height" type="number" step="any" min="1" max="1000" value="250" inputmode="decimal" required></label>
+            </div>
+          </fieldset>
+          <div class="model-output">
+            <label for="copies" id="copies-label" class="label">Copies</label>
+            <label for="format" class="label">Export per plate</label>
+            <input type="number" id="copies" min="1" max="100" value="1" required inputmode="numeric">
+            <select id="format"><option value="3mf">3MF</option><option value="stl">STL</option></select>
+          </div>
+          <p class="hint" id="geometry-note">Models only. Choose materials, supports and print settings in your slicer. Files use millimetres.</p>
+          <button id="restore" class="link hint" type="button" hidden>Return to the original project</button>
         </div>
         <div id="byobject" class="notice warn" hidden>
           <p><strong id="byobject-what"></strong> By object needs a wide gap for the print head.</p>
@@ -581,7 +687,7 @@
       <div id="result" class="field" style="gap:14px" hidden>
         <p class="count" id="count"></p>
         <p id="gain"></p>
-        <div id="saved" class="saved" hidden><p id="saved-time"></p><p id="saved-how" class="hint"></p><p id="saved-total" class="hint" hidden></p></div>
+        <div id="saved" class="saved" hidden><p id="saved-time"></p><p id="saved-total" hidden></p><p id="saved-how" class="hint"></p></div>
         <div class="dl">
           <a id="download" class="btn primary big wide">Download result</a>
           <p id="download-name" class="hint"></p>
@@ -607,7 +713,7 @@
       <div id="plates" class="scene"></div>
       <div id="models" hidden></div>
       <div class="legend">
-        <span><span class="long">Coloured by original </span>plate</span>
+        <span id="legend-key"><span class="long">Coloured by original </span>plate</span>
         <div id="colours"></div>
         <span id="excluded"><i></i>Keep-out zone</span>
       </div>
@@ -621,13 +727,14 @@
   <div id="bar" class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
   <div class="row"><button id="cancel" class="btn" type="button" aria-keyshortcuts="Escape">Cancel</button><span class="hint">or press Esc</span></div>
 </div>
-<div id="dropzone" hidden>Drop the .3mf to open it</div>
-<input id="file" type="file" accept=".3mf" hidden>
+<div id="dropzone" hidden>Drop 3MF or STL files here</div>
+<input id="file" type="file" accept=".3mf,.stl" multiple hidden>
 
 <script type="importmap">
   {"imports":{"three":"./three/three.module.min.js"}}
 </script>
 <script type="module">
+  import { samples, duration, clock, fingerprint, estimate } from "./estimates.mjs?v=__VERSION__";
   // the command-line way, in one place
   const UVX = "uvx plateful your-project.3mf";
 
@@ -639,14 +746,15 @@
 
   // ---- state. Pages: welcome → opening → review ⇄ packing → result; Cancel and errors go back one page
   let page = "welcome";
+  let inputs = [], modelsOnly = false, sample = null;
   let file = null;          // the open project's File
   const demos = {
     marble: { name: "Marble Run 003.3mf", model: "14265-marble-run-003", author: "Bambu Lab", parts: 42,
-              before: 6, after: 2, minutes: 25, printer: "A1", note: "Plates 6–11, adapted from A1 mini to A1." },
+              before: 6, after: 2, printer: "A1", note: "Plates 6–11, adapted from A1 mini to A1." },
     grid: { name: "Gridfinity for IKEA Alex.3mf", model: "28581", author: "ABDELat", parts: 30,
-            before: 6, after: 4, minutes: 15, printer: "X1 Carbon", note: "All six plates, including the optional connectors." },
+            before: 6, after: 4, printer: "X1 Carbon", note: "All six plates, including the optional connectors." },
     bento: { name: "BentoBox V2.3mf", model: "12786", author: "thrutheframe", parts: 13,
-             before: 4, after: 3, minutes: 7, printer: "X1 Carbon", note: "Auto-arranged by filament in Bambu Studio." }
+             before: 4, after: 3, printer: "X1 Carbon", note: "One plate each for black PLA, white PETG and orange PETG. Colours show the original plates." }
   };
   let demo, demoPath;
   let demoRequest;
@@ -724,6 +832,36 @@
     focus?.focus();
   }
 
+  function paintSaved() {
+    const prep = printers.find((p) => p.name === proj.printer)?.prepare_s;
+    const time = estimate(proj, res, prep);
+    $("saved").hidden = !time;
+    if (!time) return;
+    const { saved, before, after, swaps, sliced } = time;
+    $("saved-time").innerHTML = `≈${duration(saved)} saved<small>${plural(swaps, "fewer plate swap")}</small>`;
+    $("saved-total").hidden = !before;
+    if (sliced) {
+      $("saved-total").textContent = `${clock(before)} → ${clock(after)}`;
+      $("saved-how").textContent = "Bambu Studio’s full print estimates for these two files, including all plate starts.";
+    } else {
+      if (before) $("saved-total").textContent = `Rough total · ${duration(before)} → ${duration(after)}`;
+      $("saved-how").textContent = sample
+        ? "This layout differs from the sliced demo. This estimate counts only skipped warm-ups, levelling and purges."
+        : "Savings count skipped warm-ups, levelling and purges. Slice both layouts to compare actual toolpaths.";
+    }
+  }
+
+  function paintModelResult(dirty) {
+    const count = res.after.poses.length;
+    $("kept").hidden = true;
+    $("count").textContent = `${plural(count, "part")} on ${plural(res.plates, "plate")}`;
+    $("gain").textContent = `${res.modelBed} · ${res.modelFormat.toUpperCase()}${res.ext === "zip" ? " files in a ZIP" : ""}. Open each plate as a single assembly to keep the layout. Check the placement and slice before printing.`;
+    $("saved").hidden = $("longer").hidden = $("details").hidden = true;
+    $("download").parentElement.hidden = false;
+    $("download").textContent = "Download " + res.ext.toUpperCase();
+    $("download-name").textContent = dirty ? "Previous result · " + res.filename : res.filename;
+  }
+
   function paintPanel() {
     paintPrinter();
     const where = proj.by_object ?? [];
@@ -737,11 +875,14 @@
     $("byobject-undo") && ($("byobject-undo").onclick = () => { byLayer = null; paintPanel(); $("by-layer").focus(); });
     // on Result, Pack is "Pack again": the main action only once a setting differs from the packing shown
     const dirty = page === "result" && res && settingsKey() !== res.key;
-    $("pack").textContent = page === "result" ? "Pack again" : `Pack ${plural(proj.parts, "part")}`;
+    const units = proj.geometry ? $("copies").valueAsNumber : 1;
+    $("pack").textContent = page === "result" ? "Pack again" : units > 0 ? `Pack ${plural(proj.parts * units, "part")}` : "Pack";
     $("pack").classList.toggle("primary", page !== "result" || dirty);
     $("download").classList.toggle("primary", !dirty);
     $("kept").hidden = !res || page === "result";
     if (!res) return;
+    if (proj.geometry) return paintModelResult(dirty);
+    $("download").textContent = "Download result";
     const diff = proj.plates - res.plates;
     // a copy is worth downloading when it saves plates, or moves to another printer, or switches to by layer
     const changed = [res.printer && `set up for the ${res.printer}`, res.byLayer && "printing by layer"].filter(Boolean).join(", ");
@@ -762,24 +903,7 @@
     if (res.phase === "first") $("gain").textContent += " You stopped the search early; packing again may save more.";
     $("notes").replaceChildren(...res.notes.map((n) => Object.assign(document.createElement("li"), { textContent: sentence(n) })));
     $("details").hidden = !res.notes.length;
-    // what the saved plates are worth: each plate starts with heating, bed levelling and purging, which Bambu Studio
-    // estimates per printer (prepare_s in printers/bambu.json); the parts themselves print in about the same time
-    const on = res.printer ?? proj.printer;
-    const prep = printers.find((q) => q.name === on)?.prepare_s;
-    $("saved").hidden = !(diff > 0 && prep);
-    if (diff > 0 && prep) {
-      const min = Math.max(1, Math.round((diff * prep) / 60));
-      const time = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
-      $("saved-time").textContent = `About ${time} less waiting and ${diff} fewer plate swap${diff > 1 ? "s" : ""}`;
-      $("saved-how").textContent = `Each plate starts with about ${Math.round(prep / 60)} min of heating, levelling and purging on the ${on} (Bambu Studio's estimate). The parts themselves print in about the same time.`;
-      // the whole print, as a rough figure: the parts' time from their geometry (plateful.estimate, within about
-      // 15% of Bambu Studio where it gives a number) plus each plate's start-up. Not after a move to another printer.
-      const hm = (sec) => { const m = Math.round(sec / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
-      const before = proj.scene.before.plates.filter((q) => q[1] > 0).length;
-      $("saved-total").hidden = !(proj.model_s && !res.printer);
-      if (proj.model_s && !res.printer)
-        $("saved-total").textContent = `Whole print, roughly: about ${hm(proj.model_s + before * prep)} before, about ${hm(proj.model_s + res.plates * prep)} after.`;
-    }
+    paintSaved();
     $("download").parentElement.hidden = !useful;
     $("download-name").textContent = res.filename;
     $("download-name").title = res.filename;
@@ -860,9 +984,10 @@
         for (const [a, v] of Object.entries({ x: ox, y: oy - bd, width: bw, height: bd })) g.children[0].setAttribute(a, v);
         g.children[1].setAttribute("transform", `translate(${ox} ${oy}) scale(1 -1)`);
         g.children[1].setAttribute("d", p ? p[3] : "");
-        if (captions) g.children[2].textContent = p ? `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%` : "";
+        if (captions) g.children[2].textContent = !p ? "" : p[2] === null ? `Model ${k + 1}`
+          : `Plate ${k + 1} · ${plural(p[1], "part")} · ${p[2]}%`;
       });
-      svg.setAttribute("aria-label", `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
+      svg.setAttribute("aria-label", L.plates[0]?.[2] === null ? plural(parts.length, "model") : `${plural(L.plates.length, "plate")}, ${plural(parts.length, "part")}`);
     }
 
     // `slotCount` and `pitch` (the largest bed) cover every layout this scene will show, so switching does not regrid
@@ -927,6 +1052,7 @@
         alt: "An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts." }));
     }
     const [downloaded, ...arranged] = data.layouts;
+    arranged.sort((a, b) => slotsOf(a) - slotsOf(b));
     data.parts.forEach((part, i) => { part[1] = colour(downloaded.poses[i][0]); });
     const slots = Math.max(...data.layouts.map(slotsOf));
     const box = Object.assign(document.createElement("div"), { className: "hero-live" });
@@ -963,6 +1089,55 @@
       await Promise.all(rows.map((r) => r.scene.show(downloaded, slots)));
     }
   }
+  // Different comparisons have different samples. Keep each denominator next to its result.
+  const runs = Object.values(samples);
+  const comparisons = [
+    { vs: "Original layouts", sample: "3 demos", timed: true,
+      counts: { Plateful: runs.reduce((n, run) => n + Object.values(run.outputs)[0], 0), Original: runs.reduce((n, run) => n + run.before, 0) },
+      detail: "We sliced all 85 parts in Bambu Studio before and after packing. These estimates include every plate start. Another run saved 1h 35m because BentoBox packed differently. Select a slicer to compare plate counts." },
+    { vs: "Bambu Studio", sample: "20 projects", counts: { Plateful: 68, "Bambu Studio": 82, Original: 99 },
+      detail: "609 parts across 20 projects. Plateful beat Bambu Studio’s auto-arrange on 9 and tied on 11. Of 36 projects tested, 16 stayed unchanged and are excluded here." },
+    { vs: "OrcaSlicer", sample: "3 examples", counts: { Plateful: 7, OrcaSlicer: 9, Original: 14 },
+      detail: "Plateful used one fewer plate for Gridfinity and one fewer for the six Card Shuffler parts shown above. Both tools fit the Marble Run demo on two plates." },
+    { vs: "Both slicers", sample: "2 examples", counts: { Plateful: 5, "Bambu Studio": 7, OrcaSlicer: 7, Original: 8 },
+      detail: "The same 36 parts at 2 mm spacing. Gridfinity took four plates with Plateful and five with either slicer. The six Card Shuffler parts took one plate with Plateful and two with either slicer." },
+  ];
+  const tabs = [...$("compare").children];
+  let selection = 0;
+  function compare(index) {
+    selection = (index + tabs.length) % tabs.length;
+    const { vs, sample, counts, detail, timed } = comparisons[selection];
+    const [ours, theirs] = Object.values(counts);
+    const gain = Math.round((theirs - ours) * 100 / theirs);
+    tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", i === selection));
+    $("benchmark-title").textContent = timed ? "Print time saved" : "Same parts. Fewer plates.";
+    $("vs").textContent = timed ? "Est. time saved" : "Vs. " + vs;
+    $("advantage").textContent = timed ? duration(theirs - ours) : gain + "% fewer plates";
+    $("sample-size").textContent = timed ? "Across 3 demos · one run" : `${ours} vs. ${theirs} · ${sample}`;
+    $("scope").textContent = `${sample} · ${timed ? "total print time" : "total plates"} · lower is better`;
+    $("totals").classList.toggle("timed", !!timed);
+    $("totals").replaceChildren(...Object.entries(counts).sort((a, b) => a[1] - b[1]).map(([label, count]) => {
+      const row = document.createElement("li");
+      const bar = document.createElement("i");
+      bar.style.setProperty("--share", count * 100 / Math.max(...Object.values(counts)) + "%");
+      row.append(label, bar, Object.assign(document.createElement("b"), { textContent: timed ? clock(count) : count }));
+      return row;
+    }));
+    $("difference").textContent = timed ? duration(theirs - ours) + " saved across three projects"
+      : plural(theirs - ours, "fewer plate") + " than " + (selection === 3 ? "either slicer" : vs);
+    $("method").textContent = detail;
+  }
+  tabs.forEach((tab, i) => tab.onclick = () => compare(i));
+  $("prev").onclick = () => compare(selection - 1);
+  $("next").onclick = () => compare(selection + 1);
+  for (const section of [$("comparisons"), $("compare")]) section.onkeydown = (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    compare(selection + (e.key === "ArrowLeft" ? -1 : 1));
+    if (section === $("compare")) tabs[selection].focus();
+  };
+  compare(0);
+
   const movie = $("movie");
   const replay = $("replay");
   function stopReplay() {
@@ -997,7 +1172,12 @@
     $("poster").src = demoPath + "packed.webp";
     $("poster").alt = `${demo.parts} ${title} parts on ${demo.after} plates, coloured by starting plate. ${demo.note}`;
     $("demo-count").innerHTML = `${demo.parts} parts · <b>${demo.before} → ${demo.after} plates</b>`;
-    $("demo-time").innerHTML = `≈${demo.minutes} min<small>${plural(demo.before - demo.after, "fewer start")} on an ${demo.printer}</small>`;
+    const { before, outputs } = samples[key];
+    const after = Object.values(outputs)[0];
+    $("demo-label").textContent = `${title} · Bambu Studio estimate`;
+    $("sooner").textContent = duration(before - after) + " sooner.";
+    $("demo-time").innerHTML = `${clock(before)} → <b>${clock(after)}</b> · Bambu Lab ${demo.printer}`;
+    $("demo-time").title = `${title} · Bambu Studio estimate for one browser run on ${demo.printer} (hours, minutes, seconds)`;
     const cc = key === "grid" ? '<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>'
                              : '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a>';
     $("demo-credit").innerHTML = `<a href="${$("source").href}" target="_blank" rel="noreferrer">${title}</a> by ${demo.author} (${cc}). ${demo.note}`;
@@ -1015,22 +1195,39 @@
 
   let viewer = null; // the plate scene of the open project
   // ---- the printer picker (ARIA combobox): type to filter by name or id; arrows move, Enter picks, Esc closes
-  const moved = () => chosen && chosen !== proj.printer_id; // another printer than the file's
+  const customBed = () => chosen === "custom" || chosen === "round";
+  const moved = () => !proj.geometry && chosen && chosen !== proj.printer_id;
   const fileNamed = () => proj.printer || "Printer not named in the project";
-  const shown = () => printers.find((p) => p.id === chosen)?.name ?? fileNamed();
+  const choices = () => proj.geometry ? proj.beds : printers;
+  const shown = () => choices().find((p) => p.id === chosen)?.name ?? fileNamed();
   function paintPrinter() {
     if (document.activeElement !== $("printer")) $("printer").value = shown();
-    const p = printers.find((p) => p.id === chosen);
-    $("printer-hint").textContent = moved()
-      ? `The packed copy will be set up for the ${p.name} (${p.plate}). Your filament presets stay; check them in Bambu Studio.`
-      : `From project · ${proj.plate}${proj.printer_id ? "" : " · No matching preset"}`;
+    const p = choices().find((p) => p.id === chosen);
+    $("model-options").hidden = !proj.geometry;
+    $("extract").hidden = !!proj.geometry;
+    $("restore").hidden = !modelsOnly;
+    $("printer-label").textContent = proj.geometry ? "Printer bed" : "Printer";
+    if (proj.geometry) {
+      $("printer-hint").textContent = customBed()
+        ? "Use the printable dimensions. Allow space for clips and brims."
+        : `${p.plate} · Search by model or type “custom”.`;
+      $("dimensions").hidden = !customBed();
+      $("width-label").textContent = chosen === "round" ? "Diameter" : "Width";
+      $("depth-option").hidden = chosen === "round";
+      $("copies-label").textContent = proj.parts === 1 ? "Copies" : "Copies per part";
+    } else {
+      $("printer-hint").textContent = moved()
+        ? `The packed copy will use the ${p.name} (${p.plate}). Check your filament presets in Bambu Studio.`
+        : `From project · ${proj.plate}`;
+    }
   }
   let matches = [], active = -1;
   function listPrinters(query) {
-    const q = query.trim().toLowerCase();
+    const normalize = (text) => text.toLowerCase().replace(/[- ._]/g, "");
+    const q = normalize(query.trim());
     // a file's printer that is not in the list stays a choice, first (id null: the file's own)
-    const all = proj.printer_id ? printers : [{ id: null, name: `${fileNamed()} (the file's own)`, plate: proj.plate }, ...printers];
-    matches = !q || q === shown().toLowerCase() ? all : all.filter((p) => p.name.toLowerCase().includes(q) || p.id?.includes(q));
+    const all = proj.geometry || proj.printer_id ? choices() : [{ id: null, name: `${fileNamed()} (the file's own)`, plate: proj.plate }, ...printers];
+    matches = !q || q === normalize(shown()) ? all : all.filter((p) => normalize(p.name).includes(q) || normalize(p.id ?? "").includes(q));
     active = Math.max(0, matches.findIndex((p) => p.id === chosen));
     const list = $("printer-list");
     list.replaceChildren(...matches.map((p, i) => {
@@ -1087,8 +1284,11 @@
     }
   });
 
-  function openViewer(scene) {
-    const colours = scene.before.poses.map(([k]) => colour(k));
+  function openViewer(scene, copies, orbit) {
+    const repeat = (rows) => copies === 1 ? rows : Array(copies).fill(rows).flat();
+    const colours = repeat(scene.before.poses.map(([k]) => colour(k)));
+    if (copies > 1) scene = { ...scene, parts: repeat(scene.parts), meshes: scene.meshes && repeat(scene.meshes) };
+    $("legend-key").lastChild.textContent = proj.geometry ? "model" : "plate";
     $("colours").replaceChildren(...scene.before.plates.filter(([, count]) => count).map(([k]) => {
       const label = document.createElement("span");
       const swatch = document.createElement("i");
@@ -1098,7 +1298,7 @@
     }));
     const parts = scene.parts.map(([path], i) => [path, colours[i]]);
     const flat = plateScene($("plates"), { ...scene, parts });
-    const v = { flat, orbit: false, three: null };
+    const v = { flat, orbit: false, three: null, copies };
     $("no-3d").hidden = !!scene.meshes;
     $("no-3d").textContent = "Top view only for this project";
     if (scene.meshes) {
@@ -1115,7 +1315,7 @@
       import("./viewer.js?v=__VERSION__").then(({ preview }) => {
         if (viewer !== v) return;
         v.three = preview($("models"), scene, colours, fallback);
-        v.orbit = true;
+        v.orbit = orbit;
         paintViewer();
       }).catch(fallback);
     }
@@ -1124,7 +1324,10 @@
 
   function paintViewer() {
     const packedView = !!res && (page === "packing" || view === "after");
-    viewer ??= openViewer(proj.scene);
+    const copies = proj.geometry && packedView ? res.after.poses.length / proj.parts : 1;
+    const orbit = viewer?.three ? viewer.orbit : true;
+    if (viewer && viewer.copies !== copies) closeViewer();
+    viewer ??= openViewer(proj.scene, copies, orbit);
     const before = proj.scene.before, after = res?.after; // after may sit on another printer's bed
     const layout = packedView ? after : before;
     $("camera").hidden = !viewer.three;
@@ -1136,19 +1339,20 @@
     if (viewer.orbit) viewer.three.show(layout);
     else {
       const pitch = [Math.max(proj.scene.w, after?.w ?? 0), Math.max(proj.scene.d, after?.d ?? 0)];
-      viewer.flat.show(layout, Math.max(slotsOf(before), after ? slotsOf(after) : 0), !viewer.was3d, pitch);
+      if (proj.geometry) viewer.flat.show(layout, slotsOf(layout), false);
+      else viewer.flat.show(layout, Math.max(slotsOf(before), after ? slotsOf(after) : 0), !viewer.was3d, pitch);
     }
     viewer.was3d = viewer.orbit;
     const toggle = !!res && page !== "packing";
     $("ba").hidden = !toggle;
     $("viewer-caption").hidden = toggle;
     if (res) {
-      $("show-before").textContent = `Before · ${proj.plates}`;
+      $("show-before").textContent = proj.geometry ? "Models" : `Before · ${proj.plates}`;
       $("show-after").textContent = `${res.phase === "first" ? "Best so far" : "After"} · ${res.plates}`;
     }
     $("show-before").setAttribute("aria-pressed", !packedView);
     $("show-after").setAttribute("aria-pressed", packedView);
-    $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : `${plural(proj.plates, "plate")} · ${plural(proj.parts, "part")}`;
+    $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : proj.geometry ? plural(proj.parts, "model") : `${plural(proj.plates, "plate")} · ${plural(proj.parts, "part")}`;
   }
   $("top").onclick = () => { viewer.orbit = false; paintViewer(); };
   $("orbit").onclick = () => { viewer.orbit = true; paintViewer(); };
@@ -1205,11 +1409,11 @@
   // posts to the worker that was current when called; false if Cancel replaced it meanwhile
   async function send(cmd, quiet = false) {
     const w = worker;
-    let bytes;
-    try { bytes = await file.arrayBuffer(); }
+    let files;
+    try { files = await Promise.all(inputs.map(async (item) => ({ name: item.name, bytes: await item.arrayBuffer() }))); }
     catch (e) { if (w === worker) failed({ cmd, msg: `The file could not be read again (${e.message}). Choose it again.` }); return false; }
     if (w !== worker) return false;
-    w.postMessage({ cmd, name: file.name, bytes, quiet, traced }, [bytes]);
+    w.postMessage({ cmd, files, modelsOnly, quiet, traced }, files.map((f) => f.bytes));
     return true;
   }
 
@@ -1217,9 +1421,14 @@
   function failed(m) {
     stopTimer();
     const name = file?.name ?? "the file";
+    if (page === "opening" && proj) {
+      if (!m.cmd) stopWorker();
+      returnToProject();
+      return showError($("pack-error"), "Could not switch modes.", sentence(m.msg));
+    }
     if (!m.cmd) { // Python never started: the next file starts a fresh worker
       stopWorker();
-      const where = proj ? (go("review", $("again-title")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
+      const where = proj ? (go(res ? "result" : "review", $("again-title")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
       return showError(where, "Could not load Python for the browser.", `Check your connection and try again (${m.msg.replace(/^Could not start( Python)?: /, "")}).`);
     }
     if (page === "opening" || (page === "welcome" && !proj)) {
@@ -1229,8 +1438,8 @@
       const msg = m.msg.startsWith(name + " ") ? "It " + m.msg.slice(name.length + 1) : m.msg;
       showError($("open-error"), `Could not open ${name}.`, /[.!?]$/.test(msg) ? msg : msg + ".");
     } else {
-      go("review", $("again-title"));
-      showError($("pack-error"), "Could not pack the project.", sentence(m.msg));
+      go(res ? "result" : "review", $("again-title"));
+      showError($("pack-error"), res ? "Search stopped after the first pass." : "Could not pack the project.", sentence(m.msg));
     }
   }
   function showError(box, title, msg) {
@@ -1247,19 +1456,53 @@
       workerHasIt = true;
       if (m.quiet) return; // opened again after a Cancel, for the Pack that follows
       stopTimer();
+      closeViewer();
+      res = null;
+      if ($("download").href) URL.revokeObjectURL($("download").href);
+      $("download").removeAttribute("href");
       traced = m.traced;
       proj = m;
       byLayer = null;
       if (m.printers) printers = m.printers;
       chosen = m.printer_id;
+      if (m.geometry) {
+        m.beds = [
+          { id: "custom", name: "Custom rectangle", plate: "W × D × H" },
+          { id: "round", name: "Custom round", plate: "Ø × H" },
+          ...m.beds.map((p) => ({ ...p, plate: [...p.bed, p.height].join(" × ") + " mm" })),
+        ];
+        chosen = m.bed_id;
+        try {
+          const last = JSON.parse(localStorage.getItem("plateful-bed"));
+          if (last && m.beds.some((p) => p.id === last.bed)) {
+            chosen = last.bed;
+            ["width", "depth", "height"].forEach((id, i) => $(id).value = last.size[i]);
+          }
+        } catch {}
+        $("copies").value = "1";
+      }
       view = "before";
       go("review", $("again-title"));
     },
     result(m) {
-      res = { ...m, printer: packedFor, byLayer: packedByLayer, key: packedKey };
+      const current = res = { ...m, printer: packedFor, byLayer: packedByLayer, key: packedKey };
+      if (proj.geometry) {
+        res.modelBed = shown();
+        res.modelFormat = $("format").value;
+      }
+      if (sample && !proj.geometry && !packedFor && !packedByLayer) {
+        const run = sample;
+        fingerprint(m.file).then((hash) => {
+          if (current !== res || !run.outputs[hash]) return;
+          res.slice = { before: run.before, after: run.outputs[hash] };
+          if (page === "result") paintSaved();
+        }).catch(() => {}); // A browser without Web Crypto still gets a rough estimate.
+      }
       const a = $("download");
       if (a.href) URL.revokeObjectURL(a.href);
-      a.href = URL.createObjectURL(new Blob([m.file], { type: "model/3mf" }));
+      const mime = { stl: "model/stl", zip: "application/zip" }[m.ext] ?? "model/3mf";
+      a.href = URL.createObjectURL(new Blob([m.file], { type: mime }));
+      delete current.file;
       a.download = m.filename;
       if (m.phase === "final") {
         stopTimer();
@@ -1272,23 +1515,35 @@
   };
 
   // ---- actions
-  async function start(f) {
-    if (!f || page === "opening" || page === "packing") return;
-    if (!/\.3mf$/i.test(f.name)) {
-      const where = proj ? (go("review"), $("pack-error")) : (go("welcome"), $("open-error")); // keep an open project
-      return showError(where, `${f.name} is not a .3mf project.`, "Save your project in Bambu Studio, then choose the .3mf file it wrote.");
-    }
-    boot();
+  function closeViewer() {
     viewer?.flat.dispose();
     viewer?.three?.dispose();
     viewer = null;
-    file = f;
-    traced = proj = res = null;
-    if ($("download").href) URL.revokeObjectURL($("download").href);
-    $("download").removeAttribute("href");
+  }
+  async function start(selection, extract = false) {
+    if (!selection || page === "opening" || page === "packing") return;
+    const files = Array.isArray(selection) ? selection : [selection];
+    if (!files.length) return;
+    const f = files[0];
+    if (files.some((input) => !/\.(3mf|stl)$/i.test(input.name))) {
+      const where = proj ? $("pack-error") : $("open-error");
+      return showError(where, "Choose 3MF or STL files.", "For several plates in a ZIP, unzip them first.");
+    }
+    if ((files.length > 1 || extract || /\.stl$/i.test(f.name)) &&
+        (files.length > 1000 || files.reduce((size, item) => size + item.size, 0) > 128 * 1024 * 1024))
+      return showError(proj ? $("pack-error") : $("open-error"), "Too many models.", "Select up to 1,000 files and 128 MB at a time.");
+    boot();
+    // A mode change reuses the same files. Keep the previous result until the new mode opens.
+    if (files !== inputs) {
+      closeViewer();
+      traced = proj = res = sample = null;
+      $("demo-credit").hidden = f !== demo;
+    }
+    inputs = files;
+    modelsOnly = extract;
+    file = files.length > 1 ? { name: plural(files.length, "file") } : f;
     $("main").scrollTop = 0;
-    $("pfile").textContent = f.name;
-    $("demo-credit").hidden = f !== demo;
+    $("pfile").textContent = file.name;
     go("opening", $("cancel"));
     if (f === demo) {
       status("Downloading the demo project");
@@ -1300,6 +1555,13 @@
         const blob = await response.blob();
         if (w !== worker) return;
         file = new File([blob], f.name);
+        inputs = [file];
+        const run = samples[demoPath.split("/")[1]];
+        if (window.crypto?.subtle) {
+          const hash = await fingerprint(await file.arrayBuffer()).catch(() => null);
+          if (w !== worker) return;
+          if (hash === run.input) sample = run;
+        }
       } catch (e) {
         if (w === worker) failed({ cmd: "open", msg: `Could not download the demo (${e.message}). Try again or open your own file.` });
         return;
@@ -1318,12 +1580,25 @@
     $("gap").dispatchEvent(new Event("input", { bubbles: true }));
   };
   const seconds = () => Number(document.querySelector('input[name="search"]:checked').value);
-  const settingsKey = () => [moved() ? chosen : "", gap(), seconds(), byLayer].join("|"); // what a packing was made with
-  for (const ev of ["input", "change"]) $("setup").addEventListener(ev, () => page === "result" && paintPanel());
+  const modelOptions = () => proj.geometry ? {
+    bed: chosen, size: ["width", "depth", "height"].map((id) => $(id).valueAsNumber),
+    format: $("format").value, copies: $("copies").valueAsNumber,
+  } : null;
+  const settingsKey = () => [moved() ? chosen : "", gap(), seconds(), byLayer, JSON.stringify(modelOptions())].join("|");
+  // A second redraw on blur can replace the pressed button's text before WebKit dispatches click.
+  $("setup").addEventListener("input", (e) => {
+    if (page === "result" || e.target === $("copies")) paintPanel();
+  });
 
   $("pack").onclick = async () => {
     const g = gap();
     if (!Number.isFinite(g) || g < 0 || g > 50) return showError($("pack-error"), "Gap must be between 0 and 50 mm.", "");
+    const models = modelOptions();
+    if (models) {
+      const fields = customBed() ? (chosen === "round" ? ["width", "height"] : ["width", "depth", "height"]) : [];
+      if (![...fields, "copies"].every((id) => $(id).reportValidity())) return;
+      try { localStorage.setItem("plateful-bed", JSON.stringify({ bed: chosen, size: models.size })); } catch {}
+    }
     const key = settingsKey();
     res = null;
     view = "after";
@@ -1336,16 +1611,23 @@
     packedFor = moved() ? printers.find((p) => p.id === chosen).name : null;
     packedByLayer = byLayer === true;
     packedKey = key;
-    if (w === worker) w.postMessage({ cmd: "pack", seconds: seconds(), gap: g, printer: moved() ? chosen : null, byLayer: byLayer === true });
+    if (w === worker) w.postMessage({ cmd: "pack", seconds: seconds(), gap: g, models, printer: moved() ? chosen : null, byLayer: byLayer === true });
   };
 
   // Python cannot be interrupted here (that needs headers GitHub Pages cannot send), so Cancel ends the worker and
   // starts a fresh one; Python comes back from the browser cache and the project from its kept outlines.
+  function returnToProject() {
+    workerHasIt = false;
+    modelsOnly = !!proj.geometry;
+    go(res ? "result" : "review", $("again-title"));
+  }
+
   function cancel() {
     if (page !== "opening" && page !== "packing") return;
     stopTimer();
     stopWorker();
     boot();
+    if (page === "opening" && proj) return returnToProject();
     if (page === "opening") { file = traced = proj = null; go("welcome", $("choose")); }
     else if (res) { view = "after"; go("result", $("download")); } // stopped with a layout in hand: that is the result
     else go("review", $("again-title"));
@@ -1364,7 +1646,9 @@
   $("choose").onclick = () => $("file").click();
   $("demo").onclick = () => start(demo);
   for (const a of document.querySelectorAll(".another")) a.onclick = () => $("file").click();
-  $("file").onchange = (e) => { start(e.target.files[0]); e.target.value = ""; };
+  $("file").onchange = (e) => { start([...e.target.files]); e.target.value = ""; };
+  $("extract").onclick = () => start(inputs, true);
+  $("restore").onclick = () => start(inputs);
   let depth = 0; // dragenter/leave fire for every child crossed
   const busy = () => page === "opening" || page === "packing";
   window.addEventListener("dragenter", (e) => { e.preventDefault(); boot(); if (!busy() && ++depth) $("dropzone").hidden = false; });
@@ -1374,7 +1658,7 @@
     e.preventDefault(); // a drop must not open the file in the browser
     depth = 0;
     $("dropzone").hidden = true;
-    start(e.dataTransfer.files[0]);
+    start([...e.dataTransfer.files]);
   });
   go("welcome");
 </script>

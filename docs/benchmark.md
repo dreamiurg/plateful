@@ -2,6 +2,25 @@
 
 [Back to the README](../README.md)
 
+## Time saved printing
+
+Bambu Studio estimated **2 h 3 min 56 s less printing** across the three [website demos](credits.md#interactive-demo) in one browser run. These are slicer estimates for sequential jobs on each project's printer. They exclude the time a finished plate waits for someone to swap it.
+
+| Demo | Parts | Printer | Plates | Original | Plateful | Saved |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Marble Run 003, plates 6–11 | 42 | A1 | 6 → 2 | 19:40:04 | 18:27:33 | 1:12:31 |
+| Gridfinity for IKEA Alex | 30 | X1 Carbon | 6 → 4 | 04:19:45 | 04:04:01 | 0:15:44 |
+| BentoBox V2 | 13 | X1 Carbon | 4 → 3 | 21:06:41 | 20:31:00 | 0:35:41 |
+| **Total** | **85** | | **16 → 9** | **45:06:30** | **43:02:34** | **2:03:56** |
+
+To repeat this comparison, open each demo and pack it with the browser defaults (Quick, 2 mm). Slice both the [original files](../web/demo/) and the downloads in Bambu Studio using the project's printer and settings. Sum the estimated **total** time in the G-code headers for all occupied plates on each side, including warm-up, levelling and purging. The Marble Run demo uses an A1 on both sides. Gridfinity starts from the author's layout. BentoBox starts from Bambu Studio's auto-arrange, grouped by filament.
+
+The search is timed. A second BentoBox result took 20:59:46 on the same three plates, saving 6 min 55 s. Across all three demos that run saved 1 h 34 min 51 s. The ten black PLA parts, one white PETG part and two orange PETG parts use separate plates by filament. Both PETG colours fit together geometrically, but switching colours during printing can add purges and time. Preview colours identify the starting plates.
+
+The site matches a demo's input and downloaded file to [previously sliced files](../web/estimates.mjs) by SHA-256. Other supported layouts get a rough estimate that holds model time constant and counts the skipped starts. A new printer, a changed print sequence or a models-only export gets no savings claim.
+
+## Plate counts against auto-arrange
+
 The [example plate counts](../README.md#example-plate-counts) come from a run of 36 real projects with the default command-line search (20 seconds). Plateful left 16 unchanged, mostly because of supports. The comparison covers the other 20, including ties.
 
 | Projects | Bambu Studio auto-arrange | Plateful |
@@ -16,7 +35,15 @@ Each real project went through the command as you would run it, and Bambu Studio
 
 On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; Plateful solves all but two of them at 70 to 80% and none from 90%.
 
-The website estimates printer preparation time separately. It multiplies the number of starts avoided by Bambu Studio’s estimate for heating, levelling and purging on that printer. The [Marble Run demo](credits.md#interactive-demo) skips four starts on an A1, at 375 seconds each, or roughly 25 minutes. We haven’t measured changes to total printing time.
+The website also compares the same parts at 2 mm spacing on smaller samples. The counts below are independent of the print-time comparison above. A dash means we have no equivalent measurement.
+
+| Example | Parts | Plateful | Bambu Studio | OrcaSlicer | Original |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gridfinity for IKEA Alex | 30 | 4 | 5 | 5 | 6 |
+| [Card Shuffler](credits.md#animated-layouts), first filament | 6 | 1 | 2 | 2 | 2 |
+| Marble Run demo | 42 | 2 | — | 2 | 6 |
+
+The two shared examples total 5 plates versus 7 for either slicer (29% fewer). Including Marble Run gives 7 versus 9 for OrcaSlicer (22% fewer). The 20-project benchmark uses the full Marble Run and Card Shuffler projects. The OrcaSlicer run for BentoBox mixed three filaments on one plate, so it falls outside this comparison.
 
 ## What to keep in mind
 
