@@ -16,12 +16,14 @@ python3 -m http.server 8765 -d web/_site      # open http://127.0.0.1:8765/
 Check the Python side under Pyodide without a browser (CI runs this before each deploy):
 
 ```sh
-cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtures/x1c.3mf 2
+cd web && npm i --no-save pyodide@314.0.8 && npm test
 ```
 
 ## How it works
 
-- `index.html` opens with a before-and-after example. Choose **Open .3mf project** or drop a file anywhere.
+- `index.html` opens with a before-and-after example. Choose **Open .3mf project**, drop a file anywhere or
+  choose **Try demo**. Only the demo button fetches the [Dummy 13 project](../docs/credits.md#interactive-demo)
+  (4 MB). It uses the same local viewer, packer and download flow as a file from your device.
   Review the plates, printer, part spacing and search time, then pack. The viewer shows the best layout so far.
   When the search ends, compare Before and After and download the packed copy. The header has a file picker
   and a theme switch. The site remembers the chosen theme and defaults to dark. Python starts loading on

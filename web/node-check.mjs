@@ -49,6 +49,11 @@ py.runPython("assert d['model_s'] == model_s, f\"model time {d['model_s']} s fro
 for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).map((b) => ["auto", Number(b)])]) {
   t0 = performance.now();
   const summary = py.runPython(`r = pack(project, '/tmp/in.packed.3mf', '${algo}', ${s}); r['summary']`);
+  if (src.endsWith("/demo/dummy-13.3mf")) {
+    assert.equal(meshes.length, 58);
+    assert.equal(py.runPython("d['plates']"), 4);
+    assert.equal(py.runPython("r['plates']"), 2);
+  }
   lap(`pack ${algo} ${s} s -> ${summary}`, t0);
 }
 t0 = performance.now();
