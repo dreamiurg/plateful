@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [src, ...budgets] = process.argv.slice(2);
+const demo = src.replaceAll("\\", "/").match(/(?:^|\/)demo\/(marble|grid|bento)\/model\.3mf$/)?.[1];
 const lap = (label, t0) => console.log(`${label}: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
 
 let t0 = performance.now();
@@ -49,10 +50,14 @@ py.runPython("assert d['model_s'] == model_s, f\"model time {d['model_s']} s fro
 for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).map((b) => ["auto", Number(b)])]) {
   t0 = performance.now();
   const summary = py.runPython(`r = pack(project, '/tmp/in.packed.3mf', '${algo}', ${s}); r['summary']`);
-  if (src.endsWith("/demo/dummy-13.3mf")) {
-    assert.equal(meshes.length, 58);
-    assert.equal(py.runPython("d['plates']"), 4);
-    assert.equal(py.runPython("r['plates']"), 2);
+  if (demo) {
+    // A timed search may stop at the first layout. Check the bounds and the example's prep estimate.
+    const [parts, before, packed, first, minutes] = { marble: [42, 6, 2, 2, 25], grid: [30, 6, 4, 5, 15], bento: [13, 4, 3, 4, 7] }[demo];
+    assert.equal(meshes.length, parts);
+    assert.equal(py.runPython("d['plates']"), before);
+    const prep = py.runPython("next(p['prepare_s'] for p in printers() if p['name'] == d['printer'])");
+    assert.equal(Math.round((before - packed) * prep / 60), minutes);
+    assert.ok(py.runPython("r['plates']") <= first);
   }
   lap(`pack ${algo} ${s} s -> ${summary}`, t0);
 }

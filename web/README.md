@@ -20,15 +20,16 @@ cd web && npm i --no-save pyodide@314.0.8 && npm test
 ```
 
 After a web release, open the [live site](https://dreamiurg.net/plateful/) in a fresh iPhone Safari tab
-(device or iOS simulator) and in a desktop browser. Choose **Try demo**, then **Pack 58 parts** with the
-defaults. Check **Before** and **After**, download the result and reopen it to confirm 58 parts on two plates.
+(device or iOS simulator) and in a desktop browser. Check that Marble Run plays once and settles on two plates.
+Choose **Try demo**, then **Pack 42 parts** with the defaults. Check **Before** and **After**, download the
+result and reopen it to confirm 42 parts on two plates. Repeat with Gridfinity and BentoBox on desktop.
 The iOS geometry failure was reproducible in Safari even when desktop WebKit and Node passed.
 
 ## How it works
 
 - `index.html` opens with a before-and-after example. Choose **Open .3mf project**, drop a file anywhere or
-  choose **Try demo**. Only the demo button fetches the [Dummy 13 project](../docs/credits.md#interactive-demo)
-  (4 MB). It uses the same local viewer, packer and download flow as a file from your device.
+  choose **Try demo**. Only the demo button fetches the [selected project](../docs/credits.md#interactive-demo).
+  It uses the same local viewer, packer and download flow as a file from your device.
   Review the plates, printer, part spacing and search time, then pack. The viewer shows the best layout so far.
   When the search ends, compare Before and After and download the packed copy. The header has a file picker
   and a theme switch. The site remembers the chosen theme and defaults to dark. Python starts loading on
@@ -56,10 +57,11 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
   Drag or use arrow keys to rotate, scroll or use +/− to zoom, and choose Fit to reset the camera.
   The SVG Top view animates layout changes unless reduced motion is enabled. It also works on its own
   if WebGL 2 is unavailable or the preview exceeds three million triangles or three million vertices.
-- `demo/` contains Blender renders of [six parts of Josh-3D's Card Shuffler](../docs/credits.md#animated-layouts).
-  Their poses come from the first two layouts in `docs/images/demo-three-way.json`. Replay loads a short
-  video for the active theme on demand. The movement between these measured layouts is illustrative.
-  The model files are not distributed.
+- `demo/` contains three 3MF projects and Blender renders of their starting and packed layouts. Movement between
+  the layouts is illustrative. Each selection plays once in the current theme. Reduced motion and blocked
+  autoplay show the packed still with a replay button. The timed search can find a different layout.
+- OrcaSlicer 2.5.3 projects with an embedded printable area have also been tested with their original printer
+  on X1 Carbon and Creality K1C. Reopen and slice the result in OrcaSlicer. Printer switching uses Bambu Studio presets.
 - How it works plays the README's three-way comparison live from `docs/images/demo-three-way.json`
   (`docs/make_three_way.py --json`, which runs Orca Slicer's and Bambu Studio's auto-arrange): as downloaded, then
   each row arranged at once, then back. With reduced motion it shows the arranged rows still; without the JSON or

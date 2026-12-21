@@ -17,7 +17,7 @@ repos:
         args: [--branch, main]
       - id: check-added-large-files
         args: [--maxkb=500]
-        exclude: ^(docs/images/|web/demo/dummy-13\.3mf$)  # demo GIF and on-demand 3MF project
+        exclude: ^(docs/images/|web/demo/(marble|grid|bento)/model\.3mf$)  # demo GIF and on-demand projects
       - id: detect-private-key
 
   # built with Go by pre-commit on first run; no system install needed

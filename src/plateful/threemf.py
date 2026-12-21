@@ -91,6 +91,8 @@ def _format(m: np.ndarray) -> str:
 
 def bed_size(settings: dict) -> tuple[float, float]:
     """Width and depth of the bounding box of a project's printable_area."""
+    if not settings.get("printable_area"):
+        raise ValueError("This project has no printable area. Select a printer and save the project again")
     x0, y0, x1, y1 = shapely.MultiPoint([[float(v) for v in p.split("x")] for p in settings["printable_area"]]).bounds
     return x1 - x0, y1 - y0
 
@@ -386,30 +388,42 @@ def _drop_custom_gcode(text: str, now: dict[int, int]) -> str:
     return re.sub(r'([ \t]*<plate>\s*<plate_info id=)"(\d+)"(.*?</plate>[ \t]*\n?)', block, text, flags=re.S)
 
 
+def _settings_spans(text: str) -> tuple[str, dict[str, tuple[int, int, int]]]:
+    """Find the indentation and each top-level key's line start, value start and value end."""
+    # OrcaSlicer indents with tabs. Match only the outer keys, even when a nested key has the same name.
+    first = re.search(r'^([ \t]+)"', text, re.M)
+    if not first:
+        raise ValueError("Cannot edit the formatting of project_settings.config safely")
+    indent = first.group(1)
+    decode = json.JSONDecoder().raw_decode
+    spans = {}
+    for m in re.finditer(rf'^{indent}"((?:[^"\\]|\\.)*)"[ \t]*:\s*', text, re.M):
+        spans[json.loads(f'"{m.group(1)}"')] = (m.start(), m.end(), decode(text, m.end())[1])
+    if not spans:
+        raise ValueError("Cannot edit the formatting of project_settings.config safely")
+    return indent, spans
+
+
 def _edit_settings(text: str, edits: dict) -> str:
     """project_settings.config text with each top-level key in `edits` set to its value (None: removed, a key the
     file lacks: added in sorted order, as Bambu Studio writes them). Other lines stay byte for byte."""
     nl = "\r\n" if "\r\n" in text else "\n"
     expected = json.loads(text)
-    decode = json.JSONDecoder().raw_decode
-    # one scan: each top-level key's line start, value start and value end
-    spans = {}
-    for m in re.finditer(r'^    "((?:[^"\\]|\\.)*)": ', text, re.M):
-        spans[json.loads(f'"{m.group(1)}"')] = (m.start(), m.end(), decode(text, m.end())[1])
-    names = sorted(spans, key=lambda k: spans[k][0])
+    indent, spans = _settings_spans(text)
+    names = list(spans)  # finditer visits keys in file order
     ops = []  # (start, end, replacement) on the original text, applied front to back
     for key, value in sorted(edits.items()):  # sorted: keys inserted at one spot land in order
         if key in spans:
             line, start, end = spans[key]
             if value is not None:
-                ops.append((start, end, _json_value(value, nl)))
+                ops.append((start, end, _json_value(value, nl, indent)))
             elif comma := re.match(r",[ \t]*\r?\n", text[end:]):  # drop the line and the comma after it
                 ops.append((line, end + comma.end(), ""))
             else:  # the last key: drop the comma before it instead
                 prev = spans[names[names.index(key) - 1]][2]
                 ops.append((prev, end, ""))
         elif value is not None:  # insert before the first key that sorts after it, else after the last one
-            entry = f"    {json.dumps(key)}: {_json_value(value, nl)}"
+            entry = f"{indent}{json.dumps(key)}: {_json_value(value, nl, indent)}"
             after = next((k for k in names if k > key), None)
             last = spans[names[-1]][2]
             ops.append(
@@ -430,9 +444,8 @@ def _edit_settings(text: str, edits: dict) -> str:
     return text
 
 
-def _json_value(value, nl: str) -> str:
-    """A value as Bambu Studio writes it at the top level: 4-space indent, one list item per line."""
-    return json.dumps(value, indent=4, ensure_ascii=False).replace("\n", nl + "    ")
+def _json_value(value, nl: str, indent: str) -> str:
+    return json.dumps(value, indent=indent, ensure_ascii=False).replace("\n", nl + indent)
 
 
 def _edit_plates(text: str, plate_edits: dict[int, dict[str, str]]) -> str:

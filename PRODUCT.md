@@ -35,14 +35,14 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 - Name in prose: "Plateful" (the command and package stay `plateful`).
 - Voice: calm, provide value, no hype. Honest numbers: about one plate in four saved where parts can fit together; plates with supports are left as they are, and many projects keep their plate count.
 - The default theme is graphite with amber actions. Parts keep their original plate colour in the 3D and top views.
-- The first screen shows six real parts on two plates and on one packed plate. How it works compares Orca Slicer, Bambu Studio and Plateful.
+- The first screen plays one real packing and lets people switch projects. How it works compares Orca Slicer, Bambu Studio and Plateful.
 - Not to be used as the example: the Settlers of Catan board. Not to be claimed: a run time, or that it never needs more plates than Bambu Studio.
 
 ## Evidence on Hand
 
 - `docs/images/demo-three-way.json` and `.gif`: the six parts of one filament of the Card Shuffler, as downloaded on 2 plates, Orca Slicer 2, Bambu Studio 2, Plateful 1, all at 2 mm (measured). The command packs the whole project from 8 plates to 5.
 - Benchmark of 1 Dec 2026: 36 real projects, 20 packed and 16 left as they were (supports, mostly); of the 20, 9 on fewer plates than Bambu Studio's auto-arrange (40 instead of 54), 11 the same; Bambu Studio sliced all 20 packed files.
-- **Try demo** opens all 58 parts of [Dummy 13 v1.0](docs/credits.md#interactive-demo). The demo scales the model to 300% and splits it across four plates. The default settings pack it onto two, one per material.
+- **Try demo** opens the [selected example](docs/credits.md#interactive-demo). Marble Run shows 42 parts from plates 6–11 on an A1. Gridfinity shows a full project. BentoBox starts from Bambu Studio’s auto-arrange. Time saved estimates the skipped start-up cycles.
 
 ## Product Principles
 

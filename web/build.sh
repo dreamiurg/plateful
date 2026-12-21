@@ -13,7 +13,7 @@ cp -R web/demo web/_site/
 mkdir web/_site/three web/_site/icons
 cp web/node_modules/three/build/three.core.min.js web/node_modules/three/build/three.module.min.js web/node_modules/three/examples/jsm/controls/OrbitControls.js web/node_modules/three/LICENSE web/_site/three/
 cp web/node_modules/bootstrap-icons/LICENSE web/_site/icons/
-for icon in arrow-right arrow-repeat box folder2-open file-earmark fullscreen sun moon; do
+for icon in arrow-right arrow-repeat box box-arrow-up-right folder2-open file-earmark fullscreen sun moon; do
   cp "web/node_modules/bootstrap-icons/icons/$icon.svg" web/_site/icons/
 done
 cp -R web/fonts web/_site/fonts
