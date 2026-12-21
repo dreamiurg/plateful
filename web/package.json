@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "bootstrap-icons": "1.13.1",
+    "three": "0.180.0"
+  }
+}

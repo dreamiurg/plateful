@@ -1,6 +1,7 @@
 // Run the site's Python side under Pyodide in Node, with timings: the same wheel and glue the page loads.
 // Usage (from web/, after ./build.sh): npm i --no-save pyodide@314.0.8 && node node-check.mjs <project.3mf> [seconds...]
 import { loadPyodide } from "pyodide";
+import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [src, ...budgets] = process.argv.slice(2);
@@ -17,13 +18,31 @@ lap("pyodide + packages + plateful", t0);
 py.FS.writeFile("/tmp/in.3mf", readFileSync(src));
 t0 = performance.now();
 let traced = "";
+const meshes = [];
+py.globals.set("on_mesh", mesh => meshes.push(mesh.toJs()));
 py.globals.set("on_traced", (done, total) => (traced = `${done} of ${total}`)); // as worker.js passes it
-py.runPython("project = load_project('/tmp/in.3mf', progress=on_traced)");
+py.runPython("project = load_project('/tmp/in.3mf', progress=on_traced, on_mesh=on_mesh)");
 console.log(`outlines traced: ${traced}`);
 lap("load project", t0);
+if (/fixtures\/(x1c|h2d)\.3mf$/.test(src)) {
+  assert.equal(meshes.length, py.runPython("len(project.parts)"));
+  for (const [vertices, indices] of meshes) {
+    assert(vertices instanceof Float32Array && vertices.length % 3 === 0);
+    assert(indices instanceof Uint32Array && indices.length > 0 && indices.length % 3 === 0);
+    assert(indices.every(index => index < vertices.length / 3));
+  }
+  const [bar] = meshes[py.runPython("[p.name for p in project.parts].index('bar.stl')")];
+  // The 60 × 8 × 4 mm fixture is centred on its XY footprint, with the base still at z = 0.
+  for (const [i, range] of [[-30, 30], [-4, 4], [0, 4]].entries()) {
+    const axis = bar.filter((_, j) => j % 3 === i);
+    assert.deepEqual([Math.min(...axis), Math.max(...axis)], range);
+  }
+}
 py.runPython("model_s = describe(project)['model_s']");
 t0 = performance.now();
-py.runPython("project = load_project('/tmp/in.3mf')"); // again, from the outlines the first load kept
+const firstLoad = meshes.length;
+py.runPython("project = load_project('/tmp/in.3mf', on_mesh=on_mesh)"); // from the outlines the first load kept
+assert.equal(meshes.length, firstLoad, "a warm reopen reuses the page's existing 3D scene");
 lap("load again from kept outlines", t0);
 console.log(py.runPython("d = describe(project); f\"{d['printer']}, {d['plate']}: {d['parts']} parts, {len(d['scene']['parts'])} outlines, model time {d['model_s']} s\""));
 py.runPython("assert d['model_s'] == model_s, f\"model time {d['model_s']} s from kept outlines, {model_s} s traced\"");

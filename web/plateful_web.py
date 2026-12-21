@@ -11,6 +11,7 @@ import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
+import numpy as np
 import shapely
 from shapely import affinity
 from shapely.geometry import box
@@ -24,6 +25,8 @@ from plateful.printer import plate_from_settings
 from plateful.report import _colour, _path  # the report's own path and colour helpers, so page and report agree
 from plateful.threemf import load
 
+MAX_PREVIEW_TRIANGLES = 3_000_000  # 36 MB of triangle indices, plus up to 36 MB of XYZ floats
+
 
 def printers() -> list[dict]:
     """The printer picker's choices, by name: [{"name": "Bambu Lab A1 mini", "id": "a1m",
@@ -32,16 +35,36 @@ def printers() -> list[dict]:
             for p in retarget.printers()]  # fmt: skip
 
 
-def load_project(src: str, progress=None):
+def load_project(src: str, progress=None, on_mesh=None):
     """Load `src`, reusing the outlines an earlier load of the same file left in `src`.traced (the page hands them to
-    a fresh worker after a Cancel, so it need not trace again), and leave this load's outlines there."""
+    a fresh worker after a Cancel, so it need not trace again), and leave this load's outlines there. Stream
+    indexed meshes one part at a time to avoid keeping another copy of the project in WebAssembly memory."""
+    triangles_left = vertices_left = MAX_PREVIEW_TRIANGLES
+
+    def preview(vs, fs, world, footprint):
+        nonlocal triangles_left, vertices_left
+        triangles_left -= sum(map(len, fs))
+        vertices_left -= sum(map(len, vs))
+        if triangles_left < 0 or vertices_left < 0:
+            return
+        try:
+            centre = footprint.centroid
+            offset = world[:3, 3] - (centre.x, centre.y, 0)
+            vertices = (np.concatenate(vs) @ world[:3, :3].T + offset).astype(np.float32)
+            if not np.isfinite(vertices).all():
+                triangles_left = -1
+                return
+            on_mesh((vertices.ravel(), np.concatenate(fs).astype(np.uint32).ravel()))
+        except Exception:  # a preview allocation or JS transfer failure must not prevent packing
+            triangles_left = -1
+
     cache = Path(src + ".traced")
     rows = json.loads(cache.read_text()) if cache.exists() else []
     traced = {
         key: (shapely.from_wkb(wkb), set(painted), top, Solid(*solid), by_hand)
         for key, wkb, painted, top, solid, by_hand in rows
     }
-    project = load(src, progress=progress, traced=traced)
+    project = load(src, progress=progress, traced=traced, on_mesh=preview if on_mesh is not None else None)
     cache.write_text(
         json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top, s, e] for k, (g, p, top, s, e) in traced.items()])
     )
@@ -135,7 +158,7 @@ def _plates(plates) -> list:
             round(100 * utilization([f for f, _ in parts], spec)),
             _path(box(0, 0, spec.width, spec.depth).difference(spec.usable)),
         ]
-        for n, parts, spec in plates
+        for n, parts, spec in sorted(plates, key=lambda p: p[0])
     ]
 
 

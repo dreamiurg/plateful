@@ -6,6 +6,8 @@ and packed on the visitor's machine and never uploaded.
 
 ## Run it locally
 
+The build needs uv and npm. Three.js, OrbitControls, icons and their licenses ship with the static site.
+
 ```sh
 web/build.sh                                  # web/_site: page, worker, glue and plateful.whl
 python3 -m http.server 8765 -d web/_site      # open http://127.0.0.1:8765/
@@ -19,14 +21,11 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
 
 ## How it works
 
-- `index.html`: the page, one window with five pages and one primary button on each: Welcome (the three-way
-  animation, a drop zone with "Choose a .3mf file", other ways to run Plateful), Opening (a progress card in the
-  drop zone's place), Review (the plates as they are, and a panel with the printer, Gap, Search and "Pack N parts"),
-  Packing (the panel becomes a progress card; the viewer shows the best packing so far) and Result ("5 → 3
-  plates", Download, Before / After). The header only shows where you are: Open · Set up · Pack · Download. Dark by
-  default; the theme button switches to light and is remembered. Python starts loading when the pointer or focus
-  reaches "Choose a .3mf file", when a file is dragged over the page, or on the first file (a 24 MB download the
-  first time, cached after).
+- `index.html` opens with a before-and-after example. Choose **Open .3mf project** or drop a file anywhere.
+  Review the plates, printer, part spacing and search time, then pack. The viewer shows the best layout so far.
+  When the search ends, compare Before and After and download the packed copy. The header has a file picker
+  and a theme switch. The site remembers the chosen theme and defaults to dark. Python starts loading on
+  hover or focus of the open button, on drag over the page or on opening the first file.
 - `about/index.html`: who makes Plateful, what changed lately and how to get in touch; static, no script but the
   theme. Update its What's new list and the Updated date in both pages' footers when a release changes what people see.
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
@@ -44,25 +43,33 @@ cd web && npm i --no-save pyodide@314.0.8 && node node-check.mjs ../tests/fixtur
   plate's part count, use and keep-out zones). `pack` calls the public `plateful.cli.pack_and_save`, so the page
   saves exactly as the command line does, and returns the After layout. `check` (node-check) also confirms each
   After pose against the saved file.
-- The page draws a scene as one SVG and moves every part from one layout to the other (about 1.2 s, eased and a
-  little staggered; plates that empty fade to a dashed outline). With reduced motion it switches at once.
-- The Welcome page plays the README's three-way comparison live from `docs/images/demo-three-way.json`
+- `viewer.js` loads on demand. It uses Three.js to draw the project's normal volumes in the same local frame
+  as their outlines. The worker transfers indexed meshes once, then sends poses for the packed layout.
+  Colour identifies the original plate in both views and never changes the filament in the file.
+  Drag or use arrow keys to rotate, scroll or use +/− to zoom, and choose Fit to reset the camera.
+  The SVG Top view animates layout changes unless reduced motion is enabled. It also works on its own
+  if WebGL 2 is unavailable or the preview exceeds three million triangles or three million vertices.
+- `demo/` contains Blender renders of [six parts of Josh-3D's Card Shuffler](../docs/credits.md#animated-layouts).
+  Their poses come from the first two layouts in `docs/images/demo-three-way.json`. Replay loads a short
+  video for the active theme on demand. The movement between these measured layouts is illustrative.
+  The model files are not distributed.
+- How it works plays the README's three-way comparison live from `docs/images/demo-three-way.json`
   (`docs/make_three_way.py --json`, which runs Orca Slicer's and Bambu Studio's auto-arrange): as downloaded, then
   each row arranged at once, then back. With reduced motion it shows the arranged rows still; without the JSON or
   without scripts it shows the GIF.
 - `build.sh`: assembles `web/_site` (with `docs/images/demo-three-way.gif`, and the JSON when there is one);
   `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
-The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to choose from. Gap is `--clearance` (default 2 mm, up to
-50 mm on the page). Printer is `--printer`: a type-to-search list of the printers Plateful can set a copy up for,
-starting at the file's own; only a different choice is passed on, and the result draws the new bed at the same scale
-as the old. A project that prints by object shows a notice: "Switch to by layer" is `--by-layer`; "Keep by object"
-packs with the Gap you set, and at the default Gap is refused, as on the command line. Not on the web: `--verify` and
+The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to choose from. Part spacing sets
+`--clearance` (default 2 mm, up to 50 mm on the page). Printer starts at the file's own printer. Choosing a
+different printer sets `--printer` for the packed copy. Top shows both beds at the same scale. The 3D view
+fits each layout separately. For by-object projects, "Switch to by layer" sets `--by-layer`. "Keep by object"
+requires changing the default 2 mm spacing in the browser. The web app omits `--verify` and
 `--open` (they need Bambu Studio), a folder of STL files, `--config`, `--rotation-step`, `--nozzle`, `--seed` and
 `--algo`.
 
-The Pyodide version is pinned in `worker.js`, `node-check.mjs`'s usage line and `pages.yml`: change all three
-together.
+Keep the Pyodide version in `worker.js`, the command examples here and in `node-check.mjs`, and both workflows
+(`ci.yml` and `pages.yml`) in sync.
 
 ## Measured
 
