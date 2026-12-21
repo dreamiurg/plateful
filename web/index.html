@@ -26,7 +26,7 @@
 </script>
 <!-- PostHog (app "plateful") through the f.dreamiurg.net proxy: page views, leaves, autocapture, heatmaps, Web Vitals,
      JavaScript errors, outbound clicks and finished packings. A file name can show up on the page, so autocapture sends
-     no element text or attributes, and session replay masks all text and inputs and blocks the file picker and the
+     no element text or attributes, and session replay masks all text and inputs and blocks the project, file picker and
      download link. No surveys. Only the live site reports. -->
 <script>
   if (location.hostname === "dreamiurg.net") {
@@ -56,7 +56,7 @@
       enable_heatmaps: true,
       capture_performance: { web_vitals: true, network_timing: false },
       capture_exceptions: true,
-      session_recording: { maskAllInputs: true, maskTextSelector: "*", blockSelector: 'input[type="file"], #download, #download-name' },
+      session_recording: { maskAllInputs: true, maskTextSelector: "*", blockSelector: 'input[type="file"], #workspace, #filename, #pfile, #open-error, #download, #download-name' },
       disable_surveys: true,
       disable_conversations: true,
       disable_product_tours: true,
@@ -89,17 +89,17 @@
   @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("fonts/barlow-semi-condensed-600-latin.woff2") format("woff2"); }
   :root, :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #15171b; --grid: #ffffff07; --panel: #1c1f24; --raised: #262a31; --line: #343943; --fg: #d9dce3; --strong: #f3f4f7; --muted: #a0a5b0;
-    --accent: #76adf0; --primary: #2f6fc4; --on-primary: #fff; --bad: #f2a29b; --bad-bg: #3a2426;
-    --warn: #e9c46a; --warn-bg: #352f1f; --plate: #282b31; --edge: #6f7480; --no: #4f3438; --part: #f0a35a;
+    --bg: #151619; --grid: #ffffff08; --panel: #191a1d; --raised: #292a2e; --line: #3c3d41; --fg: #e2dfda; --strong: #faf7f1; --muted: #b5b3b1;
+    --accent: #ffc152; --primary: #ffb423; --on-primary: #15110a; --bad: #f2a29b; --bad-bg: #3a2426;
+    --warn: #e9c46a; --warn-bg: #352f1f; --plate: #282b31; --edge: #6f7480;
   }
   :root[data-theme="light"] {
     color-scheme: light;
     --bg: #f2f3f1; --grid: #0000000a; --panel: #fff; --raised: #e9eae7; --line: #d3d5d0; --fg: #2a2c31; --strong: #131417; --muted: #62656c;
-    --accent: #1d5fb3; --primary: #2466bd; --on-primary: #fff; --bad: #a8261c; --bad-bg: #fbe9e7;
-    --warn: #7a5a00; --warn-bg: #fbf3dc; --plate: #ecece6; --edge: #8a8a8a; --no: #ebc2c2; --part: #bd6b14;
+    --accent: #8a4904; --primary: #ffb423; --on-primary: #15110a; --bad: #a8261c; --bad-bg: #fbe9e7;
+    --warn: #7a5a00; --warn-bg: #fbf3dc; --plate: #ecece6; --edge: #8a8a8a;
   }
-  :root { --font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif; --display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  :root { --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif; --display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
           --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -113,34 +113,34 @@
   h1, h2, p { margin: 0; }
   h1, h2 { color: var(--strong); text-wrap: balance; }
   p { text-wrap: pretty; }
-  .muted { color: var(--muted); }
 
-  /* header: name, the open file, where you are; no actions */
-  header { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .brand { font: 600 21px/1 var(--display); letter-spacing: .01em; color: var(--strong); text-decoration: none; }
-  .brand:hover { color: var(--accent); }
-  #filename { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* the wizard's steps, passive: done (a check, quieter) › current (highlighted) › to come (muted) */
-  .steps { display: flex; align-items: center; margin: 0 auto; padding: 0; list-style: none; counter-reset: s; font-size: 15px; }
-  .steps li { display: flex; align-items: center; white-space: nowrap; color: var(--muted); }
-  .steps li + li::before { content: ""; width: 6px; height: 6px; margin: 0 10px 0 6px; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .7; }
-  .steps .pill { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; }
-  .steps li.done .pill::before { content: ""; width: 13px; height: 13px; background: var(--accent); -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
-  .steps li[aria-current="step"] { color: var(--fg); font-weight: 600; }
-  .steps li[aria-current="step"] .pill { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
-  #step-short { display: none; margin: 0 auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
-  #step-short b { color: var(--fg); }
-  .icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); color: var(--fg); cursor: pointer; }
-  .icon svg, .gh svg { width: 16px; height: 16px; fill: currentColor; }
-  @media (max-width: 720px) {
-    header { flex-wrap: wrap; gap: 8px 10px; }
-    #theme { margin-left: auto; }
-    .steps { order: 5; width: 100%; justify-content: center; margin: 0; }
-  }
-  @media (max-width: 480px) { /* the full row does not fit: "Step 3 of 4 · Pack" */
-    .steps { display: none; }
-    #step-short { display: block; order: 5; width: 100%; margin: 0; }
-    #filename { flex: 1; }
+  header { display: flex; align-items: center; gap: 18px; min-height: 66px; padding: 10px clamp(18px, 3.5vw, 56px);
+           border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { display: inline-flex; gap: 10px; align-items: center; font: 750 28px/1 system-ui, sans-serif;
+           letter-spacing: -.015em; color: var(--strong); text-decoration: none; }
+  .brand img { width: 34px; height: 34px; }
+  .brand:hover, header a:hover, .plain:hover { color: var(--accent); }
+  .nav { font-size: 18px; margin-left: auto; display: flex; align-items: center; gap: 20px; }
+  .nav a, .plain { display: inline-flex; align-items: center; gap: 9px; background: none; padding: 0;
+                   border: 0; color: var(--strong); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; min-height: 40px; }
+  .nav .gh, #theme { border-left: 1px solid var(--line); padding-left: 20px; }
+  .gh svg { fill: currentColor; }
+  .symbol { display: inline-block; width: 1.2em; height: 1.2em; background: currentColor; mask: var(--icon) center/contain no-repeat; }
+  #theme { --icon: url("icons/sun.svg"); }
+  [data-theme=light] #theme { --icon: url("icons/moon.svg"); }
+  #open-header { --icon: url("icons/folder2-open.svg"); }
+  #filename { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 18px; border-left: 1px solid var(--line); }
+  #filename::before { content: ""; display: inline-block; vertical-align: -.15em; width: 1em; height: 1em;
+                      background: currentColor; mask: url("icons/file-earmark.svg") center/contain no-repeat; margin-right: 7px; }
+  .steps { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 650px) {
+    header { min-height: 58px; gap: 12px; padding: 7px 14px; }
+    .brand { font-size: 22px; gap: 6px; }
+    .brand img { width: 26px; height: 26px; }
+    .nav { gap: 12px; font-size: 15px; }
+    .nav .gh, #theme { padding-left: 0; border: 0; }
+    .nav .gh span, #open-header span { display: none; }
+    #filename { padding-left: 10px; font-size: 14px; }
   }
 
   /* buttons */
@@ -150,7 +150,7 @@
   .btn:hover { border-color: var(--muted); }
   .btn:active { transform: translateY(1px); }
   .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
-  .btn.primary:hover { background: color-mix(in srgb, var(--primary) 86%, #000); border-color: transparent; }
+  .btn.primary:hover { background: color-mix(in srgb, var(--primary) 80%, white); border-color: transparent; }
   .btn.big { min-height: 52px; padding: 0 24px; font-size: 18px; }
   .btn.wide { width: 100%; }
   .btn:disabled { background: transparent; border-style: dashed; color: var(--muted); cursor: not-allowed; filter: none; }
@@ -164,20 +164,68 @@
          background-size: 32px 32px; }
   main:has(> #welcome:not([hidden])) { background-image: none; } /* the grid belongs to the plates' workspace */
 
-  /* Welcome and Opening: what to do on the left, the demonstration on the right; one column when narrow */
-  .welcome { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 5vh, 56px) 24px 56px; }
-  .first { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
-  .pitch { display: grid; gap: 20px; justify-items: start; }
-  .welcome h1 { font: 600 clamp(34px, 3.7vw, 54px)/1.02 var(--display); letter-spacing: -.005em; }
-  .lede { max-width: 40ch; font-size: 19px; line-height: 1.4; }
-  .lede.where { margin-top: -8px; color: var(--muted); }
-  #drop-slot { display: grid; gap: 12px; width: 100%; max-width: 440px; margin-top: 4px; }
-  .dropcard { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-  .dropcard p { color: var(--muted); font-size: 15px; }
-  .privacy { max-width: 52ch; color: var(--muted); font-size: 14px; }
+  .welcome { max-width: 1260px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 40px) 56px; }
+  .first { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: center;
+           min-height: calc(100svh - 66px); padding-block: clamp(24px, 3vh, 64px); }
+  .welcome h1 { font: 750 clamp(27px, 8.1vw, 86px)/1.06 system-ui, sans-serif; letter-spacing: -.015em; }
+  .lede { margin-top: 10px; font: clamp(14px, 2.25vw, 23px)/1.4 var(--mono); text-wrap: balance; }
+  .comparison { width: min(100%, 139svh); margin: clamp(18px, 4.7vh, 54px) 0 0; font: clamp(13px, 1.85vw, 19px)/1.45 var(--mono); }
+  .renders { display: grid; grid-template-columns: 2fr 5% 1fr; align-items: end; }
+  .beds { display: flex; position: relative; }
+  .beds img { display: block; width: 100%; min-width: 0; height: auto; filter: drop-shadow(0 7px 5px #0005); }
+  .beds video { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .arrow { --icon: url("icons/arrow-right.svg"); width: 90%; height: auto; aspect-ratio: 1; align-self: center; justify-self: center; margin-bottom: 3em; }
+  .renders figcaption::before { content: ""; display: block; margin: 10px 10% 7px; height: 16px; border: 1px solid var(--muted); border-top: 0; }
+  .renders figure { min-width: 0; margin: 0; }
+  .example { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; justify-content: center;
+             margin-top: clamp(12px, 3.4vh, 36px); font-size: .9em; }
+  .example a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 4px; }
+  #replay { font-family: var(--mono); padding-left: 18px; border-left: 1px solid var(--line); --icon: url("icons/arrow-repeat.svg"); }
+  #drop-slot { margin-top: clamp(14px, 4.2vh, 44px); min-width: 0; max-width: min(700px, 100%); }
+  .dropcard { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
+  #choose { padding: 0 clamp(24px, 4vw, 44px); font: 700 clamp(18px, 2.65vw, 27px)/1.2 system-ui, sans-serif;
+            letter-spacing: -.01em; min-height: clamp(50px, 6.5vh, 64px); }
+  .dropcard p { font: clamp(14px, 1.8vw, 19px)/1.4 var(--mono); }
+  .privacy { margin-top: 16px; font: clamp(12px, 1.6vw, 16px)/1.5 var(--mono); color: var(--muted); }
+  @media (min-width: 761px) and (max-height: 870px) {
+    .first { padding-block: 18px; }
+    .welcome h1 { font-size: clamp(34px, 8.1vw, 9.5svh); }
+    .lede { font-size: clamp(14px, 2.25vw, 2.7svh); }
+    .comparison { width: min(100%, 127svh); margin-top: 3svh; }
+    .example, #drop-slot { margin-top: 2svh; }
+    .privacy { margin-top: 10px; }
+  }
+  .how { display: grid; grid-template-columns: 4fr 5fr; gap: 36px; align-items: center; padding-top: 44px; border-top: 1px solid var(--line); }
+  .how h2 { font-size: 34px; line-height: 1.1; }
+  .how > div > p { margin-top: 16px; font-size: 18px; max-width: 43ch; }
   .hero { margin: 0; min-width: 0; }
-  .hero img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
-  .hero figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; }
+  .hero img { display: block; max-width: 100%; height: auto; }
+  @media (max-width: 760px) {
+    .first { min-height: auto; padding-block: 48px; }
+    .how { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .renders figcaption::before { height: 7px; margin-top: 6px; }
+    .comparison { margin-top: 26px; font-size: clamp(11px, 2.8vw, 15px); }
+    .example { font-size: 12px; gap: 0 12px; }
+    .example span { text-wrap: balance; }
+    .beds img { filter: drop-shadow(0 3px 3px #0005); }
+    .renders figcaption { text-wrap: balance; }
+    .dropcard p { display: none; }
+  }
+  @media (max-width: 520px) {
+    .renders { grid-template-columns: 1fr; justify-items: center; gap: 5px; }
+    .renders figure:first-child { width: min(100%, 37vh); }
+    .renders figure:last-child { width: min(50%, 18.5vh); }
+    .arrow { width: 22px; margin: 0; transform: rotate(90deg); }
+    .comparison { font-size: 13px; margin-top: 18px; }
+    .renders figcaption::before { height: 5px; margin-block: 3px; }
+    .first { padding-block: 30px; }
+    .example { margin-top: 10px; }
+    #replay { padding-left: 0; border: 0; }
+    .renders figcaption { white-space: nowrap; }
+    .renders figure:last-child figcaption { margin-inline: -15%; }
+    #drop-slot { margin-top: 10px; }
+    .lede { font-size: 14px; }
+  }
   /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
   /* as tall as three rows of three plates in a 78vh-wide box, however many plates a row holds; 158px is the label column and the padding */
   .hero-live { padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: min(100%, calc(var(--slots, 3) * (26vh - 53px) + 158px)); margin-left: auto; }
@@ -188,12 +236,12 @@
   .hero-live .who b { display: block; margin-top: 2px; color: var(--strong); font: 600 28px/1 var(--display); }
   .hero-live .mine { background: color-mix(in srgb, var(--primary) 13%, transparent); }
   .hero-live .mine .who, .hero-live .mine .who b { color: var(--accent); }
-  .hero-live .scene .part { fill: var(--part); stroke: none; }
+  .hero-live .scene .part { stroke: none; }
   @media (max-width: 860px) {
     .first { grid-template-columns: minmax(0, 1fr); }
     .hero-live { max-width: calc(var(--slots, 3) * 200px + 158px); margin-inline: auto; } /* plates up to 200px, so two in a row are not a screen and a half tall */
   }
-  @media (max-width: 560px) { #drop-slot { max-width: none; } #choose { width: 100%; } }
+
   @media (pointer: coarse) { .dropcard p { display: none; } } /* nothing to drag on a touch screen */
   @media (max-width: 560px) { .hero-live .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hero-live .who b { display: inline; font-size: 20px; margin-left: 8px; } }
   .ways { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 12px clamp(28px, 4vw, 64px); margin-top: clamp(40px, 8vh, 88px); padding-top: 28px; border-top: 1px solid var(--line); }
@@ -231,22 +279,26 @@
   @media (prefers-reduced-motion: reduce) { .bar.busy i { animation-duration: 4s; } }
   .progress-card .row { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; } /* Cancel at the right, its hint before it */
 
-  /* Review, Packing, Result: plates on the left, the panel on the right (first on a phone) */
-  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; max-width: 1360px; margin: 0 auto; padding: 24px; }
-  #viewer { order: -1; min-width: 0; display: grid; justify-items: center; gap: 16px; }
-  .panel { position: sticky; top: 0; display: grid; gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .workspace { display: grid; grid-template-columns: clamp(266px, 26vw, 336px) minmax(0, 1fr); height: 100%; }
+  #viewer { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: clamp(16px, 2vw, 26px); border-right: 1px solid var(--line); background: var(--panel);
+           align-content: start; overflow-y: auto; }
   .panel .progress-card { padding: 0; border: 0; }
-  @media (max-width: 820px) {
-    .workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px; }
-    #viewer { order: 0; }
-    .panel { position: static; }
+  #setup { gap: 18px; }
+  #setup h2 { font: 700 21px/1.25 system-ui, sans-serif; letter-spacing: -.01em; margin-bottom: 6px; }
+  #pack { margin-top: 10px; font: 700 20px/1 system-ui, sans-serif; }
+  @media (max-width: 760px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(290px, 43svh, 480px) auto; height: auto; }
+    #viewer { order: -1; }
+    .panel { border-right: 0; overflow: visible; }
+    #setup { gap: 12px; }
+    #setup h2 { font-size: 19px; }
+    #pack { margin-top: 0; }
+    #setup fieldset .hint { display: none; }
   }
   .field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
   .label { font-weight: 600; color: var(--strong); }
   .hint { color: var(--muted); font-size: 14px; line-height: 1.4; }
-  .select-like { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 0 12px;
-                 border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
-  .select-like::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); opacity: .6; }
   /* the printer picker: a combobox, type to filter by name or id */
   .combo { position: relative; }
   .combo::after { content: ""; position: absolute; right: 14px; top: 14px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
@@ -259,8 +311,13 @@
   .combo li.chosen { font-weight: 600; }
   .combo li.chosen::before { content: ""; flex: none; align-self: center; width: 13px; height: 13px; margin-right: -4px; background: var(--accent); -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
   .combo li.none { color: var(--muted); cursor: default; }
-  .unit { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-  .unit input { width: 90px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
+  .unit { display: flex; align-items: center; justify-content: space-between; overflow: hidden;
+          border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .unit input { width: 3.5ch; padding: 0; border: 0; appearance: textfield; text-align: right; background: none; color: var(--fg); font: inherit; }
+  .unit input::-webkit-inner-spin-button { appearance: none; }
+  .unit button { border: 0; background: var(--raised); color: var(--strong); cursor: pointer; width: 46px; height: 40px; font-size: 20px; }
+  .unit button:hover { color: var(--accent); }
+  .unit button:focus-visible { outline-offset: -3px; }
   .seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
   .seg label { flex: 1; position: relative; }
   .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -270,7 +327,6 @@
   .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
   .seg button { flex: 1; min-height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--raised); color: var(--fg); }
-  .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
   /* Result: the outcome and the download on top, the same settings below it to pack again */
   #result { order: -1; }
   .panel.on-result #setup { padding-top: 16px; border-top: 1px solid var(--line); }
@@ -279,14 +335,42 @@
   #details summary { color: var(--muted); font-size: 14px; cursor: pointer; }
   #details[open] summary { margin-bottom: 8px; }
   .kept { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-  .count { font: 600 52px/1 var(--display); color: var(--strong); }
+  .count { font: 600 42px/1.05 var(--display); color: var(--strong); text-wrap: balance; }
   #notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.4; }
   #download { white-space: nowrap; }
 
   /* plate viewer */
-  /* the Before / After control (or a caption) centred over the plates; its top lines up with the panel's */
-  #viewer-caption { display: flex; align-items: center; min-height: 38px; color: var(--muted); font-weight: 600; }
-  #ba { width: min(100%, 340px); }
+  .toolbar, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px clamp(12px, 2vw, 26px);
+                      background: var(--panel); font: 14px/1.4 var(--mono); }
+  .toolbar { border-bottom: 1px solid var(--line); }
+  .toolbar .seg, #fit { font: 500 15px/1.2 var(--font); white-space: nowrap; }
+  #camera { margin-left: auto; }
+  #camera button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  #fit { --icon: url("icons/fullscreen.svg"); }
+  #plates { overflow: auto; padding: 16px; display: grid; align-content: safe center; }
+  #models { position: relative; overflow: hidden; }
+  #models canvas { display: block; width: 100%; height: 100%; cursor: grab; outline-offset: -3px; }
+  #models canvas:active { cursor: grabbing; }
+  #models span { position: absolute; transform: translate(-50%, 0); pointer-events: none; font: 13px var(--mono);
+                 background: var(--bg); padding: 1px 4px; border-radius: 3px; }
+  .legend { border-top: 1px solid var(--line); color: var(--fg); overflow: auto; flex-wrap: nowrap; white-space: nowrap; }
+  #colours { display: flex; flex-wrap: wrap; gap: 6px 12px; overflow: auto; max-height: 3.5em; min-width: 34px; }
+  #colours span { display: inline-flex; align-items: center; gap: 6px; }
+  #colours i, #excluded i { display: inline-block; width: 15px; height: 15px; border-radius: 3px; }
+  #excluded i { background: #b75b4b; vertical-align: -2px; margin-right: 6px; }
+  #excluded { margin-left: auto; }
+  #no-3d { margin-left: auto; color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) {
+    .toolbar, .legend { gap: 8px; font-size: 12px; padding: 6px 10px; }
+    .toolbar .seg button { padding: 0 7px; font-size: 13px; }
+    #fit span { display: none; }
+    #fit { min-width: 32px; justify-content: center; }
+    .legend { gap: 10px; }
+    #colours { gap: 6px 8px; }
+    .legend .long { display: none; }
+    .legend > span:first-child { text-transform: capitalize; }
+    #no-3d { font-size: 11px; }
+  }
   /* plates: one SVG per scene, every plate at the same scale, every part one path that moves between layouts */
   .scene { width: 100%; }
   .scene svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
@@ -294,20 +378,16 @@
   .scene .slot { transition: opacity .8s; }
   .scene .slot.gone { opacity: .55; }
   .scene .slot.gone .plate { fill-opacity: 0; stroke-dasharray: 6 5; }
-  .scene .no { fill: var(--no); }
+  .scene .no { fill: #b75b4b; }
   .scene .part { stroke: var(--fg); stroke-width: 1px; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
   .scene text { fill: var(--muted); text-anchor: middle; font-family: var(--font); }
-  .legend { color: var(--muted); font-size: 13px; text-align: center; }
-  .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; background: var(--no); }
-
-  #dropzone { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 82%, transparent);
+  #dropzone { z-index: 6; position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 82%, transparent);
               border: 3px dashed var(--accent); font-size: 18px; font-weight: 600; pointer-events: none; }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="./" aria-label="Plateful, home">Plateful</a>
-  <button id="open-header" class="btn small another" type="button">Open .3mf</button>
+  <a class="brand" href="./" aria-label="Plateful, home"><img src="favicon.svg" alt="">Plateful</a>
   <span id="filename" hidden></span>
   <ol class="steps" aria-label="Steps">
     <li data-step="open" aria-current="step"><span class="pill">Open</span></li>
@@ -315,42 +395,66 @@
     <li data-step="pack"><span class="pill">Pack</span></li>
     <li data-step="download"><span class="pill">Download</span></li>
   </ol>
-  <p id="step-short"></p>
-  <button id="theme" class="icon" type="button" aria-label="Switch to light theme">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11a5.5 5.5 0 0 1 0-11Z"/></svg>
-  </button>
-  <a class="btn small gh" href="https://github.com/dreamiurg/plateful"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
+  <nav class="nav">
+    <a id="how-link" href="#how">How it works</a>
+    <button id="open-header" class="plain another" type="button" aria-label="Open file" hidden><i class="symbol"></i><span>Open file</span></button>
+    <a class="gh" id="github" aria-label="GitHub" href="https://github.com/dreamiurg/plateful"><svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
+    <button id="theme" class="plain" type="button" aria-label="Switch to light theme"><i class="symbol"></i></button>
+  </nav>
 </header>
 
 <main id="main">
   <!-- Welcome, and Opening (the progress card takes the drop zone's place) -->
   <section id="welcome" class="welcome" aria-labelledby="title">
     <div class="first">
-      <div class="pitch">
-        <h1 id="title">The same 3D prints<br>on fewer build plates</h1>
-        <p class="lede">Plateful is an <a href="https://github.com/dreamiurg/plateful">open&#8209;source</a> plate optimizer for
-          Bambu Lab 3D printers. It re&#8209;packs your Bambu Studio project so parts nest into the gaps that
-          auto&#8209;arrange leaves empty.</p>
-        <p class="lede where">Run it here in your browser, or <a href="#ways-title">on your computer</a>.</p>
-        <div id="drop-slot">
-          <div id="dropcard" class="dropcard">
-            <button id="choose" class="btn primary big" type="button">Choose a .3mf project</button>
-            <p>or drop it anywhere</p>
-          </div>
-          <div id="open-error" class="notice error" role="alert" hidden></div>
+      <h1 id="title">Two plates into one.</h1>
+      <p class="lede">Plateful repacks Bambu Studio projects in your browser.</p>
+      <div class="comparison">
+        <div class="renders">
+          <figure>
+            <div class="beds">
+              <img src="demo/01.webp" width="800" height="720" alt="Two green card shuffler parts on the first plate">
+              <img src="demo/02.webp" width="800" height="720" alt="Four coral parts on the second plate">
+              <video id="movie" muted playsinline preload="none" hidden aria-hidden="true"></video>
+            </div>
+            <figcaption>Original · 2 plates</figcaption>
+          </figure>
+          <i class="symbol arrow" aria-hidden="true"></i>
+          <figure>
+            <div class="beds">
+              <img src="demo/packed.webp" width="800" height="720" alt="All six parts nested on one plate with a 2 mm gap">
+            </div>
+            <figcaption>Plateful · 1 plate</figcaption>
+          </figure>
         </div>
-        <p class="privacy">Everything runs in your browser. Your file never leaves your computer: this page has no
-          server to send it to.</p>
+        <div class="example">
+          <span><a href="https://makerworld.com/en/models/497170-card-shuffler">Card shuffler</a> · Coloured by original plate</span>
+          <button id="replay" class="plain" type="button"><i class="symbol"></i><span>Replay</span></button>
+        </div>
+      </div>
+      <div id="drop-slot">
+        <div id="dropcard" class="dropcard">
+          <button id="choose" class="btn primary big" type="button">Open .3mf project</button>
+          <p>or drop a file anywhere</p>
+        </div>
+        <div id="open-error" class="notice error" role="alert" hidden></div>
+      </div>
+      <p class="privacy">Open source · Files stay on your device</p>
+      <noscript>Enable JavaScript to pack a project in this browser.</noscript>
+    </div>
+    <section id="how" class="how" aria-labelledby="how-title">
+      <div>
+        <h2 id="how-title">How it works</h2>
+        <p>Plateful turns each part and fits it into the gaps around the others using its true outline.</p>
+        <p>Here, six parts of one colour from <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Josh-3D’s card shuffler</a> fit on one plate with a 2 mm gap. The preview colours show which plate each part came from.</p>
+        <p>Open a Bambu Studio project, check the spacing and pack it. Download the new copy and slice it in Bambu Studio. Your original file, colours and print settings stay intact.</p>
+        <p>Some projects keep the same plate count. Plateful leaves plates with supports as they are. <a href="https://github.com/dreamiurg/plateful#example-plate-counts">See real results</a>.</p>
       </div>
       <figure class="hero">
         <div id="hero"></div>
-        <!-- the GIF when the live version cannot run: no script, or no demo-three-way.json -->
-        <noscript><img src="demo-three-way.gif" width="675" height="782" alt="An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts."></noscript>
-        <figcaption>An example of packing: the 6 parts of one colour in a
-          <a href="https://makerworld.com/en/models/497170-card-shuffler">card shuffler</a>, 2 mm apart.
-          <a href="https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts">Credits</a></figcaption>
+        <noscript><img src="demo-three-way.gif" width="675" height="782" alt="Six parts fit on one plate with Plateful and two with Bambu Studio and Orca Slicer."></noscript>
       </figure>
-    </div>
+    </section>
     <section class="ways" aria-labelledby="ways-title">
       <h2 id="ways-title">Other ways to run Plateful</h2>
       <dl>
@@ -364,7 +468,7 @@
     <p class="home">Try also: <a href="https://porthole.games/" data-neighbour="porthole">Porthole</a>,
       games and a printable case for a round ESP32 screen.</p>
     <p class="home"><a href="about/">About</a> · <a href="mailto:hello@dreamiurg.net">hello@dreamiurg.net</a>
-      · <a href="https://github.com/dreamiurg/plateful/issues">Report a bug</a> · Updated <time datetime="2026-12-01">Dec 1, 2026</time></p>
+      · <a href="https://github.com/dreamiurg/plateful/issues">Report a bug</a> · Updated <time datetime="2026-12-20">Dec 20, 2026</time></p>
     <p class="home">Made by <a href="https://dreamiurg.net/projects/?utm_source=plateful&amp;utm_medium=home-link">@dreamiurg</a>
       · <a href="https://ko-fi.com/dreamiurg">Buy me a coffee</a></p>
   </section>
@@ -372,8 +476,8 @@
   <!-- Review, Packing, Result -->
   <div id="workspace" class="workspace" hidden>
     <aside class="panel" aria-label="Settings and result">
-      <div id="setup" class="field" style="gap:16px">
-        <p id="again-title" class="label" hidden>Pack again with other settings</p>
+      <div id="setup" class="field">
+        <h2 id="again-title" tabindex="-1">Packing settings</h2>
         <div class="field">
           <label class="label" id="printer-label" for="printer">Printer</label>
           <div class="combo">
@@ -395,11 +499,15 @@
           </div>
         </div>
         <p id="byobject-choice" class="hint" hidden></p>
-        <label class="field">
-          <span class="label">Gap between parts</span>
-          <span class="unit"><input id="gap" type="number" value="2" min="0" max="50" step="0.5" inputmode="decimal"> mm</span>
-          <span class="hint">Parts also keep half of it from the plate edge. Wider if your brims touch.</span>
-        </label>
+        <div class="field">
+          <label class="label" for="gap">Part spacing</label>
+          <div class="unit">
+            <button type="button" id="less" aria-label="Decrease spacing">−</button>
+            <span><input id="gap" type="number" value="2" min="0" max="50" step="0.5" inputmode="decimal" aria-describedby="gap-hint"> mm</span>
+            <button type="button" id="more" aria-label="Increase spacing">+</button>
+          </div>
+          <span class="hint" id="gap-hint">Half the gap at the edges. Allow room for brims.</span>
+        </div>
         <fieldset class="field">
           <legend class="label" style="padding:0;margin-bottom:6px">Search</legend>
           <div class="seg">
@@ -407,12 +515,11 @@
             <label><input type="radio" name="search" value="30"><span>Normal<small>30 s</small></span></label>
             <label><input type="radio" name="search" value="90"><span>Thorough<small>90 s</small></span></label>
           </div>
-          <span class="hint">If you can wait, a longer search sometimes saves another plate.</span>
+          <span class="hint">Longer searches can save another plate.</span>
         </fieldset>
         <div id="kept" class="kept hint" hidden></div>
         <div id="pack-error" class="notice error" role="alert" hidden></div>
         <button id="pack" class="btn primary big wide" type="button">Pack</button>
-        <button class="btn wide another" type="button">Open another file</button>
       </div>
       <div id="pack-slot"></div>
       <div id="result" class="field" style="gap:14px" hidden>
@@ -428,13 +535,26 @@
       </div>
     </aside>
     <section id="viewer" aria-label="Plates">
-      <div id="ba" class="seg" role="group" aria-label="Which layout to show" hidden>
-        <button id="show-before" type="button" aria-pressed="false"></button>
-        <button id="show-after" type="button" aria-pressed="true"></button>
+      <div class="toolbar">
+        <div id="ba" class="seg" role="group" aria-label="Which layout to show" hidden>
+          <button id="show-before" type="button" aria-pressed="false"></button>
+          <button id="show-after" type="button" aria-pressed="true"></button>
+        </div>
+        <p id="viewer-caption"></p>
+        <div id="camera" class="seg" role="group" aria-label="Plate view" hidden>
+          <button id="top" type="button" aria-pressed="true">Top</button>
+          <button id="orbit" type="button" aria-pressed="false">3D</button>
+        </div>
+        <button id="fit" type="button" class="plain" aria-label="Fit plates to view" hidden><i class="symbol"></i><span>Fit</span></button>
+        <span id="no-3d" role="status" hidden></span>
       </div>
-      <p id="viewer-caption"></p>
       <div id="plates" class="scene"></div>
-      <p class="legend"><i></i>Shaded: no parts here (keep-out zone, prime tower or beyond the nozzle's reach)</p>
+      <div id="models" hidden></div>
+      <div class="legend">
+        <span><span class="long">Coloured by original </span>plate</span>
+        <div id="colours"></div>
+        <span id="excluded"><i></i>Keep-out zone</span>
+      </div>
     </section>
   </div>
 </main>
@@ -448,6 +568,9 @@
 <div id="dropzone" hidden>Drop the .3mf to open it</div>
 <input id="file" type="file" accept=".3mf" hidden>
 
+<script type="importmap">
+  {"imports":{"three":"./three/three.module.min.js"}}
+</script>
 <script type="module">
   // the command-line way, in one place
   const UVX = "uvx plateful your-project.3mf";
@@ -478,6 +601,7 @@
     $("theme").setAttribute("aria-label", `Switch to ${root.dataset.theme === "dark" ? "light" : "dark"} theme`);
   }
   $("theme").onclick = () => {
+    stopReplay();
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
     try { localStorage.setItem("plateful-theme", root.dataset.theme); } catch {}
     paintThemeButton();
@@ -503,7 +627,7 @@
     $("workspace").hidden = !work;
     $("dropcard").hidden = page !== "welcome";
     $("setup").hidden = !["review", "result"].includes(page); // on Result the settings sit under the outcome
-    $("again-title").hidden = page !== "result";
+    $("again-title").textContent = page === "result" ? "Pack again" : "Packing settings";
     document.querySelector(".panel").classList.toggle("on-result", page === "result");
     $("result").hidden = page !== "result";
     const progress = $("progress");
@@ -516,12 +640,16 @@
       if (i === at) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    $("step-short").replaceChildren(Object.assign(document.createElement("b"), { textContent: steps[at].textContent }), ` · step ${at + 1} of ${steps.length}`);
-    $("filename").hidden = !file;
-    $("open-header").hidden = ["opening", "packing"].includes(page); // not while a file is being read or packed
-    $("open-header").textContent = page === "welcome" ? "Open .3mf" : "Open another file";
+    $("filename").hidden = !work;
+    $("open-header").hidden = !work || page === "packing";
+    $("how-link").hidden = $("github").hidden = work;
+    if (page !== "welcome") stopReplay();
     $("filename").textContent = file?.name ?? "";
-    if (work) { paintPanel(); paintViewer(); }
+    if (work) {
+      paintPanel();
+      paintViewer();
+      document.querySelector(".panel").scrollTop = $("main").scrollTop = 0;
+    }
     paintCancel();
     if (page !== "welcome") $("open-error").hidden = true;
     if (!["review", "result"].includes(page)) $("pack-error").hidden = true;
@@ -595,6 +723,8 @@
   // that empties fades to a dashed outline, one that fills fades in. Reduced motion: no movement.
   const NS = "http://www.w3.org/2000/svg";
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const palette = ["#70db98", "#ff7968", "#71b6ff", "#f1cb60", "#c4a0ff", "#5ad6cc", "#ff9dcf"];
+  const colour = (k) => palette[k] ?? `hsl(${Math.round(k * 137.5) % 360}, 65%, 65%)`;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const slotsOf = (layout) => Math.max(0, ...layout.plates.map((p) => p[0] + 1), ...layout.poses.map((p) => p[0] + 1));
 
@@ -623,6 +753,15 @@
     const at = (L) => { const [bw, bd] = bed(L); return ([k, x, y, a]) => { const [ox, oy] = origin(k, bw, bd); return [ox + x, oy - y, a]; }; };
     const put = (i, [x, y, a]) => paths[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(1 -1) rotate(${a.toFixed(2)})`);
 
+    function sizeScene() {
+      const { width, height } = svg.viewBox.baseVal;
+      const limit = n === 1 ? 520 : cols * 300;
+      // A single row should fit with its captions. Keep longer projects scrollable at a readable scale.
+      const most = n === cols ? Math.min(limit, Math.max(180, (host.clientHeight - 32) * width / height)) : limit;
+      svg.style.maxWidth = `${most}px`;
+      const size = (13 * width) / Math.max(180, Math.min(host.clientWidth - 32, most));
+      for (const slot of slots) slot.lastChild.setAttribute("font-size", size.toFixed(1));
+    }
     function build(slotCount, [pw, pd]) {
       n = slotCount;
       [W, D] = [pw, pd];
@@ -631,19 +770,16 @@
       cols = fitCols();
       const rows = Math.ceil(n / cols);
       svg.setAttribute("viewBox", `${-gx / 2} ${-gx / 2} ${cols * (W + gx)} ${rows * (D + gy) + gx / 2}`);
-      const most = n <= 1 ? 520 : cols * 300;
-      svg.style.maxWidth = `${most}px`;
-      // captions about 13 px on screen, whatever the scale
-      const size = (13 * cols * (W + gx)) / Math.max(200, Math.min(host.clientWidth || most, most));
       svg.replaceChildren();
       slots = Array.from({ length: n }, (_, k) => {
         const [sx, sy] = slot(k);
         const g = el("g", { class: "slot gone" }, svg);
         el("rect", { class: "plate", rx: W * 0.01 }, g);
         el("path", { class: "no" }, g);
-        if (captions) el("text", { x: sx + W / 2, y: sy + D + gy * 0.55, "font-size": size.toFixed(1) }, g);
+        if (captions) el("text", { x: sx + W / 2, y: sy + D + gy * 0.55 }, g);
         return g;
       });
+      if (captions) sizeScene();
       paths = parts.map(([path, fill]) => el("path", { class: "part", d: path, fill }, svg));
     }
 
@@ -699,8 +835,13 @@
       });
     }
 
-    new ResizeObserver(() => layout && !fixedCols && fitCols() !== cols && show(layout, n, false, [W, D])).observe(host);
-    return { show };
+    const observer = new ResizeObserver(() => {
+      if (!layout || !host.clientWidth || fixedCols) return;
+      if (fitCols() !== cols) show(layout, n, false, [W, D]);
+      else if (captions) sizeScene();
+    });
+    observer.observe(host);
+    return { show, dispose() { observer.disconnect(); cancelAnimationFrame(frame); svg.remove(); } };
   }
 
   // ---- the Welcome page's live animation, from demo-three-way.json (docs/make_three_way.py --json): the parts as
@@ -718,6 +859,7 @@
         alt: "An example of packing: 6 parts of one colour, as downloaded on 2 plates, then arranged by Plateful (1 plate), Orca Slicer (2 plates) and Bambu Studio (2 plates), all with 2 mm between parts." }));
     }
     const [downloaded, ...arranged] = data.layouts;
+    data.parts.forEach((part, i) => { part[1] = colour(downloaded.poses[i][0]); });
     const slots = Math.max(...data.layouts.map(slotsOf));
     const box = Object.assign(document.createElement("div"), { className: "hero-live" });
     box.style.setProperty("--slots", slots);
@@ -753,7 +895,29 @@
       await Promise.all(rows.map((r) => r.scene.show(downloaded, slots)));
     }
   }
-  hero();
+  const movie = $("movie");
+  function stopReplay() {
+    movie.pause();
+    movie.hidden = true;
+    $("replay").lastElementChild.textContent = "Replay";
+  }
+  movie.onended = stopReplay;
+  $("replay").onclick = async () => {
+    if (!movie.hidden) return stopReplay();
+    movie.src = root.dataset.theme === "light" ? "demo/replay-light.mp4" : "demo/replay.mp4";
+    movie.hidden = false;
+    $("replay").lastElementChild.textContent = "Stop";
+    try { await movie.play(); }
+    catch (error) {
+      if (error.name === "AbortError") return;
+      stopReplay();
+      $("how").scrollIntoView();
+    }
+  };
+  const how = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) { how.disconnect(); hero(); }
+  });
+  how.observe($("how"));
 
   let viewer = null; // the plate scene of the open project
   // ---- the printer picker (ARIA combobox): type to filter by name or id; arrows move, Enter picks, Esc closes
@@ -765,7 +929,7 @@
     const p = printers.find((p) => p.id === chosen);
     $("printer-hint").textContent = moved()
       ? `The packed copy will be set up for the ${p.name} (${p.plate}). Your filament presets stay; check them in Bambu Studio.`
-      : `From your project${proj.printer_id ? "" : " (not one Plateful can set up a copy for)"}: ${proj.plate}; the keep-out zones come from it.`;
+      : `From project · ${proj.plate}${proj.printer_id ? "" : " · No matching preset"}`;
   }
   let matches = [], active = -1;
   function listPrinters(query) {
@@ -829,12 +993,58 @@
     }
   });
 
+  function openViewer(scene) {
+    const colours = scene.before.poses.map(([k]) => colour(k));
+    $("colours").replaceChildren(...scene.before.plates.filter(([, count]) => count).map(([k]) => {
+      const label = document.createElement("span");
+      const swatch = document.createElement("i");
+      swatch.style.background = colour(k);
+      label.append(swatch, String(k + 1).padStart(2, "0"));
+      return label;
+    }));
+    const parts = scene.parts.map(([path], i) => [path, colours[i]]);
+    const flat = plateScene($("plates"), { ...scene, parts });
+    const v = { flat, orbit: false, three: null };
+    $("no-3d").hidden = !!scene.meshes;
+    $("no-3d").textContent = "Top view only for this project";
+    if (scene.meshes) {
+      const fallback = () => {
+        if (viewer !== v) return;
+        scene.meshes = null;
+        v.orbit = false;
+        v.three?.dispose();
+        v.three = null;
+        $("no-3d").hidden = false;
+        $("no-3d").textContent = "3D unavailable · Showing top view";
+        paintViewer();
+      };
+      import("./viewer.js?v=__VERSION__").then(({ preview }) => {
+        if (viewer !== v) return;
+        v.three = preview($("models"), scene, colours, fallback);
+        v.orbit = true;
+        paintViewer();
+      }).catch(fallback);
+    }
+    return v;
+  }
+
   function paintViewer() {
     const packedView = !!res && (page === "packing" || view === "after");
-    if (viewer?.proj !== proj) viewer = Object.assign(plateScene($("plates"), proj.scene), { proj });
+    viewer ??= openViewer(proj.scene);
     const before = proj.scene.before, after = res?.after; // after may sit on another printer's bed
-    const pitch = [Math.max(proj.scene.w, after?.w ?? 0), Math.max(proj.scene.d, after?.d ?? 0)];
-    viewer.show(packedView ? after : before, Math.max(slotsOf(before), after ? slotsOf(after) : 0), true, pitch);
+    const layout = packedView ? after : before;
+    $("camera").hidden = !viewer.three;
+    $("models").hidden = $("fit").hidden = !viewer.orbit;
+    $("plates").hidden = viewer.orbit;
+    $("top").setAttribute("aria-pressed", !viewer.orbit);
+    $("orbit").setAttribute("aria-pressed", viewer.orbit);
+    $("excluded").hidden = !layout.plates.some((p) => p[3]);
+    if (viewer.orbit) viewer.three.show(layout);
+    else {
+      const pitch = [Math.max(proj.scene.w, after?.w ?? 0), Math.max(proj.scene.d, after?.d ?? 0)];
+      viewer.flat.show(layout, Math.max(slotsOf(before), after ? slotsOf(after) : 0), !viewer.was3d, pitch);
+    }
+    viewer.was3d = viewer.orbit;
     const toggle = !!res && page !== "packing";
     $("ba").hidden = !toggle;
     $("viewer-caption").hidden = toggle;
@@ -844,8 +1054,11 @@
     }
     $("show-before").setAttribute("aria-pressed", !packedView);
     $("show-after").setAttribute("aria-pressed", packedView);
-    $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : `Your plates now · ${proj.plates}`;
+    $("viewer-caption").textContent = packedView ? `Best so far · ${plural(res.plates, "plate")}` : `${plural(proj.plates, "plate")} · ${plural(proj.parts, "part")}`;
   }
+  $("top").onclick = () => { viewer.orbit = false; paintViewer(); };
+  $("orbit").onclick = () => { viewer.orbit = true; paintViewer(); };
+  $("fit").onclick = () => viewer.three.fit();
   $("show-before").onclick = () => { view = "before"; paintViewer(); };
   $("show-after").onclick = () => { view = "after"; paintViewer(); };
 
@@ -907,7 +1120,7 @@
     if (!m.cmd) { // Python never started: the next file starts a fresh worker
       worker?.terminate();
       worker = null;
-      const where = proj ? (go("review", $("pack")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
+      const where = proj ? (go("review", $("again-title")), $("pack-error")) : (file = null, go("welcome", $("choose")), $("open-error"));
       return showError(where, "Could not load Python for the browser.", `Check your connection and try again (${m.msg.replace(/^Could not start( Python)?: /, "")}).`);
     }
     if (page === "opening" || (page === "welcome" && !proj)) {
@@ -917,13 +1130,14 @@
       const msg = m.msg.startsWith(name + " ") ? "It " + m.msg.slice(name.length + 1) : m.msg;
       showError($("open-error"), `Could not open ${name}.`, /[.!?]$/.test(msg) ? msg : msg + ".");
     } else {
-      go("review", $("pack"));
+      go("review", $("again-title"));
       showError($("pack-error"), "Could not pack the project.", sentence(m.msg));
     }
   }
   function showError(box, title, msg) {
     box.replaceChildren(Object.assign(document.createElement("strong"), { textContent: title }), " ", msg);
     box.hidden = false;
+    box.scrollIntoView({ block: "nearest" });
   }
 
   const handlers = {
@@ -940,7 +1154,7 @@
       if (m.printers) printers = m.printers;
       chosen = m.printer_id;
       view = "before";
-      go("review", $("pack"));
+      go("review", $("again-title"));
     },
     result(m) {
       res = { ...m, printer: packedFor, byLayer: packedByLayer, key: packedKey };
@@ -966,10 +1180,14 @@
       return showError(where, `${f.name} is not a .3mf project.`, "Save your project in Bambu Studio, then choose the .3mf file it wrote.");
     }
     boot();
+    viewer?.flat.dispose();
+    viewer?.three?.dispose();
+    viewer = null;
     file = f;
     traced = proj = res = null;
     if ($("download").href) URL.revokeObjectURL($("download").href);
     $("download").removeAttribute("href");
+    $("main").scrollTop = 0;
     $("pfile").textContent = f.name;
     go("opening", $("cancel"));
     status("Reading the file");
@@ -977,6 +1195,11 @@
   }
 
   const gap = () => $("gap").valueAsNumber;
+  for (const id of ["less", "more"]) $(id).onclick = () => {
+    if (id === "more") $("gap").stepUp();
+    else $("gap").stepDown();
+    $("gap").dispatchEvent(new Event("input", { bubbles: true }));
+  };
   const seconds = () => Number(document.querySelector('input[name="search"]:checked').value);
   const settingsKey = () => [moved() ? chosen : "", gap(), seconds(), byLayer].join("|"); // what a packing was made with
   for (const ev of ["input", "change"]) $("setup").addEventListener(ev, () => page === "result" && paintPanel());
@@ -1009,7 +1232,7 @@
     boot();
     if (page === "opening") { file = traced = proj = null; go("welcome", $("choose")); }
     else if (res) { view = "after"; go("result", $("download")); } // stopped with a layout in hand: that is the result
-    else go("review", $("pack"));
+    else go("review", $("again-title"));
   }
   $("cancel").onclick = cancel;
   // Cancel throws work away; once a first layout is on screen the same button only stops the search and keeps it

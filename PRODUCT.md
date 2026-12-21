@@ -22,7 +22,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 
 - Flow: open a .3mf, pack, compare before and after, download, slice in Bambu Studio.
 - The same engine is a command-line tool (`plateful`), faster and with more options; the site is the convenient way in.
-- The site is a functional tool page in the manner of printfins.com: a toolbar with the key actions on top, the workspace below.
+- The landing page shows the result of packing a real project. Opening a file takes the visitor to a workspace with settings and a plate viewer.
 
 ## Capabilities and Constraints
 
@@ -34,8 +34,8 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 
 - Name in prose: "Plateful" (the command and package stay `plateful`).
 - Voice: calm, provide value, no hype. Honest numbers: about one plate in four saved where parts can fit together; plates with supports are left as they are, and many projects keep their plate count.
-- The owner likes the current overall style (dark, functional tool); improvements are to typography, layout and details, not a new identity.
-- An animated demonstration tells the story better than text: the first screen leads with real parts being packed by Orca Slicer, Bambu Studio and Plateful.
+- The default theme is graphite with amber actions. Parts keep their original plate colour in the 3D and top views.
+- The first screen shows six real parts on two plates and on one packed plate. How it works compares Orca Slicer, Bambu Studio and Plateful.
 - Not to be used as the example: the Settlers of Catan board. Not to be claimed: a run time, or that it never needs more plates than Bambu Studio.
 
 ## Evidence on Hand
