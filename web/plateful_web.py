@@ -145,7 +145,9 @@ def describe_models(models) -> dict:
         "scene": {
             "w": side,
             "d": side,
-            "parts": [[_path(s.simplify(0.05)), UNKNOWN] for _, s in models],
+            # silhouette() already simplified these outlines. A second pass on the centred
+            # shapes can fail in Pyodide's GEOS even for valid BentoBox parts.
+            "parts": [[_path(s), UNKNOWN] for _, s in models],
             "before": before,
         },
     }

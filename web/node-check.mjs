@@ -25,6 +25,13 @@ py.globals.set("on_traced", (done, total) => (traced = `${done} of ${total}`)); 
 py.runPython("project = load_project('/tmp/in.3mf', progress=on_traced, on_mesh=on_mesh)");
 console.log(`outlines traced: ${traced}`);
 lap("load project", t0);
+if (demo === "bento") {
+  // Switching from project mode to models only must still draw all 13 outlines.
+  py.runPython(`
+paths = [path for path, _ in describe_models(load_models(['/tmp/in.3mf']))['scene']['parts']]
+assert len(paths) == 13 and all(p.startswith("M") and "nan" not in p and "inf" not in p for p in paths)
+`);
+}
 if (/fixtures\/(x1c|h2d)\.3mf$/.test(src)) {
   assert.equal(meshes.length, py.runPython("len(project.parts)"));
   for (const [vertices, indices] of meshes) {
