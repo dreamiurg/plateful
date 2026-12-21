@@ -13,7 +13,7 @@ An example of packing: the 6 parts of one colour in a [card shuffler](https://ma
 The [Marble Run demo](https://dreamiurg.net/plateful/) went from 19 h 40 min to 18 h 28 min on a Bambu Lab A1 in one run. [See the full print-time estimates and method](https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md#time-saved-printing).
 
 - **Projects** · Pack a compatible Bambu Studio or OrcaSlicer 3MF and keep the printer, colours and print settings.
-- **Models in the browser** · Open one or more STL or standard 3MF files. Pick one of 394 printer beds or set a custom size. Export a 3MF or STL per plate and choose print settings in your slicer. This mode keeps geometry only.
+- **Models in the browser** · Open STL or 3MF files. Search 402 printers or enter custom dimensions. Export a 3MF or STL per plate and choose print settings in your slicer. This mode keeps geometry only.
 
 What to expect: on projects where parts can fit together, about one plate in four is saved. Plates whose parts print with supports are left as they are, because supports reach past a part's outline. Many projects I tried came back with the same plate count.
 

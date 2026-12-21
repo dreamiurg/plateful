@@ -1,9 +1,15 @@
 """Bed geometry for loose models, independent of the slicer that will print them.
 
-printers/beds.json contains dimensions from OrcaSlicer 2.5.3's bundled machine profiles.
+Most dimensions in printers/beds.json come from OrcaSlicer 2.5.3's bundled machine profiles.
 After resolving inheritance, use only unambiguous model geometries. Move printable_area
 and bed_exclude_area together to the front-left of the bounding box. Rectangles need
 only dimensions, other beds keep the profile's polygon. Exclusions are [x0,y0,x1,y1].
+
+For Prusa MK2S, MK2.5, MK2.5S, MK3, MK3.9, MK3.9S and CORE One L INDX (4T and 8T),
+Prusa Research's FFF bundle gives the same bed_shape and max_print_height across
+each model's nozzle profiles. These rectangles have no separate keep-outs.
+https://github.com/prusa3d/PrusaSlicer-settings-prusa-fff/blob/c2fb1ad2f3af1c7eccdf10fd8906434690d2e250/PrusaResearch/2.5.20.ini
+
 Bambu machines use the existing project catalog and the reach common to their nozzles.
 """
 

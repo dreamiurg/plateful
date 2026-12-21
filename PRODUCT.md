@@ -12,7 +12,7 @@ Hobbyists with a multi-plate project from MakerWorld or a collection of STL and 
 
 ## Product Purpose
 
-Plateful packs compatible Bambu Studio and OrcaSlicer projects while keeping their print settings. The browser can also pack standalone models onto 394 named beds or a custom bed and export one geometry file per plate. Success: the visitor sees what it does without reading, drops a file, and downloads a packed copy they can slice.
+Plateful packs compatible Bambu Studio and OrcaSlicer projects while keeping their print settings. The browser can also pack standalone models for 402 printers or a custom bed and export one geometry file per plate. A visitor can see the result, drop a file and download a packed copy to slice.
 
 ## Positioning
 
@@ -42,7 +42,7 @@ It packs by each part's true outline, so parts slide and turn into the spaces in
 
 - `docs/images/demo-three-way.json` and `.gif`: the six parts of one filament of the Card Shuffler, as downloaded on 2 plates, Orca Slicer 2, Bambu Studio 2, Plateful 1, all at 2 mm (measured). The command packs the whole project from 8 plates to 5.
 - Benchmark of 1 Dec 2026: 36 real projects, 20 packed and 16 left as they were (supports, mostly); of the 20, 9 on fewer plates than Bambu Studio's auto-arrange (40 instead of 54), 11 the same; Bambu Studio sliced all 20 packed files.
-- **Try demo** opens the [selected example](docs/credits.md#interactive-demo). Marble Run shows 42 parts from plates 6–11 on an A1. Gridfinity shows a full project. BentoBox starts from Bambu Studio’s auto-arrange. The headline uses the difference between the full Bambu Studio slice times for one run. Other layouts can give different results. Only the fallback estimate counts skipped starts alone.
+- **Try demo** opens the [selected example](docs/credits.md#interactive-demo). Marble Run shows 42 parts from plates 6–11 on an A1. Gridfinity shows a full project. BentoBox starts from Bambu Studio’s auto-arrange. The time saved card uses the difference between the full Bambu Studio slice times for one run. Other layouts can give different results. The four-way benchmark and the fallback estimate count savings from skipped starts alone.
 
 ## Product Principles
 

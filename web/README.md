@@ -39,7 +39,9 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
 - `estimates.mjs` holds the [sample slice times](../docs/benchmark.md#time-saved-printing) and fallback estimates.
 - For STL, standard 3MF or multiple files, the worker reads printable meshes only. Pick a named bed or a
   custom rectangle or circle, choose copies and export STL or 3MF per plate. Multiple plates download in a ZIP.
-  A compatible project can also be reopened as models only. Recheck materials, supports and settings in the slicer.
+  The same searchable list appears in project mode. Choosing a models-only printer asks before reopening the file
+  as geometry. Check that cancelling keeps the project, and accepting uses the selected printer even if the browser
+  remembers a different one. Recheck materials, supports and settings in the slicer.
   Try a pair of STLs on a named bed, then a small custom bed, download both formats and reopen them.
   Check that returning from models only restores the demo credit and timing.
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
