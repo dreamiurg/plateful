@@ -164,11 +164,14 @@ def load(
     path: str | Path,
     progress: Callable[[int, int], None] | None = None,
     traced: dict[int, tuple[Polygon | MultiPolygon, set[int], float, Solid, bool]] | None = None,
+    on_mesh: Callable[[list[np.ndarray], list[np.ndarray], np.ndarray, Polygon | MultiPolygon], None] | None = None,
 ) -> Project:
     """Read a Bambu Studio project and trace each item's outline. `progress(done, total)`, if given, is called on
     this thread after each build item is traced. `traced`, if given, holds outlines already traced from this same
     file, by build item: (outline, filaments painted on it, top Z, Solid, supports painted on it). Items in it
-    are not read again; items traced are added."""
+    are not read again; items traced are added. For each newly traced part in project order, on_mesh receives
+    the vertex and face arrays of its normal volumes (faces index the concatenated vertices), the item's
+    world matrix and its world-space footprint."""
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
@@ -242,10 +245,11 @@ def load(
                 # part ids repeat inside one object, so parts and components can only be matched by order
                 raise ValueError(f"object {oid}: {len(normal)} parts in {MODEL_SETTINGS}, {len(volumes)} components")
             # one silhouette for all normal volumes, so hole and sliver cleanup sees the whole object
+            vs, fs = [], []
             if traced is not None and key in traced:
                 footprint, painted, top, solid, by_hand = traced[key]
             else:
-                vs, fs, offset, painted, by_hand = [], [], 0, set(), False
+                offset, painted, by_hand = 0, set(), False
                 for i, (entry, vid, m) in enumerate(volumes):
                     if not normal or normal[i]:
                         v, f, p, e = meshes.get(entry, vid)
@@ -270,6 +274,8 @@ def load(
             if plate is None or plate in locked or item.get("printable", "1") == "0":
                 fixed.update({plate} - {None})
                 continue
+            if on_mesh is not None and vs:
+                on_mesh(vs, fs, world, footprint)
             if _prints_supports(kv, settings, enforced or by_hand):
                 supported.add(plate)
             ox, oy = plate_origin(plate, n, w, d)

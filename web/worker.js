@@ -54,15 +54,20 @@ function open(py, name, bytes, quiet, traced) {
   py.FS.mkdirTree("/work");
   py.FS.writeFile(src, new Uint8Array(bytes));
   if (traced) py.FS.writeFile(src + ".traced", traced);
-  py.globals.set("src", src);
-  py.globals.set("on_traced", onTraced);
   step(traced ? "Reading the project" : "Tracing part outlines");
   const t0 = performance.now();
-  py.runPython("project = load_project(src, progress=on_traced)");
+  const meshes = [];
+  const project = py.globals.get("load_project")(src, onTraced, (mesh) => meshes.push(mesh.toJs()));
+  py.globals.set("project", project);
+  project.destroy();
   console.log(`load: ${((performance.now() - t0) / 1000).toFixed(2)} s`);
   const outlines = traced ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
   const list = printers ? undefined : (printers = toJs(py.runPython("printers()")));
-  post("opened", { name, quiet, traced: outlines, printers: list, ...toJs(py.runPython("describe(project)")) });
+  const info = toJs(py.runPython("describe(project)"));
+  // A warm reopen uses the page's existing scene. Oversized projects keep their complete 2D view.
+  info.scene.meshes = meshes.length && meshes.length === info.parts ? meshes : null;
+  const transfer = info.scene.meshes?.flatMap(([vertices, indices]) => [vertices.buffer, indices.buffer]);
+  post("opened", { name, quiet, traced: outlines, printers: list, ...info }, transfer);
 }
 
 function pack(py, seconds, gap, printer, byLayer) {
