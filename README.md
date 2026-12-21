@@ -1,6 +1,6 @@
 # Plateful
 
-Packs the parts of a Bambu Studio project onto fewer build plates, in your browser or on your computer.
+Save print time by packing more parts onto each build plate. Plateful runs in your browser or on your computer.
 
 [![PyPI](https://img.shields.io/pypi/v/plateful)](https://pypi.org/project/plateful/) [![CI](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamiurg/plateful/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/plateful)](https://pypi.org/project/plateful/)
 
@@ -10,7 +10,10 @@ Packs the parts of a Bambu Studio project onto fewer build plates, in your brows
 
 An example of packing: the 6 parts of one colour in a [card shuffler](https://makerworld.com/en/models/497170-card-shuffler), arranged by Plateful, Orca Slicer and Bambu Studio with 2 mm between parts and rotations on: 1, 2 and 2 plates. The whole project is in the [table below](#example-plate-counts). [Still image](https://raw.githubusercontent.com/dreamiurg/plateful/main/docs/images/demo-three-way.png) · [Model credits](https://github.com/dreamiurg/plateful/blob/main/docs/credits.md#animated-layouts)
 
-Plateful is a plate optimizer for Bambu Lab 3D printers. It re-packs a Bambu Studio project so parts nest inside and between each other, in the gaps the slicer's auto-arrange leaves empty, and saves a new project with the same colours and settings.
+The [Marble Run demo](https://dreamiurg.net/plateful/) went from 19 h 40 min to 18 h 28 min on a Bambu Lab A1 in one run. [See the full print-time estimates and method](https://github.com/dreamiurg/plateful/blob/main/docs/benchmark.md#time-saved-printing).
+
+- **Projects** · Pack a compatible Bambu Studio or OrcaSlicer 3MF and keep the printer, colours and print settings.
+- **Models in the browser** · Open one or more STL or standard 3MF files. Pick one of 394 printer beds or set a custom size. Export a 3MF or STL per plate and choose print settings in your slicer. This mode keeps geometry only.
 
 What to expect: on projects where parts can fit together, about one plate in four is saved. Plates whose parts print with supports are left as they are, because supports reach past a part's outline. Many projects I tried came back with the same plate count.
 

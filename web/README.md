@@ -27,7 +27,7 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
 
 ## How it works
 
-- `index.html` opens with a before-and-after example. Choose **Open .3mf project**, drop a file anywhere or
+- `index.html` opens with a before-and-after example. Choose **Open 3MF or STL**, drop a file anywhere or
   choose **Try demo**. Only the demo button fetches the [selected project](../docs/credits.md#interactive-demo).
   It uses the same local viewer, packer and download flow as a file from your device.
   Review the plates, printer, part spacing and search time, then pack. The viewer shows the best layout so far.
@@ -35,7 +35,13 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
   and a theme switch. The site remembers the chosen theme and defaults to dark. Python starts loading on
   hover or focus of the open button, on drag over the page or on opening the first file.
 - `about/index.html`: who makes Plateful, what changed lately and how to get in touch; static, no script but the
-  theme. Update its What's new list and the Updated date in both pages' footers when a release changes what people see.
+  theme. Update its What's new list when a release changes what people see.
+- `estimates.mjs` holds the [sample slice times](../docs/benchmark.md#time-saved-printing) and fallback estimates.
+- For STL, standard 3MF or multiple files, the worker reads printable meshes only. Pick a named bed or a
+  custom rectangle or circle, choose copies and export STL or 3MF per plate. Multiple plates download in a ZIP.
+  A compatible project can also be reopened as models only. Recheck materials, supports and settings in the slicer.
+  Try a pair of STLs on a named bed, then a small custom bed, download both formats and reopen them.
+  Check that returning from models only restores the demo credit and timing.
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
   a version bump needs nothing here) and puts it on `sys.path`. It takes two messages: `open` loads the project and
   sends back the printer, the counts and the scene (below); `pack` packs with `greedy`
@@ -74,7 +80,7 @@ The search defaults to Quick (10 s), with Normal (30 s) and Thorough (90 s) to c
 different printer sets `--printer` for the packed copy. Top shows both beds at the same scale. The 3D view
 fits each layout separately. For by-object projects, "Switch to by layer" sets `--by-layer`. "Keep by object"
 requires changing the default 2 mm spacing in the browser. The web app omits `--verify` and
-`--open` (they need Bambu Studio), a folder of STL files, `--config`, `--rotation-step`, `--nozzle`, `--seed` and
+`--open` (they need Bambu Studio), the CLI’s slicer-based STL folder import, `--config`, `--rotation-step`, `--nozzle`, `--seed` and
 `--algo`.
 
 Keep the Pyodide version in `worker.js`, the command examples here and in `node-check.mjs`, and both workflows

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About Plateful · Dmytro Gaivoronsky</title>
-<meta name="description" content="Who makes Plateful, the plate optimizer for Bambu Lab 3D printers, what changed in it lately, and how to send an idea or a bug.">
+<meta name="description" content="Who makes Plateful, the 3MF and STL plate optimizer, what changed in it lately, and how to send an idea or a bug.">
 <link rel="canonical" href="https://dreamiurg.net/plateful/about/"> <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity (a canonical URL loads nothing) -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Plateful">
 <meta property="og:url" content="https://dreamiurg.net/plateful/about/">
 <meta property="og:title" content="About Plateful · Dmytro Gaivoronsky">
-<meta property="og:description" content="Who makes Plateful, the plate optimizer for Bambu Lab 3D printers, what changed in it lately, and how to send an idea or a bug.">
+<meta property="og:description" content="Who makes Plateful, the 3MF and STL plate optimizer, what changed in it lately, and how to send an idea or a bug.">
 <meta property="og:image" content="https://dreamiurg.net/plateful/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -41,16 +41,20 @@
   li { margin: 4px 0; }
   time, .muted { color: var(--muted); }
   .back { font-size: 15px; }
-  footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
+  .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px;
+                 border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); margin-top: clamp(40px, 8vh, 88px); padding-top: 18px;
+                 font-size: clamp(14px, 1.14vw, 17px); color: var(--muted); }
+  .site-footer nav { display: flex; gap: clamp(16px, 2.2vw, 34px); }
+  .site-footer a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--fg); font-weight: 500; text-decoration: none; }
+  .site-footer a:hover { color: var(--accent); text-decoration: underline; }
+  .site-footer a span { color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
   <p class="back"><a href="../">← Plateful</a></p>
   <h1>Hi, I’m Dmytro</h1>
-  <p>I make Plateful, a plate optimizer for Bambu Lab 3D printers. It’s free for noncommercial use. It re-packs a Bambu Studio
-    project so parts nest into the gaps that auto-arrange leaves empty, and saves a new project with the same colours
-    and settings. It runs in your browser, and your file is never uploaded.</p>
+  <p>I make Plateful, a browser tool that fits the same parts on fewer print beds. You can keep the settings in a compatible Bambu Studio or OrcaSlicer project, or pack STL and standard 3MF models for another printer. Your files stay on your device. It’s free for noncommercial use.</p>
 
   <h2 id="why">Why I made it</h2>
   <p>I print on a Bambu Lab printer, and auto-arrange often leaves room on a plate that other parts could use. Plateful is
@@ -60,6 +64,7 @@
 
   <h2 id="new">What’s new</h2>
   <ul>
+    <li><time datetime="2026-12-20">Dec 20, 2026</time> · Pack STL and standard 3MF models on 394 printer beds or a custom size. Compare full print time estimates for the demos and see the plate counts for Plateful, Bambu Studio and OrcaSlicer.</li>
     <li><time datetime="2026-12-20">Dec 20, 2026</time> · Watch Marble Run, Gridfinity or BentoBox pack, then open the same project with <strong>Try demo</strong>. Compare plate counts and estimated printer preparation time.</li>
     <li><time datetime="2026-12-20">Dec 20, 2026</time> · Fixed a save error in OrcaSlicer projects with tab-indented settings.</li>
     <li><time datetime="2026-12-20">Dec 20, 2026</time> · The source is now available under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial license</a>. Previously distributed copies keep their original terms.</li>
@@ -74,11 +79,8 @@
   <p class="muted">Every change is in the <a href="https://github.com/dreamiurg/plateful/releases">release notes</a>.</p>
 
   <h2 id="me">Who I am</h2>
-  <p>I’m Dmytro. I build projects like this for myself and for people like me. If you enjoyed this one,
-    <a href="https://dreamiurg.net/projects/">here are the others</a>.</p>
+  <p>I’m Dmytro. I build projects like this for myself and for people like me.</p>
   <ul>
-    <li><a href="https://dreamiurg.net/">dreamiurg.net</a>, my blog</li>
-    <li><a href="https://dreamiurg.net/projects/">My other projects</a></li>
     <li><a href="https://github.com/dreamiurg">GitHub</a></li>
   </ul>
 
@@ -87,10 +89,13 @@
     <a href="https://github.com/dreamiurg/plateful/issues">create an issue</a>, or just write to me at
     <a href="mailto:hello@dreamiurg.net">hello@dreamiurg.net</a>.</p>
 
-  <footer>
-    <p>Try also: <a href="https://porthole.games/">Porthole</a>, games and a printable case for a round ESP32 screen.</p>
-    <p>Made by <a href="https://dreamiurg.net/projects/">@dreamiurg</a> · Updated <time datetime="2026-12-20">Dec 20, 2026</time></p>
-  </footer>
+  <footer class="site-footer">
+      <span>Made by Dmytro</span>
+      <nav aria-label="More from Dmytro">
+        <a href="https://dreamiurg.net/about/">About</a>
+        <a href="https://dreamiurg.net/projects/" data-neighbour="projects">Other projects<span aria-hidden="true"> ↗</span></a>
+      </nav>
+    </footer>
 </main>
 </body>
 </html>

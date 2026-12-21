@@ -8,9 +8,8 @@ Each part adds three terms, each with a constant fitted to Bambu Studio's own es
 Bambu's times follow line length: counting extruded volume instead (a flow rate) fitted worse, and a term for top and
 bottom shells did not lower the error on held-out projects.
 
-Packing leaves the parts' time as it is: on two projects Bambu's model time after packing (16 -> 6 and 8 -> 5 plates)
-was within 1% of before, slightly less. So a plate saved saves its start-up (heating, levelling, purge), and `totals`
-adds that per plate."""
+This approximation holds model time constant. Actual toolpaths can change with the layout.
+The estimated savings here therefore include only the per-plate start-up that `totals` adds."""
 
 import numpy as np
 

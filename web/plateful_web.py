@@ -8,6 +8,8 @@ outline in its own frame (centred on its centroid, y up, mm), and a layout gives
 
 import io
 import json
+import math
+import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -17,14 +19,20 @@ from shapely import affinity
 from shapely.geometry import box
 
 from plateful import retarget
+from plateful.beds import beds as model_beds
+from plateful.beds import get_bed
 from plateful.cli import DEFAULT_CLEARANCE, by_object, pack_and_save, plates_after, plates_before
 from plateful.estimate import model_seconds
-from plateful.model import Solid
-from plateful.pack import utilization
+from plateful.footprint import SIMPLIFY, silhouette
+from plateful.meshes import MAX_PARTS, MAX_TRIANGLES, MAX_VERTICES, Mesh, open_3mf, read_meshes, write_plate
+from plateful.model import Part, Solid
+from plateful.pack import DoesNotFit, utilization
+from plateful.pack import pack as pack_parts
 from plateful.printer import plate_from_settings
-from plateful.report import _colour, _path  # the report's own path and colour helpers, so page and report agree
-from plateful.threemf import load
+from plateful.report import UNKNOWN, _colour, _path  # same shapes and colours as the report
+from plateful.threemf import MODEL_SETTINGS, PROJECT_SETTINGS, load
 
+MAX_PROJECT_BYTES = 512 * 1024**2  # uncompressed WebAssembly working set, before XML parsing
 MAX_PREVIEW_TRIANGLES = 3_000_000  # 36 MB of triangle indices, plus up to 36 MB of XYZ floats
 
 
@@ -58,6 +66,14 @@ def load_project(src: str, progress=None, on_mesh=None):
         except Exception:  # a preview allocation or JS transfer failure must not prevent packing
             triangles_left = -1
 
+    # Bound the ZIP directory before even asking the project reader to look for settings.
+    # A partial project must not silently lose its settings by falling back to geometry.
+    with open_3mf(Path(src)) as archive:
+        if not {MODEL_SETTINGS, PROJECT_SETTINGS}.intersection(archive.namelist()):
+            raise ValueError("GEOMETRY_ONLY")
+        if sum(item.file_size for item in archive.infolist()) > MAX_PROJECT_BYTES:
+            raise ValueError("This project exceeds 512 MB uncompressed. Try the command line for a project this large")
+
     cache = Path(src + ".traced")
     rows = json.loads(cache.read_text()) if cache.exists() else []
     traced = {
@@ -69,6 +85,145 @@ def load_project(src: str, progress=None, on_mesh=None):
         json.dumps([[k, shapely.to_wkb(g, hex=True), sorted(p), top, s, e] for k, (g, p, top, s, e) in traced.items()])
     )
     return project
+
+
+def _check_outline(mesh, shape):
+    # The silhouette skips edge-on triangles. A loose wall can stick out or bridge a hole even
+    # with all its vertices inside. Check the projected segments in batches, allowing for simplification.
+    cover = shape.buffer(2 * SIMPLIFY)
+    shapely.prepare(cover)
+    for start in range(0, len(mesh.faces), 16_384):
+        xy = mesh.vertices[mesh.faces[start : start + 16_384], :2]
+        u, v = xy[:, 1] - xy[:, 0], xy[:, 2] - xy[:, 0]
+        walls = xy[np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) <= 1e-9]
+        if len(walls) and not shapely.covers(cover, shapely.linestrings(walls)).all():
+            raise ValueError(f"{mesh.name} has faces outside its XY outline. Repair the mesh before packing")
+
+
+def load_models(paths, progress=None, on_mesh=None):
+    """Trace each standalone model once. Preview, packing and export share its centroid-relative, bed-level frame."""
+    meshes = read_meshes([Path(path) for path in paths])
+    models = []
+    for mesh in meshes:
+        shape = silhouette(mesh.vertices, mesh.faces, np.eye(4))
+        if shape.is_empty or not shape.area:
+            raise ValueError(f"{mesh.name} has no printable XY outline")
+        _check_outline(mesh, shape)
+        c = shape.centroid
+        vertices = mesh.vertices - (c.x, c.y, mesh.vertices[:, 2].min())
+        models.append((Mesh(mesh.name, vertices, mesh.faces), affinity.translate(shape, -c.x, -c.y)))
+        if on_mesh is not None:
+            try:
+                on_mesh((vertices.astype(np.float32).ravel(), mesh.faces.astype(np.uint32).ravel()))
+            except Exception:  # As for projects, a failed 3D preview can still use the top view.
+                on_mesh = None
+        if progress is not None:
+            progress(len(models), len(meshes))
+    return models
+
+
+def describe_models(models) -> dict:
+    """One preview tile per model. Loose geometry has neither a starting layout nor print settings."""
+    bed = next(b for b in model_beds() if b["id"] == "x1c")
+    spec, _ = get_bed(bed["id"])
+    w, d = bed["bed"]
+    before = {
+        "poses": [[i, w / 2, d / 2, 0] for i in range(len(models))],
+        "plates": _plates((i + 1, [(shape, 1)], spec) for i, (_, shape) in enumerate(models)),
+    }
+    return {
+        "geometry": True,
+        "bed_id": bed["id"],
+        "printer": bed["name"],
+        "printer_id": None,
+        "plate": f"{w:g} × {d:g} mm",
+        "parts": len(models),
+        "plates": len(models),
+        "by_object": [],
+        "model_s": None,
+        "scene": {
+            "w": w,
+            "d": d,
+            "parts": [[_path(s.simplify(0.05)), UNKNOWN] for _, s in models],
+            "before": before,
+        },
+    }
+
+
+def _placed_mesh(mesh, placement):
+    angle = math.radians(placement.angle)
+    c, s = math.cos(angle), math.sin(angle)
+    vertices = mesh.vertices.copy()
+    vertices[:, :2] = vertices[:, :2] @ [[c, s], [-s, c]] + (placement.dx, placement.dy)
+    return Mesh(mesh.name, vertices, mesh.faces)
+
+
+def _model_parts(models, bed, limit, gap, copies):
+    if not isinstance(copies, int) or not 1 <= copies <= 100:
+        raise ValueError("Choose between 1 and 100 copies")
+    if not 0 <= gap <= 50:
+        raise ValueError("Choose a gap from 0 to 50 mm")
+    if (
+        len(models) * copies > MAX_PARTS
+        or sum(len(m.faces) for m, _ in models) * copies > MAX_TRIANGLES
+        or sum(len(m.vertices) for m, _ in models) * copies > MAX_VERTICES
+    ):
+        raise ValueError("Too many models or triangles for one export. Try fewer copies")
+
+    items = models * copies
+    parts = [Part(i, mesh.name, shape, frozenset({1}), i) for i, (mesh, shape) in enumerate(items)]
+    # Engine caches rotated raster masks per part and full grids per plate. Even simple
+    # slabs can exhaust WebAssembly memory. Budget one bed plus the square swept by each
+    # bounding box, including clearance. 2 million mm² at 24 rotations and 9.25 float32 cells/mm²
+    # would take ~1.8 GB for masks alone if all tiers were needed at all rotations.
+    raster_area = bed.width * bed.depth
+    for i, (mesh, _) in enumerate(models):
+        z = mesh.vertices[:, 2].max()
+        if z > limit + 1e-6:
+            raise ValueError(f"{mesh.name} is {z:g} mm tall. The selected printer allows {limit:g} mm")
+        # Reject enormous inputs before the packer allocates a raster for the full outline.
+        extent = np.ptp(mesh.vertices[:, :2], axis=0)
+        if extent.max() > math.hypot(bed.width, bed.depth):
+            raise DoesNotFit(parts[i])
+        raster_area += copies * (math.hypot(*extent) + gap) ** 2
+    if raster_area > 2_000_000:
+        raise ValueError("This layout is too large for browser memory. Try fewer copies or fewer models")
+    return items, parts
+
+
+def pack_models(models, out: str, algo: str, seconds: float, gap: float, bed_id: str,
+                width: float, depth: float, height: float, fmt: str, copies: int = 1) -> dict:  # fmt: skip
+    """Pack complete sets in input order. Each file contains only the geometry on one bed, ready for a slicer."""
+    if fmt not in ("3mf", "stl"):
+        raise ValueError("Choose 3MF or STL for the output")
+    bed, limit = get_bed(bed_id, width, depth, height)
+    items, parts = _model_parts(models, bed, limit, gap, copies)
+    placements = pack_parts(parts, bed, clearance=gap, time_budget=seconds, algo=algo)
+    groups = [[] for _ in range(1 + max(p.plate for p in placements))]
+    poses = []
+    for p in sorted(placements, key=lambda p: p.key):
+        groups[p.plate].append(p)
+        poses.append([p.plate, round(p.dx, 2), round(p.dy, 2), p.angle])
+
+    def export(group):
+        return write_plate([_placed_mesh(items[p.key][0], p) for p in group], fmt)
+
+    count = len(groups)
+    if count == 1:
+        Path(out).write_bytes(export(groups[0]))
+    else:
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED if fmt == "stl" else zipfile.ZIP_STORED) as archive:
+            for i, group in enumerate(groups, 1):
+                archive.writestr(f"plate-{i:02d}.{fmt}", export(group))
+    plates = _plates((i, [(parts[p.key].footprint, 1) for p in group], bed) for i, group in enumerate(groups, 1))
+    return {
+        "summary": f"{len(parts)} model{'s' if len(parts) != 1 else ''} on {count} plate{'s' if count != 1 else ''}",
+        "plates": count,
+        "after": {"w": bed.width, "d": bed.depth, "poses": poses, "plates": plates},
+        "notes": [],
+        "left": [],
+        "ext": fmt if count == 1 else "zip",
+    }
 
 
 def describe(project) -> dict:
