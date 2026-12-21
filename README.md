@@ -55,7 +55,7 @@ Ideas and help are welcome: open a pull request, [create an issue](https://githu
 
 **Try also:** [Porthole](https://porthole.games/), games and a printable case for a round ESP32 screen.
 
-Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://ko-fi.com/dreamiurg)
+Made by [@dreamiurg](https://dreamiurg.net/projects/?utm_source=plateful&utm_medium=readme) · [Buy me a coffee](https://buymeacoffee.com/dreamiurg) · [Sponsor on GitHub](https://github.com/sponsors/dreamiurg)
 
 ## License
 

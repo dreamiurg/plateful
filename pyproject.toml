@@ -29,7 +29,8 @@ dependencies = ["numpy", "scipy", "shapely>=2.0"]
 Homepage = "https://github.com/dreamiurg/plateful"
 Repository = "https://github.com/dreamiurg/plateful"
 Issues = "https://github.com/dreamiurg/plateful/issues"
-Funding = "https://ko-fi.com/dreamiurg"
+Sponsor = "https://github.com/sponsors/dreamiurg"
+Funding = "https://buymeacoffee.com/dreamiurg"
 
 [project.scripts]
 plateful = "plateful.cli:main"
