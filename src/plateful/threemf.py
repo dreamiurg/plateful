@@ -388,24 +388,29 @@ def _drop_custom_gcode(text: str, now: dict[int, int]) -> str:
     return re.sub(r'([ \t]*<plate>\s*<plate_info id=)"(\d+)"(.*?</plate>[ \t]*\n?)', block, text, flags=re.S)
 
 
-def _edit_settings(text: str, edits: dict) -> str:
-    """project_settings.config text with each top-level key in `edits` set to its value (None: removed, a key the
-    file lacks: added in sorted order, as Bambu Studio writes them). Other lines stay byte for byte."""
-    nl = "\r\n" if "\r\n" in text else "\n"
-    expected = json.loads(text)
+def _settings_spans(text: str) -> tuple[str, dict[str, tuple[int, int, int]]]:
+    """Find the indentation and each top-level key's line start, value start and value end."""
     # OrcaSlicer indents with tabs. Match only the outer keys, even when a nested key has the same name.
     first = re.search(r'^([ \t]+)"', text, re.M)
     if not first:
         raise ValueError("Cannot edit the formatting of project_settings.config safely")
     indent = first.group(1)
     decode = json.JSONDecoder().raw_decode
-    # one scan: each top-level key's line start, value start and value end
     spans = {}
     for m in re.finditer(rf'^{indent}"((?:[^"\\]|\\.)*)"[ \t]*:\s*', text, re.M):
         spans[json.loads(f'"{m.group(1)}"')] = (m.start(), m.end(), decode(text, m.end())[1])
     if not spans:
         raise ValueError("Cannot edit the formatting of project_settings.config safely")
-    names = sorted(spans, key=lambda k: spans[k][0])
+    return indent, spans
+
+
+def _edit_settings(text: str, edits: dict) -> str:
+    """project_settings.config text with each top-level key in `edits` set to its value (None: removed, a key the
+    file lacks: added in sorted order, as Bambu Studio writes them). Other lines stay byte for byte."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    expected = json.loads(text)
+    indent, spans = _settings_spans(text)
+    names = list(spans)  # finditer visits keys in file order
     ops = []  # (start, end, replacement) on the original text, applied front to back
     for key, value in sorted(edits.items()):  # sorted: keys inserted at one spot land in order
         if key in spans:
