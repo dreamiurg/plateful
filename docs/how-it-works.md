@@ -9,7 +9,7 @@ Bambu Studio's auto-arrange treats every part as a solid blob. The empty space i
 1. It reads each part's outline as seen from above (its footprint, holes included) straight from the project file.
 2. It groups the parts by filament. Each group gets plates of its own.
 3. For every part it tries positions and angles on a fine grid and keeps the ones where the part fits: inside a hole of a bigger part, next to it, or tucked into its corner.
-4. The default method starts with a quick pass. For the rest of `--time` it keeps pulling a few parts out and putting them back somewhere better.
+4. Quick tries moving parts to free up a plate. It bases the number of moves on the layout and bed size. With the same inputs, settings and browser build of Plateful, a slower device takes longer to do the same search. Normal, Thorough and the command line’s `--time` option use a timer instead.
 5. Whatever layout comes out is checked against the exact outlines before it is written: no overlaps, the full gap everywhere, nothing on a no-go area.
 6. It writes a copy of your project in which only the parts' positions and angles differ.
 

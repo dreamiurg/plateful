@@ -452,20 +452,25 @@ def _binary(meshes: list[Mesh]) -> bytes:
 
 
 def _three_mf(meshes: list[Mesh]) -> bytes:
+    def member(name):
+        info = zipfile.ZipInfo(name)  # keep the export independent of the local clock
+        info.compress_type = zipfile.ZIP_DEFLATED
+        return info
+
     result = io.BytesIO()
-    with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(result, "w") as z:
         z.writestr(
-            "[Content_Types].xml",
+            member("[Content_Types].xml"),
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
         )
         z.writestr(
-            "_rels/.rels",
+            member("_rels/.rels"),
             '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             f'<Relationship Id="rel-1" Target="/{_MODEL}" Type="{_REL}"/></Relationships>',
         )
-        with z.open(_MODEL, "w") as stream:
+        with z.open(member(_MODEL), "w") as stream:
             stream.write(f'<model unit="millimeter" xml:lang="en-US" xmlns="{_CORE}"><resources>'.encode())
             for i, m in enumerate(meshes, 1):
                 if any(ord(c) < 32 and c not in "\t\n\r" for c in m.name):

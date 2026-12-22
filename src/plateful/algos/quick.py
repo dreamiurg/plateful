@@ -1,26 +1,30 @@
-"""Fixed moves for small groups (may exceed --time), then timed overlap search if they need multiple plates."""
+"""Repeatable search with a fixed amount of work instead of a timer."""
 
-import time
 from itertools import islice
 
 from plateful.algos import overlap, rr
 
-MAX_PARTS = 16
-
 
 def run(engine, *, time_budget, rng):
-    deadline = time.monotonic() + time_budget
     best = engine.greedy()
-    if len(best) <= 1:
+    area = sum(p.footprint.area for p in engine.parts)
+    usable = engine.plate.usable.area
+    if len(best) <= 1 or area > (len(best) - 1) * usable:
         return best
 
-    n = len(engine.parts)
-    # Bound the raster work. A fixed seed alone cannot reproduce a timed search on a slower device.
-    if n <= MAX_PARTS and max(engine.plate.width, engine.plate.depth) <= 256 and len(best) == 2:
-        steps = 7 * n
-        progress = (i / (2 * steps) for i in range(steps))
-        # Cool halfway over seven moves per part. Only refine if the first sweep emptied a plate.
-        best = rr.refine(engine, best, rng, islice(progress, n))
-        if len(best) == 1:
-            return rr.refine(engine, best, rng, progress)
-    return overlap.run(engine, time_budget=max(0.0, deadline - time.monotonic()), rng=rng, initial=best)
+    # Each move scans the plate grids. Budget for 16 moves on two 256 mm beds, scaled by raster area.
+    raster_area = len(best) * engine.plate.width * engine.plate.depth
+    work = max(1, min(32, int(32 * 256**2 / raster_area)))
+    sweep = min(len(engine.parts), work)
+    steps = 7 * sweep
+    progress = (i / (2 * steps) for i in range(steps))
+    best = rr.refine(engine, best, rng, islice(progress, sweep))
+    if len(best) == 1:
+        return rr.refine(engine, best, rng, progress)
+
+    while len(best) > 1 and area <= (len(best) - 1) * usable:
+        fewer = overlap._attempt(engine, best, None, rng, max_moves=2 * work + 1)  # include the exact check
+        if fewer is None:
+            break
+        best = fewer
+    return best

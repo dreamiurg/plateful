@@ -1,6 +1,6 @@
 """Benchmark plateful against Bambu Studio's auto-arrange, hand layouts, and puzzles with a known one-plate answer.
 
-    uv run python bench/run.py                      # both suites, the command's default time budget, 3 seeds
+    uv run python bench/run.py                      # both suites, 20 seconds per project, 3 seeds
     uv run python bench/run.py --suite synthetic --seeds 5 --jobs 3 --force
 
 Writes bench/results/{real,synthetic}/<case>.json and bench/results/summary.json, and prints the tables.
@@ -33,7 +33,7 @@ from shapely import affinity
 from shapely.geometry import Polygon, box
 
 from plateful import threemf
-from plateful.cli import DEFAULT_CLEARANCE, _parser, pack_and_save, pack_project
+from plateful.cli import DEFAULT_CLEARANCE, DEFAULT_TIME, _parser, pack_and_save, pack_project
 from plateful.model import Part, Placement, PlateSpec, placed
 from plateful.pack import validate
 from plateful.printer import bambu_binary, plate_from_settings, plate_from_toml, project_from_stls
@@ -44,7 +44,7 @@ from make_fixtures import prism, write_stl
 
 BENCH = Path(__file__).parent
 RESULTS = BENCH / "results"
-CLI = _parser()  # plateful runs with the command's own defaults
+CLI = _parser()
 GAP_SLACK = 0.2  # Bambu's gap counts as "wider than ours" beyond DEFAULT_CLEARANCE + this
 BAMBU_TIMEOUT = 300
 SLICE_TIMEOUT = 900
@@ -82,7 +82,7 @@ def layout(label, plates, usable_area, errors=()):
 
 
 def plateful(project, clearance, budget):
-    """pack_project with the command's defaults; returns (Packing, seconds)."""
+    """Return (Packing, seconds) for a timed search."""
     t = time.monotonic()
     packing = pack_project(project, clearance=clearance, time_budget=budget, rotation_step=CLI.get_default("rotation_step"),
                            algo=CLI.get_default("algo"), seed=CLI.get_default("seed"))  # fmt: skip
@@ -598,7 +598,7 @@ def print_tables(s):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--suite", choices=["real", "synthetic", "all"], default="all")
-    ap.add_argument("--time", type=float, default=CLI.get_default("time"),
+    ap.add_argument("--time", type=float, default=DEFAULT_TIME,
                     help="plateful seconds for a whole project, as the command's --time (default %(default)s)")  # fmt: skip
     ap.add_argument("--seeds", type=int, default=3, help="synthetic instances per family and fill level (default 3)")
     # pack's FFTs use every core, so parallel cases share the CPU; few jobs keep each search's budget meaningful

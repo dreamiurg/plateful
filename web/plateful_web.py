@@ -19,7 +19,6 @@ from shapely import affinity
 from shapely.geometry import box
 
 from plateful import retarget
-from plateful.algos import quick
 from plateful.beds import beds as model_beds
 from plateful.beds import get_bed
 from plateful.cli import DEFAULT_CLEARANCE, by_object, pack_and_save, plates_after, plates_before
@@ -195,6 +194,10 @@ def _model_parts(models, bed, limit, gap, copies):
     return items, parts
 
 
+def _algorithm(algo, seconds):
+    return "quick" if algo == "auto" and seconds == 10 else algo
+
+
 def pack_models(models, out: str, algo: str, seconds: float, gap: float, bed_id: str,
                 width: float, depth: float, height: float, fmt: str, copies: int = 1) -> dict:  # fmt: skip
     """Pack complete sets in input order. Each file contains only the geometry on one bed, ready for a slicer."""
@@ -202,7 +205,7 @@ def pack_models(models, out: str, algo: str, seconds: float, gap: float, bed_id:
         raise ValueError("Choose 3MF or STL for the output")
     bed, limit = get_bed(bed_id, width, depth, height)
     items, parts = _model_parts(models, bed, limit, gap, copies)
-    placements = pack_parts(parts, bed, clearance=gap, time_budget=seconds, algo=algo)
+    placements = pack_parts(parts, bed, clearance=gap, time_budget=seconds, algo=_algorithm(algo, seconds))
     groups = [[] for _ in range(1 + max(p.plate for p in placements))]
     poses = []
     for p in sorted(placements, key=lambda p: p.key):
@@ -218,7 +221,8 @@ def pack_models(models, out: str, algo: str, seconds: float, gap: float, bed_id:
     else:
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED if fmt == "stl" else zipfile.ZIP_STORED) as archive:
             for i, group in enumerate(groups, 1):
-                archive.writestr(f"plate-{i:02d}.{fmt}", export(group))
+                info = zipfile.ZipInfo(f"plate-{i:02d}.{fmt}")
+                archive.writestr(info, export(group), compress_type=archive.compression)
     plates = _plates((i, [(parts[p.key].footprint, 1) for p in group], bed) for i, group in enumerate(groups, 1))
     return {
         "summary": f"{len(parts)} model{'s' if len(parts) != 1 else ''} on {count} plate{'s' if count != 1 else ''}",
@@ -269,9 +273,7 @@ def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEA
     project to by-layer printing. Raises ValueError for projects Plateful refuses."""
     # the default gap goes in as None, so a by-object project is refused as on the command line
     clearance = None if gap == DEFAULT_CLEARANCE else gap
-    # Bound the total work across filament groups. Large jobs keep the timed search.
-    if algo == "auto" and seconds == 10 and len(project.parts) <= quick.MAX_PARTS and not printer:
-        algo = "quick"
+    algo = _algorithm(algo, seconds)
     try:
         with redirect_stdout(io.StringIO()) as said:  # a warning the command line prints becomes a note here
             packing, plates, summary, notes = pack_and_save(project, Path(out), title=Path(out).name.removesuffix(".packed.3mf"),

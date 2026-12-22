@@ -78,9 +78,10 @@ for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).m
     const prep = py.runPython("next(p['prepare_s'] for p in printers() if p['name'] == d['printer'])");
     assert.equal(Math.round((before - packed) * prep / 60), minutes);
     assert.ok(py.runPython("r['plates']") <= first);
-    if (demo === "bento" && algo === "auto" && s === 10) {
+    if (algo === "auto" && s === 10) {
       const hash = await fingerprint(py.FS.readFile("/tmp/in.packed.3mf"));
-      assert.equal(samples.bento.outputs[hash], 73860, "Quick must reproduce the sliced 20:31:00 layout");
+      const expected = { marble: 66453, grid: 14641, bento: 73860 }[demo];
+      assert.equal(samples[demo].outputs[hash], expected, `Quick must reproduce the sliced ${demo} layout`);
       assert.equal(py.runPython("r['plates']"), packed);
     }
   }

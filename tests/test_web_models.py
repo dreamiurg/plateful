@@ -64,14 +64,18 @@ def test_sets_keep_preview_order_and_poses_in_export(tmp_path, web):
 def test_multi_plate_zip_is_one_file_per_bed(tmp_path, web, fmt):
     models = web.load_models([stl(tmp_path, "disc")])
     out = tmp_path / "plates.zip"
-    result = web.pack_models(models, str(out), "auto", 0, 2, "round", 40, 0, 100, fmt, copies=2)
+    result = web.pack_models(models, str(out), "auto", 10, 2, "round", 40, 0, 100, fmt, copies=2)
     assert result["ext"] == "zip" and result["plates"] == 2
     assert [p[0] for p in result["after"]["poses"]] == [0, 1]
     with zipfile.ZipFile(out) as archive:
         assert archive.namelist() == [f"plate-01.{fmt}", f"plate-02.{fmt}"]
         for name in archive.namelist():
+            assert archive.getinfo(name).date_time == (1980, 1, 1, 0, 0, 0)
             dest = tmp_path / name
             dest.write_bytes(archive.read(name))
+            if fmt == "3mf":
+                with zipfile.ZipFile(dest) as model:
+                    assert all(info.date_time == archive.getinfo(name).date_time for info in model.infolist())
             [disc] = read_meshes([dest])
             assert silhouette(disc.vertices, disc.faces, np.eye(4)).area == pytest.approx(SHAPES["disc"].area, rel=1e-5)
 

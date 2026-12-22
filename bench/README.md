@@ -3,11 +3,11 @@
 How good are Plateful's layouts? Each case lays out the same parts three ways and measures them:
 - as saved: a designer's or owner's hand layout;
 - Bambu Studio's own auto-arrange, through its CLI, which runs the same global arrange as the GUI button;
-- Plateful, with the command's defaults. A real project as it is goes through `plateful.cli.pack_and_save`, the command's whole run, and Bambu Studio then slices the file it wrote. Pooled copies and puzzles go through `plateful.cli.pack_project` and are compared as layouts.
+- Plateful, with a 20-second search. A real project as it is goes through `plateful.cli.pack_and_save`, the command's whole run, and Bambu Studio then slices the file it wrote. Pooled copies and puzzles go through `plateful.cli.pack_project` and are compared as layouts.
 
     uv run python bench/run.py                         # both suites, from where the last run stopped
     uv run python bench/run.py --suite all --force     # everything from scratch
-    uv run python bench/run.py --suite real --time 60  # plateful seconds per project (default: the command's --time)
+    uv run python bench/run.py --suite real --time 60  # plateful seconds per project (default 20)
     uv run python bench/run.py --suite synthetic --seeds 5 --printer h2d
     uv run python bench/page.py NOTES.py OUT.html      # results page from bench/results
     uv run python bench/figures.py                     # docs/images/*.svg, *.png and CREDITS.md
@@ -23,7 +23,7 @@ How good are Plateful's layouts? Each case lays out the same parts three ways an
 
 ## Plateful's side
 
-- **Settings:** Plateful runs with the command's defaults: 2 mm clearance, 15 degree rotation steps, `--algo auto`, seed 0.
+- **Settings:** Plateful runs with a timed search, 2 mm clearance, 15 degree rotation steps, `--algo auto`, seed 0.
 - **Time budget:** `--time` is one budget for the whole project, like the command's `--time`. `pack_project` shares it among the filament groups in proportion to their part counts.
 - **Grouping, prime tower and nozzle:** these are all `pack_project`'s.
   - It groups parts by filament set, including painted and support filaments.
