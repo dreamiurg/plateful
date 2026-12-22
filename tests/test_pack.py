@@ -65,6 +65,22 @@ def test_quick_finishes_fixed_moves_even_if_setup_used_the_budget():
     tight = run(1e-12)
     assert check(parts, plate, tight) == {0}
     assert tight == run(10)
+    assert tight == pack(parts, plate, rotation_step=90)
+
+
+def test_quick_repeats_on_large_multi_plate_jobs():
+    parts = [part(i, box(0, 0, 92, 92)) for i in range(20)]
+    plate = square_plate(300)
+    result = pack(parts, plate, algo="quick", time_budget=1e-12, rotation_step=90)
+    assert check(parts, plate, result) == {0, 1, 2}
+    assert result == pack(parts, plate, rotation_step=90)
+
+
+@pytest.mark.parametrize(("offset", "height"), [(0.1, 61), (0, 56.1)])
+def test_quick_keeps_layout_when_raster_or_expanded_mask_exceeds_bed(offset, height):
+    parts = [part(0, box(offset, 0, 254 + offset, 40)), part(1, box(0, 0, 190, height))]
+    plate = PlateSpec(256, 100, box(0, 0, 256, 100))
+    assert check(parts, plate, pack(parts, plate)) == {0, 1}
 
 
 def test_a_concave_part_does_not_reach_around_a_keep_out():

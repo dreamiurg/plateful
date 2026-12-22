@@ -48,8 +48,7 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
 - `worker.js`: loads Pyodide with numpy, scipy and shapely from jsDelivr, unpacks `plateful.whl` (a fixed name, so
   a version bump needs nothing here) and puts it on `sys.path`. It takes two messages: `open` loads the project and
   sends back the printer, the counts and the scene (below); `pack` packs with `greedy`
-  (shown and downloadable at once), then with `auto` for the chosen search, which replaces it. Quick can
-  finish before or after its target time.
+  (shown and downloadable at once), then with `auto` for the chosen search, which replaces it. Quick uses a fixed move budget.
 - Progress: each step posts a line; tracing posts "n of total" from `load(..., progress=)`, and the page's own timer
   fills the bar for the search budget and shows elapsed seconds, as Python blocks the worker. Cancel (or Esc)
   terminates the worker, since Pyodide here cannot be interrupted (that needs `SharedArrayBuffer`, so COOP/COEP
@@ -79,11 +78,11 @@ The iOS geometry failure was reproducible in Safari even when desktop WebKit and
 - `build.sh`: assembles `web/_site` (with `docs/images/demo-three-way.gif`, and the JSON when there is one);
   `.github/workflows/pages.yml` runs it, checks under Pyodide and deploys.
 
-The search defaults to Quick (about 10 s), with Normal (30 s) and Thorough (90 s) to choose from.
-On the original printer, Quick uses a fixed number of search moves for small projects (up to 16 parts,
-bed up to 256 × 256 mm). If a filament group needs two plates after the first pass, it tries one move
-per part to fit it on one. On success it spends six more moves per part tightening that layout. Otherwise
-it continues the timed search. This lets BentoBox reproduce the sliced layout even on slower devices.
+The default, Quick, uses the same sequence of search moves on any device running the same site build
+with the same files in the same order and the same settings. This applies to projects, printer changes
+and models-only exports. The move budget scales down as the total bed area grows. Normal (30 s) and
+Thorough (90 s) use elapsed time and can produce different layouts. The Pyodide check compares the
+Quick download for each demo to its sliced reference by SHA-256.
 Part spacing sets
 `--clearance` (default 2 mm, up to 50 mm on the page). Printer starts at the file's own printer. Choosing a
 different printer sets `--printer` for the packed copy. Top shows both beds at the same scale. The 3D view

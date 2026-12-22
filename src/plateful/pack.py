@@ -404,13 +404,17 @@ def pack(
     *,
     clearance=2.0,
     rotation_step=15.0,
-    time_budget=15.0,
+    time_budget=None,
     algo="auto",
     seed=0,
 ) -> list[Placement]:
     """Place every part on as few plates as possible with the named algorithm (see plateful.algos.names()),
     centre each plate's group, and check the result in exact geometry: an invalid layout raises RuntimeError."""
     start = time.monotonic()
+    if time_budget is None:
+        if algo == "auto":
+            algo = "quick"
+        time_budget = 15.0
     name = choose(parts, plate, time_budget) if algo == "auto" else algo
     # Only an explicit zero skips Quick's fixed moves. Setup can outlast the timer in a suspended tab.
     if name == "quick" and time_budget <= 0:

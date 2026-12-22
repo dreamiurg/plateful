@@ -26,7 +26,7 @@ def spread(tmp_path):
 def run(spread, *flags):
     before = spread.read_bytes()
     out = spread.with_name("out.3mf")
-    assert main([str(spread), "-o", str(out), "--algo", "greedy", "--time", "1", *flags]) == 0
+    assert main([str(spread), "-o", str(out), *flags]) == 0
     assert spread.read_bytes() == before
     assert out.with_suffix(".html").exists()
     q = load(out)

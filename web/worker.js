@@ -88,7 +88,7 @@ function open(py, { files, modelsOnly, quiet, traced }) {
 
 function pack(py, { seconds, gap, printer, byLayer, models }) {
   for (const [phase, algo, s] of [["first", "greedy", 0], ["final", "auto", seconds]]) {
-    step(phase === "first" ? "Packing: first pass" : "Searching for a tighter packing", s);
+    step(phase === "first" ? "Packing: first pass" : "Searching for a tighter packing", s === 10 ? 0 : s);
     const args = models ? [models.bed, ...models.size, models.format, models.copies] : [printer ?? null, !!byLayer];
     const project = py.globals.get("project");
     let r;

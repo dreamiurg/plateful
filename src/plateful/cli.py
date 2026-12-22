@@ -34,6 +34,7 @@ from plateful.retarget import find, printers, retarget
 from plateful.threemf import Project, load, save
 
 DEFAULT_CLEARANCE = 2.0
+DEFAULT_TIME = 20
 
 
 @dataclass
@@ -219,7 +220,7 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "-o", "--output", type=Path, metavar="OUT", help="output .3mf (default: <input>.packed.3mf beside the input)"
     )
-    ap.add_argument("--time", type=float, default=20, metavar="SECONDS", help="seconds for the whole run (default 20)")
+    ap.add_argument("--time", type=float, metavar="SECONDS", help="use timed search for this many seconds (0: greedy)")
     ap.add_argument(
         "--clearance",
         type=float,
@@ -238,7 +239,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=["auto", *algos.names()],
         default="auto",
         metavar="NAME",
-        help="packing algorithm: auto (default) picks one; "
+        help=f"auto uses quick unless --time is set. Timed algorithms default to {DEFAULT_TIME} seconds. "
         + "; ".join(f"{n}: {algos.describe(n).rstrip('.')}" for n in algos.names()).replace("%", "%%"),
     )
     ap.add_argument(
@@ -484,14 +485,18 @@ def plates_after(packing: Packing) -> list:
 def _run(args, project: Project, out: Path, start: float) -> int:
     if args.verify:
         bambu_binary()  # fail now, not after the packing
+    algo = "quick" if args.algo == "auto" and args.time is None else args.algo
+    budget = DEFAULT_TIME if args.time is None else args.time
+    if algo != "quick":
+        budget = max(0.0, budget - (time.monotonic() - start))
     packing, plates, summary, notes = pack_and_save(
         project,
         out,
         title=args.input.name if args.input.is_dir() else args.input.stem,
-        time_budget=max(0.0, args.time - (time.monotonic() - start)),
+        time_budget=budget,
         clearance=args.clearance,
         rotation_step=args.rotation_step,
-        algo=args.algo,
+        algo=algo,
         seed=args.seed,
         nozzle=args.nozzle,
         config=args.config,

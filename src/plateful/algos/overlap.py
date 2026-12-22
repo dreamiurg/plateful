@@ -26,9 +26,9 @@ NUDGES = sorted(((x, y) for x in _STEPS for y in _STEPS), key=lambda d: math.hyp
 log = logging.getLogger(__name__)
 
 
-def run(engine, *, time_budget, rng, initial=None):
+def run(engine, *, time_budget, rng):
     deadline = time.monotonic() + time_budget
-    best = rr.run(engine, time_budget=time_budget * RR_SHARE, rng=rng, initial=initial)
+    best = rr.run(engine, time_budget=time_budget * RR_SHARE, rng=rng)
     area = sum(p.footprint.area for p in engine.parts)
     while len(best) > 1 and area <= (len(best) - 1) * engine.plate.usable.area and time.monotonic() < deadline:
         # stop a fruitless attempt early enough that rr still has time to improve the best layout
@@ -89,8 +89,11 @@ class _Search:
     def move(self, i):
         """Put part i where its weighted overlap is least, over every rotation and plate; stay if already there."""
         t = time.monotonic()
+        self.moves += 1
         ny, nx = self.e.shapes[TIGHT]
         angles = [a for a in self.e.angles if all(s <= m for s, m in zip(self.mask(i, a)[0].shape, (ny, nx)))]
+        if not angles:
+            return False
         stack = np.zeros((len(angles), ny, nx))
         for k, a in enumerate(angles):
             g = self.mask(i, a)[0]
@@ -114,7 +117,6 @@ class _Search:
             k, tj, ti = np.unravel_index(int(np.argmin(corr)), corr.shape)
             if corr[k, tj, ti] < best[0]:
                 best = (corr[k, tj, ti], q, angles[k], int(ti), int(tj), corr[k, tj, ti] - self.bias[tj, ti])
-        self.moves += 1
         self.move_s += time.monotonic() - t
         if best[0] == math.inf or (cur is not None and stay <= best[5] + 0.5):
             return False
@@ -133,9 +135,11 @@ class _Search:
         self.w = np.where(hit, grow, np.maximum(1.0, 0.95 * self.w))
 
 
-def _attempt(engine, layout, deadline, rng):
-    """A valid layout on one plate fewer than `layout`, or None if the search does not reach one by `deadline`."""
+def _attempt(engine, layout, deadline, rng, *, max_moves=None):
+    """Try to empty one plate within a fixed move budget or a deadline."""
     drop = min(range(len(layout)), key=lambda q: layout[q].area)
+    if max_moves is not None and len(layout[drop].items) > max_moves:
+        return None
     keep = [q for q in range(len(layout)) if q != drop]
     s = _Search(engine, len(keep))
     exact = {}  # parts still at their transform in `layout`
@@ -147,7 +151,11 @@ def _attempt(engine, layout, deadline, rng):
         if not s.move(i):  # no on-grid spot at all (a part that fits only centred): not for this search
             return None
     passes = finishes = refused = 0
-    while time.monotonic() < deadline:
+
+    def exhausted():
+        return time.monotonic() >= deadline if max_moves is None else s.moves + finishes >= max_moves
+
+    while not exhausted():
         hit = s.colliding()
         if not hit:
             finishes += 1
@@ -161,11 +169,13 @@ def _attempt(engine, layout, deadline, rng):
                 s.grown.add(i)
                 q, a, _, ti, tj = s.pos[i]
                 g = s.mask(i, a)[0]
+                if g.shape[0] > ny or g.shape[1] > nx:
+                    return None
                 s.set(i, (q, a, g, min(max(ti - 1, 0), nx - g.shape[1]), min(max(tj - 1, 0), ny - g.shape[0])))
             continue
         rng.shuffle(hit)
         for i in hit:
-            if time.monotonic() >= deadline:
+            if exhausted():
                 break
             if (s.out[i] > 0 or s.o[i].any()) and s.move(i):
                 exact.pop(i, None)

@@ -29,7 +29,7 @@ from pathlib import Path
 from run import CLI, FAMILIES, by_object, pooled_copy, puzzle, real_id
 
 from plateful import algos, threemf
-from plateful.cli import DEFAULT_CLEARANCE, pack_project
+from plateful.cli import DEFAULT_CLEARANCE, DEFAULT_TIME, pack_project
 from plateful.model import Part
 from plateful.pack import pack
 from plateful.printer import plate_from_toml
@@ -185,9 +185,7 @@ def report(runs: dict[str, dict], insts: list[dict], baseline: str, results: Pat
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--algos", required=True, help=f"comma-separated, from: {', '.join(algos.names())}")
-    ap.add_argument(
-        "--time", type=float, default=CLI.get_default("time"), help="seconds per instance (default %(default)s)"
-    )
+    ap.add_argument("--time", type=float, default=DEFAULT_TIME, help="seconds per instance (default %(default)s)")
     ap.add_argument("--seeds", type=int, default=3, help="puzzles per family and fill level (quick uses at most 2)")
     ap.add_argument("--jobs", type=int, default=1, help="instances in parallel (default 1, for fair timing)")
     ap.add_argument("--set", choices=["quick", "full"], default="quick", dest="which")

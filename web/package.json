@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "test": "node --test estimates.test.mjs && node node-check.mjs ../tests/fixtures/x1c.3mf 2 && node node-check.mjs _site/demo/marble/model.3mf 2 && node node-check.mjs _site/demo/grid/model.3mf 10 && node node-check.mjs _site/demo/bento/model.3mf 10"
+    "test": "node --test estimates.test.mjs && node node-check.mjs ../tests/fixtures/x1c.3mf 2 && node node-check.mjs _site/demo/marble/model.3mf 10 && node node-check.mjs _site/demo/grid/model.3mf 10 && node node-check.mjs _site/demo/bento/model.3mf 10"
   },
   "dependencies": {
     "bootstrap-icons": "1.13.1",

@@ -15,10 +15,10 @@ If you run Plateful through `uvx`, put the options after the file name:
 | Option | Default | What it does |
 |---|---|---|
 | `-o OUT` | `<input>.packed.3mf` | where to write the new project |
-| `--time SECONDS` | see `plateful --help` | time budget for packing. More time can help fit parts together. |
+| `--time SECONDS` | off | switch to timed search. Use 0 for the first pass only. |
 | `--clearance MM` | 2 | gap between parts; parts sit half of it from the plate edge and from no-go areas |
 | `--rotation-step DEGREES` | 15 | angles tried when turning a part |
-| `--algo NAME` | auto | packing method: `auto` picks one, `greedy` is one fast pass, `rr` keeps improving the layout for `--time`; `plateful --help` lists the others |
+| `--algo NAME` | auto | `auto` uses `quick` by default and `overlap` with a positive time budget. See `plateful --help` for other methods. |
 | `--nozzle both\|left\|right` | both | H2D: keep parts where both nozzles reach, or where one does |
 | `--config FILE.toml` | | no-go areas and nozzle reach for a printer with the same plate size (see [`src/plateful/printers/`](../src/plateful/printers/)) |
 | `--printer NAME` | the file's printer | for a `.3mf`: write the packed copy for another Bambu Lab printer (see below). For a folder of STL files: `x1c`, `h2d` or a printer TOML file |
@@ -45,5 +45,5 @@ Plateful refuses a move it can't make safely, and says why: a part too big or to
 - Locked plates and their parts are left alone. Plates holding unprintable items get no new parts. An empty plate before a locked plate (or one with unprintable items) can't be removed; the summary names it.
 - Items parked off every plate stay where they are. If a new plate would open under one, Plateful stops and asks you to move or delete it.
 - A plate's own settings, such as a manual filament-to-nozzle map or its own print order, stay with the plate number, and that plate may now hold other parts. Plateful tells you when that happens.
-- `--time` doesn't limit the first greedy pass for each filament. With `--algo quick`, small groups also get a fixed number of moves to fit on one plate. These moves can finish early or exceed the budget. Any remaining time goes to the usual search if the group still needs more than one plate.
+- Quick runs a fixed search for each filament group. A positive `--time` with explicit `--algo quick` does not change the search. Timed methods such as `rr` default to 20 seconds and always finish the first pass. Their results can vary with machine speed.
 - It's tested on macOS. Packing itself is plain Python; `--open` on Windows and Linux is untested.

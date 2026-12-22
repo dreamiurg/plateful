@@ -15,7 +15,7 @@ Bambu Studio estimated **2 h 3 min 56 s less printing** across the three [websit
 
 To repeat this comparison, open each demo and pack it with the browser defaults (Quick, 2 mm). Slice both the [original files](../web/demo/) and the downloads in Bambu Studio using the project's printer and settings. Sum the estimated **total** time in the G-code headers for all occupied plates on each side, including warm-up, levelling and purging. The Marble Run demo uses an A1 on both sides. Gridfinity starts from the author's layout. BentoBox starts from Bambu Studio's auto-arrange, grouped by filament.
 
-Quick now repeats the same search moves for BentoBox on each device. The previous timed search could find a different layout on the same three plates. Bambu Studio estimated 20:59:46 for one such layout, saving 6 min 55 s. The 35 min 41 s saving above applies to the specific layout in the demo.
+Quick repeats the same search on every device for all three examples. The previous timed search could find a different layout on the same three plates. Bambu Studio estimated 20:59:46 for one such layout, saving 6 min 55 s. The 35 min 41 s saving above applies to the specific layout in the demo.
 
 BentoBox uses two materials and three filaments. Plateful fits all ten black PLA parts on one plate and keeps white and orange PETG on separate plates. Both PETG colours fit together for a two-colour print, which can add filament changes and purging. The table compares four single-colour plates with three. We haven't timed the two-plate alternative. Preview colours identify the starting plates.
 
@@ -23,7 +23,7 @@ The site matches a demo's input and downloaded file to [previously sliced files]
 
 ## Plate counts against auto-arrange
 
-The [example plate counts](../README.md#example-plate-counts) come from a run of 36 real projects with the default command-line search (20 seconds). Plateful left 16 unchanged, mostly because of supports. The comparison covers the other 20, including ties.
+The [example plate counts](../README.md#example-plate-counts) come from a run of 36 real projects with the timed command-line search (`--time 20`). Plateful left 16 unchanged, mostly because of supports. The comparison covers the other 20, including ties.
 
 | Projects | Bambu Studio auto-arrange | Plateful |
 | --- | ---: | ---: |
@@ -53,7 +53,7 @@ The two shared examples total 5 plates versus 7 for either slicer (29% fewer). I
 
 ## What to keep in mind
 
-- Results vary a little between runs: the search is timed.
+- Results for timed searches can vary between runs.
 - Bambu Studio's gap is measured from its own layouts, not read from its settings.
 - Two projects that print object by object are left out, and so is one whose plates are all locked.
 - Bambu Studio sliced every file Plateful changed. One project that Plateful left as it was does not slice, and neither does its original.
