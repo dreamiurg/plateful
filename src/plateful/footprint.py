@@ -18,7 +18,9 @@ def silhouette(vertices: np.ndarray, faces: np.ndarray, matrix: np.ndarray) -> P
     tri = xy[faces]
     u, v = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
     tri = tri[np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) > 1e-9]  # edge-on and degenerate triangles add nothing
-    polys = shapely.polygons(tri[np.argsort(tri[:, :, 0].sum(axis=1))])
+    order = np.argsort(tri[:, :, 0].sum(axis=1))
+    # Close each triangle explicitly. Shapely's implicit ring closure can fail under Pyodide on iOS.
+    polys = shapely.polygons(tri[order[:, None], [0, 1, 2, 0]])
     shape = _robust(_union, polys)
     polys = [
         Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area >= MIN_HOLE])
