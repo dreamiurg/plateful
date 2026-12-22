@@ -4,7 +4,7 @@ Plateful Quick rearranges parts in a Bambu Studio 3MF project to fit them on few
 It works locally and uses each part’s actual outline, so two L-shaped parts can interlock or
 a small part can fit inside a ring.
 
-[Plateful website](https://dreamiurg.net/plateful/) · [Source code](https://github.com/dreamiurg/plateful)
+[Plateful website](https://plateful3d.com/) · [Source code](https://github.com/dreamiurg/plateful)
 
 ## Install
 

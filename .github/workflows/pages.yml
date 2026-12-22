@@ -1,0 +1,32 @@
+name: Redirect previous website
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  redirect:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Forward old bookmarks to Plateful
+        run: |
+          mkdir -p redirect/about
+          for path in "" "about/"; do
+            url="https://plateful3d.com/$path"
+            cat > "redirect/${path}index.html" <<HTML
+          <!doctype html><html lang="en"><meta charset="utf-8"><title>Plateful</title>
+          <link rel="canonical" href="$url"><meta http-equiv="refresh" content="0;url=$url">
+          <p>Plateful has moved to <a href="$url">$url</a>.</p></html>
+          HTML
+          done
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: redirect
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
