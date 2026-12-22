@@ -1,4 +1,4 @@
-# Plateful v1.3.12
+# Plateful v1.3.13
 
 This tag is a partial source snapshot. It preserves the license and the code that projects a mesh onto the print bed.
 It omits the packing engine and cannot be installed as a release.
