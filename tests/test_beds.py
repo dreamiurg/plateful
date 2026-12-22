@@ -29,6 +29,17 @@ def test_bambu_uses_shared_nozzle_reach_and_lower_height():
     assert get_bed("x1c")[0].exclusion.equals(box(0, 0, 18, 28))
 
 
+def test_prusa_variants_have_distinct_printable_limits():
+    # The CORE One L INDX profiles allow 275 mm of depth instead of 300 mm.
+    for tools in ("4t", "8t"):
+        bed, height = get_bed(f"prusa-core-one-l-indx-{tools}")
+        assert bed.usable.equals(box(0, 0, 300, 275)) and height == 330
+    # Same XY limits, different Z travel across the original i3 and its upgrades.
+    for model, height in [("mk2-5s", 200), ("mk3", 210), ("mk3-9s", 220)]:
+        bed, limit = get_bed(f"prusa-{model}")
+        assert bed.usable.equals(box(0, 0, 250, 210)) and limit == height
+
+
 def test_centered_bed_and_exclusions():
     # Adventurer 5M has corners (-110, -110) and (110, 110) in its slicer profile.
     assert get_bed("flashforge-adventurer-5m")[0].usable.equals(box(0, 0, 220, 220))

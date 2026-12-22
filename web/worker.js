@@ -80,7 +80,7 @@ function open(py, { files, modelsOnly, quiet, traced }) {
   const outlines = geometry ? undefined : py.FS.readFile(src + ".traced", { encoding: "utf8" });
   const list = geometry ? undefined : toJs(py.runPython("printers()"));
   const info = toJs(py.runPython(geometry ? "describe_models(project)" : "describe(project)"));
-  if (geometry) info.beds = toJs(py.runPython("model_beds()"));
+  info.beds = toJs(py.runPython("model_beds()"));
   info.scene.meshes = meshes.length && meshes.length === info.parts ? meshes : null;
   const transfer = info.scene.meshes?.flatMap(([vertices, indices]) => [vertices.buffer, indices.buffer]);
   post("opened", { traced: outlines, printers: list, ...info }, transfer);

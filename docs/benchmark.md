@@ -31,13 +31,15 @@ The [example plate counts](../README.md#example-plate-counts) come from a run of
 | 11 ties | 28 | 28 |
 | All 20 compared | 82 | 68 |
 
-The 14 plates saved across these projects amount to **17% fewer plates** (14 divided by 82). The sample comes from projects I had on my computer and a few MakerWorld kits. Results vary by project.
+Across the 609 parts in these 20 projects, Plateful used **17% fewer plates** in total (14 divided by 82). Giving each project equal weight, the mean reduction was **11.75%**. The sample comes from projects I had on my computer and a few MakerWorld kits. Results vary by project.
 
 Each real project went through the command as you would run it, and Bambu Studio sliced the file it wrote. Both tools grouped parts by filament set. Plates that Plateful leaves as they are, mostly ones with supports, were not compared. Wherever Bambu Studio’s auto-arrange put two parts on one plate (18 of the 20 projects compared), it left 2.0 to 2.2 mm between them, the same as Plateful’s 2 mm.
 
 On puzzles with a known one-plate answer, both packers solve everything up to 60% of the plate. From 70% Bambu Studio solves none of the interlocking or nested puzzles; Plateful solves all but two of them at 70 to 80% and none from 90%.
 
-The website also compares the same parts at 2 mm spacing on smaller samples. The counts below are independent of the print-time comparison above. A dash means we have no equivalent measurement.
+## Four layouts compared
+
+The website compares Plateful, Bambu Studio auto-arrange, OrcaSlicer auto-arrange and the original layout on the two examples with results for all four. Both views use the same 36 parts at 2 mm spacing for the three packers. The demo time estimates above and the 20-project comparison use different samples. A dash means we have no equivalent measurement.
 
 | Example | Parts | Plateful | Bambu Studio | OrcaSlicer | Original |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -46,6 +48,8 @@ The website also compares the same parts at 2 mm spacing on smaller samples. The
 | Marble Run demo | 42 | 2 | — | 2 | 6 |
 
 The two shared examples total 5 plates versus 7 for either slicer (29% fewer). Including Marble Run gives 7 versus 9 for OrcaSlicer (22% fewer). The 20-project benchmark uses the full Marble Run and Card Shuffler projects. The OrcaSlicer run for BentoBox mixed three filaments on one plate, so it falls outside this comparison.
+
+**Print time** uses the same [rough time model](../src/plateful/estimate.py) for all four layouts. For the X1 Carbon, the model estimates 14,018 seconds for the Gridfinity parts and 30,079 seconds for the six Card Shuffler parts on filament 1. Each plate adds [436 seconds of preparation](../src/plateful/printers/bambu.json). Five, seven and eight plates give approximately 12 h 51 min, 13 h 6 min and 13 h 13 min respectively. Two fewer starts save an estimated 14 min 32 s. This calculation holds printing time for the parts constant. It does not measure toolpath changes or account for time spent waiting between jobs.
 
 ## What to keep in mind
 

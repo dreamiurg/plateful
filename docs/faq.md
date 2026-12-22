@@ -3,9 +3,9 @@
 [Back to the README](../README.md)
 
 **Which printers does it work with?**
-In [the browser](https://dreamiurg.net/plateful/), STL and standard 3MF models can use [394 named beds](../src/plateful/beds.py) or a custom rectangle or circle. These describe the build volume and known keep-out areas. Select the matching printer and check the layout in your slicer.
+In [the browser](https://dreamiurg.net/plateful/), search [402 printers](../src/plateful/beds.py) by brand or model, or choose a custom rectangle or circle. The list includes Bambu Lab, Creality, Prusa, Elegoo, Anycubic and Flashforge. Plateful uses each printer’s build volume and known keep-out areas.
 
-For compatible Bambu Studio and OrcaSlicer projects, Plateful reads the bed from the file and can keep project settings. Switching the project to a different printer uses one of 15 Bambu Lab profiles ([Options](options.md#another-printer)).
+For compatible Bambu Studio and OrcaSlicer projects, you can keep the printer in the file or switch between [15 Bambu Lab profiles](options.md#another-printer). Choosing a printer marked **Models only** asks before switching modes. Parts with different materials may then share a plate. You can return to the original project at any time.
 
 **What happens to loose models?**
 Open one or more STL or 3MF files. Plateful treats STL coordinates as millimetres, levels each model's base on the bed and packs the requested copies. Download one 3MF or STL per bed, in a ZIP for multiple beds. Import each plate as a single assembly to keep the layout. In this mode choose your materials, supports, brims and settings again. Use a single compatible project to preserve settings.
