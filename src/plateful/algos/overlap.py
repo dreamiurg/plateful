@@ -26,9 +26,9 @@ NUDGES = sorted(((x, y) for x in _STEPS for y in _STEPS), key=lambda d: math.hyp
 log = logging.getLogger(__name__)
 
 
-def run(engine, *, time_budget, rng):
+def run(engine, *, time_budget, rng, initial=None):
     deadline = time.monotonic() + time_budget
-    best = rr.run(engine, time_budget=time_budget * RR_SHARE, rng=rng)
+    best = rr.run(engine, time_budget=time_budget * RR_SHARE, rng=rng, initial=initial)
     area = sum(p.footprint.area for p in engine.parts)
     while len(best) > 1 and area <= (len(best) - 1) * engine.plate.usable.area and time.monotonic() < deadline:
         # stop a fruitless attempt early enough that rr still has time to improve the best layout

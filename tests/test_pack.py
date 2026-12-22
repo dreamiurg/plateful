@@ -42,14 +42,29 @@ def test_disc_goes_inside_ring():
     assert Polygon(ring_placed.interiors[0]).contains(disc_placed)
 
 
-def test_keepout_respected_and_overflow_spills():
+@pytest.mark.parametrize("algo", ["auto", "quick"])
+def test_keepout_respected_and_overflow_spills(algo):
     keepout = box(0, 0, 30, 30)
     plate = square_plate(100, keepout)
     parts = [part(i, box(0, 0, 45, 45)) for i in range(4)]  # 4 fit only if one covers the keep-out corner
-    result = pack(parts, plate, time_budget=0.5)
+    result = pack(parts, plate, time_budget=0.5, algo=algo)
     assert check(parts, plate, result) == {0, 1}
     for p, q in zip(parts, sorted(result, key=lambda q: q.key)):
         assert placed(p, q).distance(keepout) >= 1.0 - 1e-6
+
+
+def test_quick_finishes_fixed_moves_even_if_setup_used_the_budget():
+    sizes = [(17, 43), (31, 32), (25, 39), (36, 22), (44, 28)]
+    parts = [part(i, box(0, 0, w, h)) for i, (w, h) in enumerate(sizes)]
+    plate = square_plate(80)
+
+    def run(seconds):
+        return pack(parts, plate, algo="quick", time_budget=seconds, rotation_step=90)
+
+    assert check(parts, plate, run(0)) == {0, 1}
+    tight = run(1e-12)
+    assert check(parts, plate, tight) == {0}
+    assert tight == run(10)
 
 
 def test_a_concave_part_does_not_reach_around_a_keep_out():

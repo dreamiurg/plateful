@@ -19,6 +19,7 @@ from shapely import affinity
 from shapely.geometry import box
 
 from plateful import retarget
+from plateful.algos import quick
 from plateful.beds import beds as model_beds
 from plateful.beds import get_bed
 from plateful.cli import DEFAULT_CLEARANCE, by_object, pack_and_save, plates_after, plates_before
@@ -268,6 +269,9 @@ def pack(project, out: str, algo: str, seconds: float, gap: float = DEFAULT_CLEA
     project to by-layer printing. Raises ValueError for projects Plateful refuses."""
     # the default gap goes in as None, so a by-object project is refused as on the command line
     clearance = None if gap == DEFAULT_CLEARANCE else gap
+    # Bound the total work across filament groups. Large jobs keep the timed search.
+    if algo == "auto" and seconds == 10 and len(project.parts) <= quick.MAX_PARTS and not printer:
+        algo = "quick"
     try:
         with redirect_stdout(io.StringIO()) as said:  # a warning the command line prints becomes a note here
             packing, plates, summary, notes = pack_and_save(project, Path(out), title=Path(out).name.removesuffix(".packed.3mf"),
