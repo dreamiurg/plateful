@@ -12,7 +12,7 @@ The [three example projects](../web/demo/) and their renders retain the terms be
 - [Slim Gridfinity Base for IKEA Alex Drawer](https://makerworld.com/en/models/28581) by ABDELat, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). All 30 parts from six plates, including the 23 optional connectors. The designer credits the [Gridfinity base](https://www.printables.com/model/430144-gridfinity-base-with-snap-connectors) and [spacer](https://www.printables.com/model/535032-gridfinity-ikea-alex-spacer-with-snap-connectors).
 - [BentoBox V2.0 Activated Carbon Filter](https://makerworld.com/en/models/12786) by thrutheframe, [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/). The example starts with Bambu Studio’s auto-arrange of the 13 parts, one filament per plate, on four plates.
 
-The Marble Run and BentoBox adaptations and renders are shared under the same CC BY-NC-SA terms as their sources.
+The Marble Run and BentoBox adaptations and renders, including the [link preview](../web/plateful-preview.jpg), are shared under the same CC BY-NC-SA terms as their sources.
 
 ## Animated layouts
 
