@@ -8,7 +8,7 @@ rm -rf web/_site
 uv build --wheel --out-dir web/_site/wheel
 mv web/_site/wheel/plateful-*.whl web/_site/plateful.whl
 rm -r web/_site/wheel
-cp web/index.html web/estimates.mjs web/worker.js web/viewer.js web/plateful_web.py web/og.png web/favicon.svg web/sitemap.xml docs/images/demo-three-way.gif web/_site/
+cp web/index.html web/estimates.mjs web/worker.js web/viewer.js web/plateful_web.py web/plateful-preview.jpg web/favicon.svg web/sitemap.xml docs/images/demo-three-way.gif web/_site/
 cp -R web/demo web/_site/
 mkdir web/_site/three web/_site/icons
 cp web/node_modules/three/build/three.core.min.js web/node_modules/three/build/three.module.min.js web/node_modules/three/examples/jsm/controls/OrbitControls.js web/node_modules/three/LICENSE web/_site/three/
