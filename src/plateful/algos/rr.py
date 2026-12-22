@@ -8,19 +8,30 @@ def run(engine, *, time_budget, rng, initial=None):
     """`initial`: a layout to start from (it is not changed) instead of greedy's."""
     deadline = time.monotonic() + time_budget
     best = engine.greedy() if initial is None else initial
-    best_score = engine.score(best)
     if not best or time_budget <= 0:
         return best
+    return refine(engine, best, rng, _elapsed(deadline))
+
+
+def _elapsed(deadline):
+    start = time.monotonic()
+    while (now := time.monotonic()) < deadline:
+        yield (now - start) / (deadline - start)
+
+
+def refine(engine, best, rng, progress):
+    """One removal and reinsertion per progress fraction, cooling from 0 (start) to 1 (end)."""
+    best_score = engine.score(best)
     area = engine.plate.usable.area
 
     def energy(s):  # scalar stand-in for the lexicographic score, used only for acceptance odds
         return s[0] + 0.5 * s[1] / area + 0.1 * s[2] / (s[0] * area)
 
-    cur, cur_score, start = best, best_score, time.monotonic()
-    while (now := time.monotonic()) < deadline:
+    cur, cur_score = best, best_score
+    for fraction in progress:
         layout = _ruin_recreate(engine, cur, rng)
         s = engine.score(layout)
-        temp = 0.02 * (1 - (now - start) / (deadline - start)) + 1e-4
+        temp = 0.02 * (1 - fraction) + 1e-4
         if s <= cur_score or rng.random() < math.exp(-(energy(s) - energy(cur_score)) / temp):
             cur, cur_score = layout, s
             if s < best_score:

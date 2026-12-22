@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { estimate, fingerprint, samples } from "./estimates.mjs";
+import { estimate, sampleFor, samples } from "./estimates.mjs";
 
 test("each demo still matches the input sliced for its sample", async () => {
   for (const name of ["marble", "grid", "bento"]) {
     const data = readFileSync(new URL(`./demo/${name}/model.3mf`, import.meta.url));
-    assert.equal(await fingerprint(data), samples[name].input, name);
+    assert.equal(await sampleFor(data), samples[name], name);
+    data[0] ^= 1;
+    assert.equal(await sampleFor(data), null);
   }
 });
 

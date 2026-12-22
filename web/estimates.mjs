@@ -2,16 +2,19 @@
 // Bind both sides to the files we sliced. Different placements on the same beds can take different times.
 export const samples = {
   marble: {
+    bytes: 6016345,
     input: "301ffd43b56b0903ed7432b0d7940b1da3ace69ba29278e34d782f239254c34f",
     before: 70804,
     outputs: { "47066e246da57eccc1930da0101e611594a149330cec565735b9348da333a9e8": 66453 },
   },
   grid: {
+    bytes: 847617,
     input: "9c40d0c7ccecabc553b3548ba9f97c1c225406d6854f8462405238aaceb0b0ac",
     before: 15585,
     outputs: { "24c6ba1d56f1295d965c0e0226d7209f85cfd7b9eedc6ddaad7ae8ee9e9c7436": 14641 },
   },
   bento: {
+    bytes: 622886,
     input: "25a9e3c8ad469d184de5d5ed77bf9562f1eba23d6b722a0bd1898ab49e73cdc4",
     before: 76001,
     outputs: {
@@ -20,6 +23,14 @@ export const samples = {
     },
   },
 };
+
+// Avoid hashing arbitrary large uploads. Only an exact match can use the slicer's timings.
+export async function sampleFor(bytes) {
+  const candidates = Object.values(samples).filter(s => s.bytes === bytes.byteLength);
+  if (!candidates.length || !globalThis.crypto?.subtle) return null;
+  const hash = await fingerprint(bytes).catch(() => null);
+  return candidates.find(s => s.input === hash) ?? null;
+}
 
 export async function fingerprint(bytes) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);

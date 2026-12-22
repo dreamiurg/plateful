@@ -656,7 +656,7 @@
         <fieldset class="field">
           <legend class="label" style="padding:0;margin-bottom:6px">Search</legend>
           <div class="seg">
-            <label><input type="radio" name="search" value="10" checked><span>Quick<small>10 s</small></span></label>
+            <label><input type="radio" name="search" value="10" checked><span>Quick<small>~10 s</small></span></label>
             <label><input type="radio" name="search" value="30"><span>Normal<small>30 s</small></span></label>
             <label><input type="radio" name="search" value="90"><span>Thorough<small>90 s</small></span></label>
           </div>
@@ -726,7 +726,7 @@
   {"imports":{"three":"./three/three.module.min.js"}}
 </script>
 <script type="module">
-  import { samples, duration, clock, fingerprint, estimate } from "./estimates.mjs?v=__VERSION__";
+  import { samples, duration, clock, fingerprint, sampleFor, estimate } from "./estimates.mjs?v=__VERSION__";
   // the command-line way, in one place
   const UVX = "uvx plateful your-project.3mf";
 
@@ -829,7 +829,7 @@
 
   function paintSaved() {
     const prep = printers.find((p) => p.name === proj.printer)?.prepare_s;
-    const time = estimate(proj, res, prep);
+    const time = res.checkingSlice ? null : estimate(proj, res, prep);
     $("saved").hidden = !time;
     if (!time) return;
     const { saved, before, after, swaps, sliced } = time;
@@ -1400,7 +1400,7 @@
     let frac = null, tick;
     if (s) {
       frac = Math.min(1, el / s);
-      tick = el < s ? `… ${Math.floor(el)} of ${s} s` : `… ${s} of ${s} s, saving`;
+      tick = el < s ? `… ${Math.floor(el)} of ${s} s` : `… ${Math.floor(el)} s`;
     } else if (total) {
       frac = done / total;
       tick = `: ${done} of ${total} · ${Math.floor(el)} s`;
@@ -1437,6 +1437,11 @@
     try { files = await Promise.all(inputs.map(async (item) => ({ name: item.name, bytes: await item.arrayBuffer() }))); }
     catch (e) { if (w === worker) failed({ cmd, msg: `The file could not be read again (${e.message}). Choose it again.` }); return false; }
     if (w !== worker) return false;
+    if (!quiet && !modelsOnly && files.length === 1) {
+      const match = await sampleFor(files[0].bytes);
+      if (w !== worker) return false;
+      sample = match;
+    }
     w.postMessage({ cmd, files, modelsOnly, quiet, traced }, files.map((f) => f.bytes));
     return true;
   }
@@ -1520,11 +1525,13 @@
       }
       if (sample && !proj.geometry && !packedFor && !packedByLayer) {
         const run = sample;
-        fingerprint(m.file).then((hash) => {
-          if (current !== res || !run.outputs[hash]) return;
-          res.slice = { before: run.before, after: run.outputs[hash] };
+        current.checkingSlice = true;
+        fingerprint(m.file).catch(() => null).then((hash) => {
+          if (current !== res) return;
+          current.checkingSlice = false;
+          if (run.outputs[hash]) res.slice = { before: run.before, after: run.outputs[hash] };
           if (page === "result") paintSaved();
-        }).catch(() => {}); // A browser without Web Crypto still gets a rough estimate.
+        });
       }
       const a = $("download");
       if (a.href) URL.revokeObjectURL(a.href);
@@ -1585,12 +1592,6 @@
         if (w !== worker) return;
         file = new File([blob], f.name);
         inputs = [file];
-        const run = samples[demoPath.split("/")[1]];
-        if (window.crypto?.subtle) {
-          const hash = await fingerprint(await file.arrayBuffer()).catch(() => null);
-          if (w !== worker) return;
-          if (hash === run.input) sample = run;
-        }
       } catch (e) {
         if (w === worker) failed({ cmd: "open", msg: `Could not download the demo (${e.message}). Try again or open your own file.` });
         return;

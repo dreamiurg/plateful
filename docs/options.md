@@ -45,5 +45,5 @@ Plateful refuses a move it can't make safely, and says why: a part too big or to
 - Locked plates and their parts are left alone. Plates holding unprintable items get no new parts. An empty plate before a locked plate (or one with unprintable items) can't be removed; the summary names it.
 - Items parked off every plate stay where they are. If a new plate would open under one, Plateful stops and asks you to move or delete it.
 - A plate's own settings, such as a manual filament-to-nozzle map or its own print order, stay with the plate number, and that plate may now hold other parts. Plateful tells you when that happens.
-- `--time` doesn't limit the first quick pass for each filament, so a very large project can take longer than `--time`.
+- `--time` doesn't limit the first greedy pass for each filament. With `--algo quick`, small groups also get a fixed number of moves to fit on one plate. These moves can finish early or exceed the budget. Any remaining time goes to the usual search if the group still needs more than one plate.
 - It's tested on macOS. Packing itself is plain Python; `--open` on Windows and Linux is untested.

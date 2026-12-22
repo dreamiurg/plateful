@@ -1,5 +1,6 @@
 // Run the site's Python side under Pyodide in Node, with timings: the same wheel and glue the page loads.
 // Usage (from web/, after ./build.sh): npm i --no-save pyodide@314.0.8 && node node-check.mjs <project.3mf> [seconds...]
+import { fingerprint, samples } from "./estimates.mjs";
 import { loadPyodide } from "pyodide";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -77,6 +78,11 @@ for (const [algo, s] of [["greedy", 0], ...(budgets.length ? budgets : ["10"]).m
     const prep = py.runPython("next(p['prepare_s'] for p in printers() if p['name'] == d['printer'])");
     assert.equal(Math.round((before - packed) * prep / 60), minutes);
     assert.ok(py.runPython("r['plates']") <= first);
+    if (demo === "bento" && algo === "auto" && s === 10) {
+      const hash = await fingerprint(py.FS.readFile("/tmp/in.packed.3mf"));
+      assert.equal(samples.bento.outputs[hash], 73860, "Quick must reproduce the sliced 20:31:00 layout");
+      assert.equal(py.runPython("r['plates']"), packed);
+    }
   }
   lap(`pack ${algo} ${s} s -> ${summary}`, t0);
 }

@@ -412,6 +412,9 @@ def pack(
     centre each plate's group, and check the result in exact geometry: an invalid layout raises RuntimeError."""
     start = time.monotonic()
     name = choose(parts, plate, time_budget) if algo == "auto" else algo
+    # Only an explicit zero skips Quick's fixed moves. Setup can outlast the timer in a suspended tab.
+    if name == "quick" and time_budget <= 0:
+        name = "greedy"
     if name not in algos.names():
         raise ValueError(f"unknown algorithm {algo!r}; choose from auto, {', '.join(algos.names())}")
     engine = Engine(parts, plate, clearance, rotation_step)
