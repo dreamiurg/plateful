@@ -1,0 +1,9 @@
+# Bambu Lab H2D. All numbers in mm, plate-local (origin at the front-left corner).
+width = 350
+depth = 320
+keep_out = []  # [[x0, y0, x1, y1], ...]
+
+# Where each nozzle reaches, [x0, y0, x1, y1].
+[reach]
+left = [0, 0, 325, 320]
+right = [25, 0, 350, 320]

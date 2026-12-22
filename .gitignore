@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+*.packed.3mf
+*.failed.3mf
+.coverage
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+dist/
+.claude/worktrees/

@@ -19,7 +19,7 @@ def silhouette(vertices: np.ndarray, faces: np.ndarray, matrix: np.ndarray) -> P
     u, v = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
     tri = tri[np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) > 1e-9]  # edge-on and degenerate triangles add nothing
     order = np.argsort(tri[:, :, 0].sum(axis=1))
-    # Close each triangle explicitly. Shapely's implicit ring closure can fail under Pyodide on iOS.
+    # Close each triangle explicitly.
     polys = shapely.polygons(tri[order[:, None], [0, 1, 2, 0]])
     shape = _robust(_union, polys)
     polys = [
@@ -39,7 +39,7 @@ def _robust(union, geoms):
 
 def _union(polys: np.ndarray, grid: float | None):
     """Union in x-sorted strips on threads (GEOS releases the GIL), then join the strips: 4-5x faster on 1M faces."""
-    if (n := os.cpu_count() or 1) == 1:  # also Pyodide (WebAssembly), which cannot start threads
+    if (n := os.cpu_count() or 1) == 1:
         return shapely.union_all(polys, grid_size=grid)
     with ThreadPoolExecutor() as pool:
         strips = list(pool.map(lambda c: shapely.union_all(c, grid_size=grid), np.array_split(polys, n)))
