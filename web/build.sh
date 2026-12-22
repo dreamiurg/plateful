@@ -17,6 +17,7 @@ for icon in arrow-right arrow-repeat box box-arrow-up-right folder2-open file-ea
   cp "web/node_modules/bootstrap-icons/icons/$icon.svg" web/_site/icons/
 done
 cp -R web/fonts web/_site/fonts
+cp -R web/brands web/_site/brands
 cp -R web/about web/_site/about
 # the Welcome page's live animation; without it the page shows the GIF
 if [ -f docs/images/demo-three-way.json ]; then cp docs/images/demo-three-way.json web/_site/; fi

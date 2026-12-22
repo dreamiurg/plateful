@@ -4,6 +4,10 @@
 
 The pictures show other people's models. Titles and designers are as recorded in each project file or on its MakerWorld page.
 
+## Printer logos
+
+The home page uses logos from [Bambu Lab](https://us.store.bambulab.com/), [Creality](https://www.creality.com/), [Prusa Research](https://www.prusa3d.com/), [Elegoo](https://www.elegoo.com/) and [Anycubic](https://store.anycubic.com/) to identify compatible printer brands. The marks belong to their respective owners.
+
 ## Interactive demo
 
 The [three example projects](../web/demo/) and their renders retain the terms below, separate from the software license. Preview colours identify the starting plates. The files omit auxiliary media and retain the original part geometry.

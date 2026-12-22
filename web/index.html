@@ -173,7 +173,7 @@
   .first { display: grid; grid-template-columns: 45% 55%; align-items: center; padding-block: clamp(28px, 4svh, 76px); }
   .eyebrow, .benefits dt, .profiles b { color: var(--muted); font: 500 clamp(11px, .9vw, 14px)/1.45 var(--mono);
                                      text-transform: uppercase; letter-spacing: .09em; }
-  .welcome h1 { margin: .27em 0; font: 650 min(5.55vw, 86px)/1.05 system-ui, sans-serif; letter-spacing: -.025em; }
+  .welcome h1 { margin: 0 0 .27em; font: 650 min(5.55vw, 86px)/1.05 system-ui, sans-serif; letter-spacing: -.025em; }
   .welcome h1 span, #time-saved { color: var(--accent); font-weight: inherit; }
   .lede { font-size: clamp(18px, 1.48vw, 23px); line-height: 1.45; max-width: 43ch; }
   .comparison { min-width: 0; margin: 0; text-align: center; }
@@ -215,8 +215,12 @@
   .benefits small { display: block; margin-top: 6px; color: var(--muted); font: 400 clamp(14px, 1.14vw, 18px)/1.4 var(--font); letter-spacing: normal; }
   .benefits a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); }
   .benefits a:hover { color: var(--accent); text-decoration-color: currentColor; }
-  .profiles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 2vw; padding: 20px 0; color: var(--muted);
+  .profiles { display: flex; align-items: center; gap: 2.6vw; padding: 22px 0; color: var(--muted);
               font-size: clamp(16px, 1.3vw, 20px); font-weight: 500; }
+  .brands { display: flex; align-items: center; justify-content: space-between; gap: min(2.3vw, 36px); min-width: 0; }
+  .brands img { min-width: 0; max-width: 100%; height: auto; filter: brightness(0) invert(76%); }
+  [data-theme="light"] .brands img { filter: brightness(0) invert(35%); }
+  .profiles b, .profiles a, .brands span { white-space: nowrap; }
   .profiles a { margin-left: auto; }
   .how { display: grid; grid-template-columns: 4fr 5fr; gap: 36px; align-items: center; padding-top: 56px; border-top: 1px solid var(--line); }
   .how h2 { font: 600 clamp(32px, 3vw, 46px)/1.08 var(--font); letter-spacing: -.02em; margin-top: 12px; }
@@ -248,9 +252,8 @@
     .benefits div:nth-child(n+3) { border-top: 1px solid var(--line); }
     .benefits dd { font-size: clamp(21px, 5.4vw, 28px); }
     .benefits dt { letter-spacing: .04em; }
-    .profiles { gap: 8px 18px; }
-    .profiles b { width: 100%; }
-    .profiles a { margin-left: 0; }
+    .profiles { flex-wrap: wrap; gap: 16px; }
+    .brands { width: 100%; order: 1; }
     .how { padding-top: 36px; }
   }
   @media (max-width: 380px) {
@@ -262,6 +265,10 @@
     .benefits div:nth-child(even) { padding-left: 10px; }
     .benefits dd { font-size: 19px; }
     .benefits dt { font-size: 10px; }
+  }
+  @media (max-width: 620px) {
+    .brands { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center;
+              gap: 18px 5vw; font-size: clamp(13px, 3.5vw, 16px); }
   }
   /* the live hero: the same parts as downloaded, then arranged by each tool, one row each */
   /* as tall as three rows of three plates in a 78vh-wide box, however many plates a row holds; 158px is the label column and the padding */
@@ -497,7 +504,6 @@
   <section id="welcome" class="welcome" aria-labelledby="title">
     <div class="first">
       <div>
-        <p class="eyebrow" id="demo-label">Marble Run · Bambu Studio estimate</p>
         <h1 id="title">Fewer plates.<br><span>Finish sooner.</span></h1>
         <p id="demo-time" aria-live="polite"></p>
         <p class="lede" id="intro">Plateful rearranges your 3D models in the browser. Print more parts at once, skip repeat warm-ups and make fewer trips to the printer.</p>
@@ -538,7 +544,15 @@
       <div><dt>Project mode</dt><dd>Pack by filament<small>Keep PLA and PETG separate</small></dd></div>
     </dl>
     <div class="profiles">
-      <b>Works with</b><span>Bambu Lab</span><span>Creality</span><span>Prusa</span><span>Elegoo</span><span>Anycubic</span><span>+ custom sizes</span>
+      <b>Works with</b>
+      <div class="brands">
+        <img src="brands/bambu.svg" alt="Bambu Lab" width="112" height="40">
+        <img src="brands/creality.svg" alt="Creality" width="108" height="25">
+        <img src="brands/prusa.svg" alt="Prusa" width="82" height="19">
+        <img src="brands/elegoo.png" alt="Elegoo" width="97" height="18">
+        <img src="brands/anycubic.png" alt="Anycubic" width="122" height="17">
+        <span>+ custom sizes</span>
+      </div>
       <a href="#benchmark">See the benchmark →</a>
     </div>
     <section id="how" class="how" aria-labelledby="how-title">
@@ -1168,7 +1182,6 @@
     $("demo-count").innerHTML = `${demo.parts} parts · <b>${demo.before} → ${demo.after} plates</b>`;
     const { before, outputs } = samples[key];
     const after = Object.values(outputs)[0];
-    $("demo-label").textContent = `${title} · Bambu Studio estimate`;
     $("time-saved").textContent = duration(before - after);
     $("swaps").textContent = plural(demo.before - demo.after, "fewer swap");
     $("plate-change").textContent = `${plural(demo.after, "plate")} instead of ${demo.before}`;
