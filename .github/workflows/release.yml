@@ -1,4 +1,5 @@
-# Every merge to main is a release. The bump comes from the commits since the last tag (conventional commits):
+# Release package changes only. README updates ship with the next package release.
+# The bump comes from the commits since the last tag (conventional commits):
 # a breaking change ("!:" or "BREAKING CHANGE") → major, any feat → minor, anything else → patch.
 # Tags vX.Y.Z, publishes a GitHub release with notes generated from the merged PRs, then publishes that version to PyPI.
 # No release PR to approve. PyPI trusted publishing is bound to this file name: keep it release.yml
@@ -7,6 +8,10 @@ name: Release
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/plateful/**'
+      - pyproject.toml
+      - LICENSE
 
 permissions: {}
 
