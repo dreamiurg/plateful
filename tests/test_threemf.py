@@ -283,6 +283,18 @@ def test_refuses_when_a_new_plate_opens_under_an_off_plate_item(layouts, tmp_pat
     assert not (tmp_path / "o.3mf").exists()
 
 
+def test_plate_membership_includes_edge_contact_but_excludes_the_gap(layouts):
+    path = layouts[1][0]  # five plates, three columns
+    traced = {}
+    load(path, traced=traced)
+    x, y = plate_origin(4, 5, 256, 256)
+    for key, offset in enumerate((0, 0.01)):
+        traced[key] = (box(x - 10, y + 10, x - offset, y + 20), *traced[key][1:])
+    plates = {p.key: p.plate for p in load(path, traced=traced).parts}
+    assert plates[0] == 4
+    assert 1 not in plates
+
+
 def test_load_reports_progress_up_to_the_total():
     calls = []
     project = load(X1C, progress=lambda done, total: calls.append((done, total)))

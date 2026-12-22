@@ -45,6 +45,10 @@ class Placement:
     dy: float
 
 
+def boxes_meet(a, b) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
 def placed(part: Part, p: Placement) -> Polygon | MultiPolygon:
     """The part's footprint after a placement, in the destination plate's frame."""
     return affinity.translate(affinity.rotate(part.footprint, p.angle, origin=(0, 0)), p.dx, p.dy)

@@ -26,10 +26,10 @@ from xml.sax.saxutils import escape as xml_escape
 import numpy as np
 import shapely
 from shapely import affinity
-from shapely.geometry import MultiPolygon, Polygon, box
+from shapely.geometry import MultiPolygon, Polygon
 
 from plateful.footprint import silhouette
-from plateful.model import Part, Placement, Solid
+from plateful.model import Part, Placement, Solid, boxes_meet
 
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
@@ -103,6 +103,12 @@ def plate_origin(k: int, n: int, width: float, depth: float) -> np.ndarray:
     r = round(v)
     cols = r + 1 if v > r else r
     return np.array([(k % cols) * width * 1.2, -(k // cols) * depth * 1.2])
+
+
+def _plate_bounds(n: int, w: float, d: float):
+    # Compare rectangles directly. Constructing polygon rings for these boxes can fail in Pyodide on iOS.
+    origins = (plate_origin(k, n, w, d).tolist() for k in range(n))
+    return [(x, y, x + w, y + d) for x, y in origins]
 
 
 def _paint_states(code: str) -> set[int]:
@@ -230,7 +236,7 @@ def load(
         locked = {k for k, kv in enumerate(plate_settings) if kv.get("locked") == "true"}
         n = max(1, len(plates))
         w, d = bed_size(settings)
-        plate_boxes = [box(*plate_origin(k, n, w, d), *(plate_origin(k, n, w, d) + (w, d))) for k in range(n)]
+        plate_boxes = _plate_bounds(n, w, d)
 
         items, parts, fixed, object_settings, supported = [], [], set(locked), {}, set()
         build = root.find(f"{CORE}build")
@@ -266,11 +272,11 @@ def load(
                 if traced is not None:
                     traced[key] = (footprint, painted, top, solid, by_hand)
             filaments = filaments | painted
+            bounds = None if footprint.is_empty else footprint.bounds
             plate = None
-            if not footprint.is_empty:
-                bbox = box(*footprint.bounds)
-                plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
-            items.append((world, plate, None if footprint.is_empty else footprint.bounds, name, top))
+            if bounds:
+                plate = next((k for k, pb in enumerate(plate_boxes) if boxes_meet(pb, bounds)), None)
+            items.append((world, plate, bounds, name, top))
             if progress:
                 progress(key + 1, len(build_items))
             if plate is None or plate in locked or item.get("printable", "1") == "0":
@@ -513,10 +519,10 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
                 # a plate past the end of the lists reads the first plate's spot, as prime_tower_keep_out does
                 xs[k], ys[k] = (v[src] if src < len(v) else v[0] for v in stored)
         edits |= {k: v for k, v in zip(TOWER_KEYS, (xs, ys)) if v != project.settings[k]}
-    boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
+    boxes = _plate_bounds(n_new, w, d)
     for _, plate, bounds, name, _ in project._items:
         moved = n_new != n_old or (w, d) != (w0, d0)
-        if plate is None and bounds and moved and any(b.intersects(box(*bounds)) for b in boxes):
+        if plate is None and bounds and moved and any(boxes_meet(b, bounds) for b in boxes):
             raise ValueError(
                 f"{name!r} lies off every plate, and with {n_new} plates on this bed a plate would open under it and "
                 "print it: move it onto a plate or delete it in Bambu Studio, then run Plateful again"

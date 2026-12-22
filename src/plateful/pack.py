@@ -12,7 +12,7 @@ from scipy import fft
 from shapely import affinity
 
 from plateful import algos
-from plateful.model import Part, Placement, PlateSpec, placed
+from plateful.model import Part, Placement, PlateSpec, boxes_meet, placed
 
 TOL = 1e-6
 # Shapely's round buffer is an inscribed polygon, slightly short of the true radius;
@@ -55,7 +55,7 @@ def utilization(footprints, plate: PlateSpec) -> float:
 
 def _hull_clear(g, exclusion) -> bool:
     """A part's convex hull stays clear of the bed's exclusion zones (see PlateSpec.exclusion)."""
-    return exclusion.is_empty or not _boxes_meet(g.bounds, exclusion.bounds) or not g.convex_hull.intersects(exclusion)
+    return exclusion.is_empty or not boxes_meet(g.bounds, exclusion.bounds) or not g.convex_hull.intersects(exclusion)
 
 
 class DoesNotFit(ValueError):
@@ -247,7 +247,7 @@ class Engine:
             return False
         x0, y0, x1, y1 = g.bounds
         c = self.clearance
-        near = [it.geom for it in plate.items if _boxes_meet(it.geom.bounds, (x0 - c, y0 - c, x1 + c, y1 + c))]
+        near = [it.geom for it in plate.items if boxes_meet(it.geom.bounds, (x0 - c, y0 - c, x1 + c, y1 + c))]
         return not shapely.dwithin(near, g, max(c - TOL, 0)).any()
 
     def _geom(self, i, angle, dx, dy):
@@ -385,10 +385,6 @@ class Engine:
         # rounded so that summation order (float noise) never decides a comparison
         bbox = sum((b[2] - b[0]) * (b[3] - b[1]) for b in (p.bbox for p in layout))
         return (len(layout), round(min(p.area for p in layout), 6), round(bbox, 6))
-
-
-def _boxes_meet(a, b):
-    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
 
 
 def choose(parts: list[Part], plate: PlateSpec, time_budget: float) -> str:
