@@ -11,24 +11,35 @@
 
 Plateful Quick rearranges **Bambu Studio 3MF projects** so you can print the same parts on fewer plates. Each plate you skip saves a warm-up and a trip to the printer.
 
-Choose **Try demo** on the site, then **Pack 42 parts**. Switch between **Before** and **After**
-to see how Marble Run goes from six plates to two. Quick runs on your device.
+Quick is free for noncommercial use. [Open your own file](https://plateful3d.com/) without an account.
+Packing runs on your device. The web app also accepts STL files and compatible OrcaSlicer projects.
 
-## Three demos, ~2h saved
+## Try a project in your browser
 
-| Download 3MF | Plates | Time saved |
+Open a demo below, choose **Pack**, then switch between **Before** and **After** to compare layouts.
+
+| Open in browser | Plates | Time saved |
 | :--- | :---: | ---: |
-| [Marble Run 003](https://plateful3d.com/demo/marble/model.3mf) · 42 parts | 6 → 2 | **1h 13m** |
-| [Gridfinity for IKEA Alex](https://plateful3d.com/demo/grid/model.3mf) · 30 parts | 6 → 4 | **16m** |
-| [BentoBox V2](https://plateful3d.com/demo/bento/model.3mf) · 13 parts | 4 → 3 | **36m** |
+| [Marble Run 003](https://plateful3d.com/?demo=marble) · 42 parts | 6 → 2 | **1h 13m** |
+| [Gridfinity for IKEA Alex](https://plateful3d.com/?demo=grid) · 30 parts | 6 → 4 | **16m** |
+| [BentoBox V2](https://plateful3d.com/?demo=bento) · 13 parts | 4 → 3 | **36m** |
 
 That’s **seven fewer plate swaps** with the default 2 mm spacing, both in the browser and
 on the command line. Times are Bambu Studio estimates for the original and repacked browser
 demos. Your layout and print time may vary.
 
+<details>
+<summary>Demo 3MF files for your slicer</summary>
+
+[Marble Run 003](https://plateful3d.com/demo/marble/model.3mf) ·
+[Gridfinity for IKEA Alex](https://plateful3d.com/demo/grid/model.3mf) ·
+[BentoBox V2](https://plateful3d.com/demo/bento/model.3mf)
+
+</details>
+
 ### Why leave space on a plate?
 
-[![BentoBox V2 before and after packing. Four plates take an estimated 21 h 07 min. Three plates take 20 h 31 min.](https://raw.githubusercontent.com/dreamiurg/plateful/main/.github/images/bentobox.jpg)](https://plateful3d.com/)
+[![BentoBox V2 before and after packing. Four plates take an estimated 21 h 07 min. Three plates take 20 h 31 min.](https://raw.githubusercontent.com/dreamiurg/plateful/main/.github/images/bentobox.jpg)](https://plateful3d.com/?demo=bento)
 
 In BentoBox, Quick fits all ten black PLA parts on one plate. The white and orange PETG
 parts could share a plate, but keeping them separate avoids extra colour changes.
@@ -37,6 +48,9 @@ The render colours show which plate each part came from.
 Quick rotates parts and checks their outlines, so a small part can fit inside a ring.
 It keeps the project's printer, groups parts by filament and leaves locked plates and plates
 with supports in place. Some projects already use as few plates as Quick can find.
+
+Printing a batch of one part? [Fill plate in Plateful Pro](https://plateful3d.com/pricing/)
+looks for a layout with up to 100 copies on one supported rectangular bed. Pro is in invite-only beta.
 
 ## Run locally
 
@@ -62,13 +76,6 @@ plateful project.3mf --clearance 3 --rotation-step 90 -o arranged.3mf
 - `--by-layer` switches a by-object project to by-layer printing in the packed copy.
 - `--verify` slices the result with a local Bambu Studio installation. Set `BAMBU_STUDIO` to its executable if Quick cannot find it.
 - `plateful --help` lists nozzle options and custom plate settings.
-
-## Quick and Pro
-
-- **Quick** is free for noncommercial use. Run it locally or in the [web app](https://plateful3d.com/) without a subscription.
-- **Plateful Pro** is in development for the web app. This repository contains Quick only.
-
-For STL files and compatible OrcaSlicer projects, [use the web app](https://plateful3d.com/).
 
 [Report a problem](https://github.com/dreamiurg/plateful/issues) · [About Plateful](https://plateful3d.com/about/)
 
