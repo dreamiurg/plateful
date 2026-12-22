@@ -1,4 +1,9 @@
-[![Plateful — Fewer plates. Finish sooner. The Marble Run demo fits 42 parts on two plates and saves an estimated 1 hour 13 minutes.](https://raw.githubusercontent.com/dreamiurg/plateful/main/.github/images/plateful.jpg)](https://plateful3d.com/)
+<a href="https://plateful3d.com/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/dreamiurg/plateful/main/.github/images/plateful.jpg">
+    <img src="https://raw.githubusercontent.com/dreamiurg/plateful/main/.github/images/marble-run.webp" alt="Plateful Quick rearranges 42 Marble Run parts from six build plates onto two, saving an estimated 1 hour 13 minutes.">
+  </picture>
+</a>
 
 # Plateful Quick
 
