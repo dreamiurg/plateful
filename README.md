@@ -49,9 +49,8 @@ Quick rotates parts and checks their outlines, so a small part can fit inside a 
 It keeps the project's printer, groups parts by filament and leaves locked plates and plates
 with supports in place. Some projects already use as few plates as Quick can find.
 
-Printing a batch of one part? [Fill plate in Plateful Pro](https://plateful3d.com/pricing/)
-looks for a layout with up to 100 copies on one supported bed. Sign in with Google for
-three free searches a month during the public beta. No card needed.
+Printing a batch of one part? The paid [Plateful Pro plan](https://plateful3d.com/pricing/#pro-plan)
+includes **Fill plate**, which looks for a layout with up to 100 copies on one supported bed.
 
 ## Run locally
 
