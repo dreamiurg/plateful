@@ -18,7 +18,9 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from collections.abc import Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
@@ -30,6 +32,7 @@ from shapely.geometry import Polygon, box
 
 from plateful.footprint import silhouette
 from plateful.model import Part, Placement
+from plateful.printer import bed_corner
 
 MODEL = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
@@ -41,6 +44,7 @@ CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
 P_PATH = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
 GCODE_ENTRY = re.compile(r"Metadata/plate_\d+\.gcode(\.md5)?")
 ITEM_TAG = re.compile(r"<item\b[^>]*>")
+TRANSFORM = re.compile(r"""\btransform\s*=\s*("[^"]*"|'[^']*')""")
 OBJECT_TAG = re.compile(rb'<object id="(\d+)"')
 VERTEX = re.compile(rb'<vertex x="([^"]*)" y="([^"]*)" z="([^"]*)"')
 TRIANGLE = re.compile(rb'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"')
@@ -78,6 +82,8 @@ def _matrix(s: str | None) -> np.ndarray:
     m = np.eye(4)
     if s:
         v = [float(x) for x in s.split()]
+        if len(v) != 12 or not np.isfinite(v).all():
+            raise ValueError(f"invalid transform {s!r}")
         m[:3, :3] = np.array(v[:9]).reshape(3, 3).T
         m[:3, 3] = v[9:]
     return m
@@ -101,6 +107,10 @@ def plate_origin(k: int, n: int, width: float, depth: float) -> np.ndarray:
     r = round(v)
     cols = r + 1 if v > r else r
     return np.array([(k % cols) * width * 1.2, -(k // cols) * depth * 1.2])
+
+
+def _plate_boxes(n: int, w: float, d: float, corner):
+    return [box(x, y, x + w, y + d) for x, y in (plate_origin(k, n, w, d) + corner for k in range(n))]
 
 
 def _paint_states(code: str) -> set[int]:
@@ -129,12 +139,26 @@ def _paint_states(code: str) -> set[int]:
 def _mesh(segment: bytes) -> tuple[np.ndarray, np.ndarray, set[int], bool]:
     """Vertices, faces, the extruders painted on the faces (0, not painted, left out), and whether supports are
     painted on."""
-    v = VERTEX.findall(segment)
-    f = TRIANGLE.findall(segment)
+    v = np.array(VERTEX.findall(segment)).reshape(-1, 3).astype(float)
+    f = np.array(TRIANGLE.findall(segment)).reshape(-1, 3).astype(np.int64)
     if len(v) != segment.count(b"<vertex") or len(f) != segment.count(b"<triangle "):
         raise ValueError("unexpected <vertex>/<triangle> attribute layout; only Bambu-style meshes are supported")
+    if not len(f) or not np.isfinite(v).all() or f.max() >= len(v):
+        raise ValueError("a mesh is empty, or has invalid coordinates or a triangle with a missing vertex")
     painted = set().union(*(_paint_states(c.decode()) for c in set(PAINT.findall(segment)))) - {0}
-    return np.array(v).astype(float), np.array(f).astype(np.int64), painted, PAINT_SUPPORTS in segment
+    return v, f, painted, PAINT_SUPPORTS in segment
+
+
+@contextmanager
+def _readable(path: Path):
+    """One readable ValueError for whatever a damaged archive, XML or JSON makes the parsers raise."""
+    try:
+        yield
+    except (
+        *(ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, json.JSONDecodeError),
+        *(UnicodeDecodeError, LookupError, AttributeError, TypeError),
+    ) as e:
+        raise ValueError(f"{path.name} is damaged or incomplete ({e}). Open it in your slicer and save it again") from e
 
 
 class _Meshes:
@@ -165,7 +189,7 @@ def load(path: str | Path) -> Project:
     path = Path(path)
     if not zipfile.is_zipfile(path):
         raise ValueError(f"{path} is not a .3mf file. Give Plateful a project saved by Bambu Studio")
-    with zipfile.ZipFile(path) as zf:
+    with _readable(path), zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
         for entry in (MODEL, MODEL_SETTINGS, PROJECT_SETTINGS):
             if entry not in names:
@@ -177,6 +201,14 @@ def load(path: str | Path) -> Project:
         root = ET.fromstring(zf.read(MODEL))
         config = ET.fromstring(zf.read(MODEL_SETTINGS))
         settings = json.loads(zf.read(PROJECT_SETTINGS))
+        if (unit := root.get("unit", "millimeter")) != "millimeter":
+            raise ValueError(f"{path.name} is in {unit} units. Open it in Bambu Studio and save it as a project again")
+        if str(settings.get("enable_prime_tower")) in ("1", "true") and not all(
+            map(settings.get, (*TOWER_KEYS, "prime_tower_width"))
+        ):
+            raise ValueError(
+                f"{path.name} has a prime tower without a position or width. Open it in your slicer and save it again"
+            )
         meshes = _Meshes(zf)
 
         objects = {}  # id -> [(entry, object id, 4x4)], the object's volumes
@@ -218,7 +250,8 @@ def load(path: str | Path) -> Project:
         locked = {k for k, kv in enumerate(plate_settings) if kv.get("locked") == "true"}
         n = max(1, len(plates))
         w, d = bed_size(settings)
-        plate_boxes = [box(*plate_origin(k, n, w, d), *(plate_origin(k, n, w, d) + (w, d))) for k in range(n)]
+        corner = np.array(bed_corner(settings))
+        plate_boxes = _plate_boxes(n, w, d, corner)
 
         items, parts, fixed, object_settings, supported = [], [], set(locked), {}, set()
         build = root.find(f"{CORE}build")
@@ -252,12 +285,12 @@ def load(path: str | Path) -> Project:
                 bbox = box(*footprint.bounds)
                 plate = next((k for k, pb in enumerate(plate_boxes) if pb.intersects(bbox)), None)
             items.append((world, plate, None if footprint.is_empty else footprint.bounds, name))
-            if plate is None or plate in locked or item.get("printable", "1") == "0":
+            if plate is None or plate in locked or item.get("printable", "1") in ("0", "false"):
                 fixed.update({plate} - {None})
                 continue
             if _prints_supports(kv, settings, enforced or by_hand):
                 supported.add(plate)
-            ox, oy = plate_origin(plate, n, w, d)
+            ox, oy = plate_origin(plate, n, w, d) + corner
             object_settings[key] = kv
             parts.append(
                 Part(
@@ -448,6 +481,7 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
     while n_new > 1 and n_new - 1 not in final and not (n_new <= len(kept) and kept[n_new - 1] in project.locked):
         n_new -= 1
     w, d = project.plate_size
+    corner = np.array(bed_corner(project.settings))
     edits = dict(project.edits)
     # a plate past the end of these lists gets Bambu Studio's default tower spot, not the first plate's, which is
     # where Plateful kept clear of (on an A1 mini the default lies off the bed): write it out
@@ -470,7 +504,7 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
                 # a plate past the end of the lists reads the first plate's spot, as prime_tower_keep_out does
                 xs[k], ys[k] = (v[src] if src < len(v) else v[0] for v in stored)
         edits |= {k: v for k, v in zip(TOWER_KEYS, (xs, ys)) if v != project.settings[k]}
-    boxes = [box(*plate_origin(k, n_new, w, d), *(plate_origin(k, n_new, w, d) + (w, d))) for k in range(n_new)]
+    boxes = _plate_boxes(n_new, w, d, corner)
     for _, plate, bounds, name in project._items:
         if plate is None and bounds and n_new != n_old and any(b.intersects(box(*bounds)) for b in boxes):
             raise ValueError(
@@ -486,7 +520,8 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
             p = moves[key]
             c, s = math.cos(math.radians(p.angle)), math.sin(math.radians(p.angle))
             rot = np.array([[c, -s], [s, c]])
-            t = plate_origin(p.plate, n_new, w, d) + (p.dx, p.dy) - rot @ plate_origin(plate, n_old, w, d)
+            t = plate_origin(p.plate, n_new, w, d) + corner + (p.dx, p.dy)
+            t -= rot @ (plate_origin(plate, n_old, w, d) + corner)
         else:
             rot, t = np.eye(2), plate_origin(now[plate], n_new, w, d) - plate_origin(plate, n_old, w, d)
         if np.array_equal(rot, np.eye(2)) and not t.any():
@@ -496,21 +531,20 @@ def save(project: Project, placements: list[Placement], out_path: str | Path, dr
         new[:2, 3] += t
         transforms[key] = _format(new)
 
-    with zipfile.ZipFile(project.path) as zin:
+    with _readable(project.path), zipfile.ZipFile(project.path) as zin:
         changed = {}
         if transforms:
             model = zin.read(MODEL).decode()
             b = model.index("<build")
             tags = list(ITEM_TAG.finditer(model, b))
-            assert len(tags) == len(project._items)
+            if len(tags) != len(project._items):
+                raise ValueError("unexpected <item> layout. Open the project in Bambu Studio and save it again")
             for key in sorted(transforms, reverse=True):
                 tag = tags[key]
                 value = f'transform="{transforms[key]}"'
-                new_tag = (
-                    re.sub(r'transform="[^"]*"', value, tag.group())
-                    if "transform=" in tag.group()
-                    else tag.group().replace("<item", f"<item {value}", 1)
-                )
+                new_tag, found = TRANSFORM.subn(value, tag.group())
+                if not found:
+                    new_tag = tag.group().replace("<item", f"<item {value}", 1)
                 model = model[: tag.start()] + new_tag + model[tag.end() :]
             changed[MODEL] = model.encode()
         if edits:

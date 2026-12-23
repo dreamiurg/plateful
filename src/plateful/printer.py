@@ -8,7 +8,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from shapely import union_all
+from shapely import affinity, union_all
 from shapely.geometry import Polygon, box
 
 from plateful.model import PlateSpec
@@ -44,12 +44,21 @@ def _plate(plate: Polygon, keep_out: list[Polygon], reach: list[Polygon], nozzle
     return PlateSpec(width=x1 - x0, depth=y1 - y0, usable=usable, exclusion=union_all(keep_out))
 
 
+def bed_corner(settings: dict) -> tuple[float, float]:
+    """The front-left corner of a project's printable_area. OrcaSlicer's delta printers have 0,0 at the bed's centre."""
+    xs, ys = zip(*(p[:2] for p in _points(settings["printable_area"])))
+    return min(xs), min(ys)
+
+
 def plate_from_settings(settings: dict, nozzle: str = "both") -> PlateSpec:
-    """Plate from a project's Metadata/project_settings.config."""
+    """Plate from a project's Metadata/project_settings.config, with 0,0 at its front-left corner."""
+    x, y = bed_corner(settings)
     exclude = _points(settings.get("bed_exclude_area") or [])
     keep_out = [Polygon(exclude[i : i + 4]) for i in range(0, len(exclude) - 3, 4)]  # rectangles, 4 points each
     reach = [Polygon(_points(a)) for a in settings.get("extruder_printable_area") or [] if a]
-    return _plate(Polygon(_points(settings["printable_area"])), keep_out, reach, nozzle)
+    areas = [Polygon(_points(settings["printable_area"])), *keep_out, *reach]
+    plate, *rest = [affinity.translate(a, -x, -y) for a in areas] if x or y else areas
+    return _plate(plate, rest[: len(keep_out)], rest[len(keep_out) :], nozzle)
 
 
 def _preset(name_or_path: str | Path) -> dict:
@@ -81,8 +90,9 @@ def prime_tower_keep_out(settings: dict, plate_index: int) -> Polygon | None:
     if str(settings.get("enable_prime_tower")) not in ("1", "true"):
         return None
     xs, ys = settings["wipe_tower_x"], settings["wipe_tower_y"]
-    x = float(xs[plate_index] if plate_index < len(xs) else xs[0])
-    y = float(ys[plate_index] if plate_index < len(ys) else ys[0])
+    x0, y0 = bed_corner(settings)
+    x = float(xs[plate_index] if plate_index < len(xs) else xs[0]) - x0
+    y = float(ys[plate_index] if plate_index < len(ys) else ys[0]) - y0
     w = float(settings["prime_tower_width"])
     m = PRIME_TOWER_MARGIN
     # shortcut: depth taken as equal to the width; the real depth depends on filament count and purge volume and is
