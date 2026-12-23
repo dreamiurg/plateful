@@ -9,7 +9,7 @@ import pytest
 from shapely.geometry import box
 
 from plateful.model import Placement, placed
-from plateful.printer import BAMBU_MAC, bambu_binary, bambu_check
+from plateful.printer import BAMBU_MAC, bambu_binary, bambu_check, plate_from_settings, prime_tower_keep_out
 from plateful.threemf import (
     CUSTOM_GCODE,
     MODEL,
@@ -335,3 +335,85 @@ def test_plate_edits_write_the_value_literally():
     cfg = '<config>\n  <plate>\n    <metadata key="print_sequence" value="by object"/>\n  </plate>\n</config>\n'
     out = _edit_plates(cfg, {0: {"print_sequence": r'a "b" & \1'}})
     assert r'<metadata key="print_sequence" value="a &quot;b&quot; &amp; \1"/>' in out
+
+
+def edited(tmp_path, changes, name="edited.3mf"):
+    """The X1C fixture with bytes replaced: {entry: [(old, new), ..]}, or None to leave the entry out."""
+    out = tmp_path / name
+    with zipfile.ZipFile(out, "w") as z:
+        for entry, data in entries(X1C):
+            if (pairs := changes.get(entry, ())) is None:
+                continue
+            for old, new in pairs:
+                assert old in data
+                data = data.replace(old, new)
+            z.writestr(entry, data)
+    return out
+
+
+OBJECT = "3D/Objects/object_1.model"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {MODEL: [(b"</model>", b"")]},
+        {MODEL_SETTINGS: [(b"</config>", b"")]},
+        {MODEL_SETTINGS: [(b"bar.stl", b"\xff")]},
+        {PROJECT_SETTINGS: [(b"{", b"[")]},
+        {OBJECT: None},
+        {OBJECT: [(b'v1="0"', b'v1="99"')]},
+        {OBJECT: [(b"<vertices>", b'<vertices><vertex x="nan" y="0" z="0"/>')]},
+        {MODEL: [(b"1 0 0 0 1 0 0 0 1 0 0 0", b"1 0 0")]},
+        {MODEL: [(b'unit="millimeter"', b'unit="inch"')]},
+        {PROJECT_SETTINGS: [(b'"wipe_tower_x"', b'"other"')]},
+    ],
+)
+def test_damaged_projects_raise_value_error(tmp_path, changes):
+    with pytest.raises(ValueError):
+        load(edited(tmp_path, changes))
+
+
+def test_damage_the_loader_does_not_read_is_reported_on_save(tmp_path):
+    src = edited(tmp_path, {})
+    data = src.read_bytes()
+    at = data.index(b"IDAT")  # a thumbnail, stored uncompressed
+    src.write_bytes(data[:at] + b"X" + data[at + 1 :])
+    with pytest.raises(ValueError, match="damaged"):
+        save(load(src), [], tmp_path / "out.3mf")
+    assert not (tmp_path / "out.3mf").exists()
+
+
+@pytest.mark.parametrize("quoted", [b"transform='%s'", b'transform = "%s"'])
+def test_other_attribute_spelling_still_moves_the_part(tmp_path, quoted):
+    same = b"1 0 0 0 1 0 0 0 1 0 0 0"
+    p = load(edited(tmp_path, {MODEL: [(b'transform="%s" printable' % same, quoted % same + b" printable")]}))
+    save(p, [Placement(p.parts[0].key, 0, 0, 30, 40)], tmp_path / "out.3mf")
+    q = load(tmp_path / "out.3mf")
+    assert q.parts[0].footprint.bounds[:2] == pytest.approx((30, 40))
+
+
+def test_printable_false_is_an_unprintable_part(tmp_path):
+    p = load(edited(tmp_path, {MODEL: [(b'printable="1"', b'printable="false"')]}))
+    assert not p.parts and p.fixed == {0}
+
+
+def test_bed_centred_on_zero(tmp_path):
+    """OrcaSlicer's delta printers: printable_area and prime tower run from -128 to 128."""
+    s = json.loads(dict(entries(X1C))[PROJECT_SETTINGS])
+    s |= {"printable_area": ["-128x-128", "128x-128", "128x128", "-128x128"], "bed_exclude_area": ["0x0"]}
+    s |= {"wipe_tower_x": ["-100"], "wipe_tower_y": ["50"]}
+    old = dict(entries(X1C))[PROJECT_SETTINGS]
+    identity, moved = b"1 0 0 0 1 0 0 0 1 0 0 0", b"1 0 0 0 1 0 0 0 1 -100 -90 0"
+    src = edited(tmp_path, {PROJECT_SETTINGS: [(old, json.dumps(s, indent=4).encode())], MODEL: [(identity, moved)]})
+    p = load(src)
+    assert {x.plate for x in p.parts} == {0} and p.parts[0].footprint.bounds[:2] == pytest.approx((28, 38))
+    plate = plate_from_settings(p.settings)
+    assert plate.usable.bounds == (0, 0, 256, 256)
+    assert prime_tower_keep_out(p.settings, 0).bounds == (25, 175, 66, 216)
+    save(p, [Placement(p.parts[0].key, 1, 90, 200, 10)], tmp_path / "out.3mf")
+    q = load(tmp_path / "out.3mf")
+    want = placed(p.parts[0], Placement(0, 1, 90, 200, 10))
+    assert q.parts[0].plate == 1 and q.parts[0].footprint.symmetric_difference(want).area < 1e-3
+    for a, b in zip(p.parts[1:], q.parts[1:]):
+        assert b.plate == 0 and a.footprint.symmetric_difference(b.footprint).area < 1e-3
