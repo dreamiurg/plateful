@@ -77,7 +77,7 @@ plateful project.3mf --clearance 3 --rotation-step 90 -o arranged.3mf
 - `--verify` slices the result with a local Bambu Studio installation. Set `BAMBU_STUDIO` to its executable if Quick cannot find it.
 - `plateful --help` lists nozzle options and custom plate settings.
 
-[Report a problem](https://github.com/dreamiurg/plateful/issues) · [About Plateful](https://plateful3d.com/about/)
+[Report a problem](https://github.com/dreamiurg/plateful/issues) · [About Plateful](https://plateful3d.com/about/) · [Buy me a coffee](https://buymeacoffee.com/dreamiurg) · [Sponsor on GitHub](https://github.com/sponsors/dreamiurg)
 
 ## License and credits
 
