@@ -1,4 +1,4 @@
-# The same checks as CI (.github/workflows/ci.yml)
+# CI (.github/workflows/ci.yml) runs these targets, except its tests, which also write a coverage report
 .PHONY: lint typecheck test coverage complexity sast check ci
 
 lint:
@@ -14,6 +14,8 @@ test:
 coverage:
 	uv run --frozen pytest -q --cov --cov-report=term
 
+# Prints every function over CCN 15, 60 lines or 5 parameters. shortcut: -i passes while there are at most
+# that many offenders (today's count), so it only fails on new ones; lower it as functions get split.
 complexity:
 	uvx lizard==1.26.0 -l python -C 15 -L 60 -a 5 -w -i 8 src/plateful
 
