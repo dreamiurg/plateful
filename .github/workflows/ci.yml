@@ -22,8 +22,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
-      - run: uv run --frozen ruff check .
-      - run: uv run --frozen ruff format --check .
+      - run: make lint
 
   typecheck:
     name: Typecheck
@@ -33,7 +32,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
-      - run: uv run --frozen mypy
+      - run: make typecheck
 
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -70,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uvx semgrep==1.186.0 scan --config auto --error .
+      - run: make sast
 
   complexity:
     name: Complexity
@@ -78,9 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      # Prints every function over CCN 15, 60 lines or 5 parameters. shortcut: -i passes while there are
-      # at most 8 offenders (today's count), so it only fails on new ones; lower it as functions get split.
-      - run: uvx lizard==1.26.0 -l python -C 15 -L 60 -a 5 -w -i 8 src/plateful
+      - run: make complexity
 
   build:
     name: Build
