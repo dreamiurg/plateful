@@ -312,11 +312,17 @@ def pack_and_save(
     # project's own layout is kept, as long as its parts are on the bed (a part that is not has to move anyway).
     had, took = len(every), len({p.plate for p in packing.placements})
     on_bed = all(here.usable.contains(p.footprint) for p in project.parts)
-    if took > had and clearance == DEFAULT_CLEARANCE and on_bed:
+    # Parts beside an unprintable item go to other plates, and that plate stays: the plate count can grow then too.
+    last = 1 + max((p.plate for p in packing.placements), default=0)
+    worse = took > had or last > project.plate_count
+    if worse and clearance == DEFAULT_CLEARANCE and on_bed:
         packing = run(every)
         packing.notes.append(
             f"packing would take {_n(took, 'plate')}, more than the {had} the project has (each filament, and each "
             "layer height, gets plates of its own), so every plate is left as it is"
+            if took > had
+            else f"packing would take {_n(last, 'plate')}, more than the {project.plate_count} the project has (a plate "
+            "with an item that does not print gets no new parts), so every plate is left as it is"
         )
     plates = save(project, packing.placements, out, packing.dropped)
     summary = f"{_n(len(project.parts), 'part')}: {_n(project.plate_count, 'plate')} -> {_n(plates, 'plate')}"
