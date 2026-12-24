@@ -202,3 +202,19 @@ def test_by_layer_switches_the_project_and_its_plates(tmp_path, capsys):
     assert q.settings["print_sequence"] == "by layer"
     assert [kv.get("print_sequence") for kv in q.plate_settings] == ["by layer"]
     assert settings(src) == settings(tmp_path / "out.3mf") | {"print_sequence": "by object"}  # nothing else
+
+
+def test_a_plate_with_an_unprintable_part_never_costs_a_plate(spread, tmp_path, capsys):
+    one, src = tmp_path / "one.3mf", tmp_path / "in.3mf"
+    assert main([str(spread), "-o", str(one)]) == 0  # all five parts on one plate
+    with zipfile.ZipFile(one) as z, zipfile.ZipFile(src, "w") as out:
+        for i in z.infolist():
+            data = z.read(i)
+            if i.filename == "3D/3dmodel.model":
+                data = data.replace(b'printable="1"', b'printable="0"', 1)
+            out.writestr(i, data)
+    assert main([str(src), "-o", str(tmp_path / "out.3mf")]) == 0
+    before, after = load(src), load(tmp_path / "out.3mf")
+    assert len(before.parts) == 4 and after.plate_count == before.plate_count == 1
+    assert all(a.footprint.equals_exact(b.footprint, 1e-6) for a, b in zip(after.parts, before.parts))
+    assert "does not print gets no new parts" in capsys.readouterr().out
