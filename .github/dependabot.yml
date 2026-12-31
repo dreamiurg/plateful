@@ -23,7 +23,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
+      day: "tuesday"  # not monday: main must be up to date to merge, so the second PR of a day would wait
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
